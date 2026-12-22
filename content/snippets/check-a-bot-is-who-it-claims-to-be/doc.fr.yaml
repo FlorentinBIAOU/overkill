@@ -1,0 +1,21 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+n0: |
+  Confirmer qu'un visiteur qui se présente comme un moteur de recherche en est
+  réellement un.
+
+  Niveau N0. Le User-Agent est un texte que le client choisit : il dit
+  seulement quelle preuve demander. Google, Bing et Apple documentent un
+  contrôle DNS dans les deux sens : l'adresse a un nom inverse sous leur
+  domaine, et ce nom se résout vers la même adresse. DuckDuckGo documente une
+  liste d'adresses : passez-la dans `ranges`.
+
+  Seul .googlebot.com est accepté pour Googlebot. La procédure générale de
+  Google cite aussi googleusercontent.com, où une machine louée sur Google
+  Cloud a un nom inverse qui se résout vers elle. Les autres robots de Google ne
+  sont pas couverts.
+
+  Passez l'adresse de la connexion, ou celle que votre propre relais a
+  enregistrée, jamais un en-tête écrit par le client. Une liste fournie n'est
+  pas plus fraîche que votre copie. Mettez les réponses en cache, gardez ce
+  contrôle hors d'un chemin qui ne peut pas attendre, et ne traitez pas
+  "undetermined" comme un imposteur.
