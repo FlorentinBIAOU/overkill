@@ -29,5 +29,10 @@ n0: |
     méthodique, ou une équipe qui se partage le catalogue, se lit comme un
     aspirateur.
 
-  Non vu : un aspirateur qui ne lit que les pages de liste ou une API, ou qui
-  s'arrête avant la moitié du catalogue sans en suivre l'ordre.
+  Sous `min_pages` pages différentes, un visiteur n'est signalé que s'il a ouvert
+  les neuf dixièmes du catalogue, et jamais sous 10 pages. Une petite boutique est
+  donc couverte, et un client qui y regarde tout est signalé lui aussi.
+
+  Non vu : un aspirateur qui ne lit que les pages de liste ou une API ; celui qui
+  s'arrête avant la moitié du catalogue sans en suivre l'ordre ; celui qui rouvre
+  si souvent les mêmes pages qu'il se lit comme un bureau.

@@ -23,12 +23,19 @@
  * - a flag asks for a look, not for a block: a very thorough buyer, or a team
  *   sharing out the catalogue, reads like a scraper.
  *
- * Not seen: a scraper that only reads listing pages or an API, or one that stops
- * before half of the catalogue without following its order.
+ * Under `minPages` different pages, a visitor is flagged only for opening nine
+ * tenths of the catalogue, and never under 10 pages. So a small shop is covered,
+ * and a customer who looks at everything in it is flagged too.
+ *
+ * Not seen: a scraper that only reads listing pages or an API; one that stops
+ * before half of the catalogue without following its order; one that goes back so
+ * often to the same few pages that it reads like an office.
  */
 const NEAR = 5; // neighbours in catalogue order: at most this many places apart
 const HALF = 50; // percent: of the catalogue opened, or of moves made to a neighbour
 const FOCUS = 25; // percent of views on the most opened tenth of the pages; even is 10
+const NEARLY_ALL = 90; // percent opened that is enough in a small catalogue
+const FEWEST = 10; // and the fewest pages it takes
 
 export function findScrapers(visits, catalogue, { known = [], minPages = 50 } = {}) {
   // Tracking codes are dropped, unless the query is what tells two products apart.
@@ -68,7 +75,7 @@ function judge(visitor, views, total, known, minPages) {
   const order = Math.floor((100 * moves.filter((move) => move <= NEAR).length) / Math.max(1, moves.length));
   const answer = (suspect, reason) => ({ visitor, suspect, reason, pages, views: places.length, coverage, focus, order });
   if (known) return answer(false, 'on your list of known visitors');
-  if (pages < minPages) return answer(false, 'too few different pages to tell');
+  if (pages < minPages && (pages < FEWEST || coverage < NEARLY_ALL)) return answer(false, 'too few different pages to tell');
   if (focus > FOCUS) return answer(false, 'views gather on a few pages');
   if (coverage >= HALF) return answer(true, 'opened at least half of the catalogue, evenly');
   if (order >= HALF) return answer(true, 'opened pages mostly in catalogue order, evenly');

@@ -22,8 +22,13 @@ The caller's part:
 - a flag asks for a look, not for a block: a very thorough buyer, or a team
   sharing out the catalogue, reads like a scraper.
 
-Not seen: a scraper that only reads listing pages or an API, or one that stops
-before half of the catalogue without following its order.
+Under `min_pages` different pages, a visitor is flagged only for opening nine
+tenths of the catalogue, and never under 10 pages. So a small shop is covered, and
+a customer who looks at everything in it is flagged too.
+
+Not seen: a scraper that only reads listing pages or an API; one that stops
+before half of the catalogue without following its order; one that goes back so
+often to the same few pages that it reads like an office.
 """
 
 from collections import Counter, defaultdict
@@ -31,6 +36,7 @@ from collections import Counter, defaultdict
 NEAR = 5  # neighbours in catalogue order: at most this many places apart
 HALF = 50  # percent: of the catalogue opened, or of moves made to a neighbour
 FOCUS = 25  # percent of views on the most opened tenth of the pages; even is 10
+NEARLY_ALL, FEWEST = 90, 10  # a small catalogue: percent opened, and pages at least
 
 
 def find_scrapers(visits, catalogue, known=(), min_pages=50):
@@ -65,7 +71,7 @@ def _judge(visitor, views, total, known, min_pages):
     suspect = False
     if known:
         reason = "on your list of known visitors"
-    elif pages < min_pages:
+    elif pages < min_pages and (pages < FEWEST or coverage < NEARLY_ALL):
         reason = "too few different pages to tell"
     elif focus > FOCUS:
         reason = "views gather on a few pages"

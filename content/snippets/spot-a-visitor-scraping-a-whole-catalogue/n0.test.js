@@ -9,12 +9,12 @@ const scramble = (pages) => pages.map((_, i) => pages[(i * 617) % pages.length])
 const only = (visits, catalogue = SHOP, options = {}) => findScrapers(visits, catalogue, options).visitors[0];
 
 /** Une adresse partagée : des pages populaires, d'autres que presque personne n'ouvre. */
-function office(views) {
+function office(views, shop = SHOP) {
   let seed = 7; // tirage de Lehmer, identique en Python et en JavaScript
-  const pages = scramble(SHOP);
+  const pages = scramble(shop);
   return walk('bureau', Array.from({ length: views }, () => {
     seed = (seed * 48271) % 2147483647;
-    return pages[Math.floor(1000 * (seed / 2147483647) ** 3)];
+    return pages[Math.floor(pages.length * (seed / 2147483647) ** 3)];
   }));
 }
 
@@ -118,6 +118,41 @@ test('limites du nombre de pages et de la moitié', () => {
   assert.equal(only(walk('v', SHOP.slice(0, 20)), SHOP, { minPages: 20 }).suspect, true);
   assert.equal(only(walk('v', scramble(SHOP).slice(0, 499))).suspect, false);
   assert.equal(only(walk('v', scramble(SHOP).slice(0, 500))).suspect, true);
+});
+
+test('un petit catalogue entièrement aspiré est signalé', () => {
+  for (const size of [10, 12, 30, 40, 49, 50]) {
+    const shop = SHOP.slice(0, size);
+    for (const pages of [shop, scramble(shop)]) {
+      const row = only(walk('a', pages), shop);
+      assert.deepEqual([row.suspect, row.pages, row.coverage], [true, size, 100]);
+      assert.equal(row.reason, 'opened at least half of the catalogue, evenly');
+    }
+  }
+});
+
+test('limites d’un petit catalogue : neuf dixièmes et dix pages', () => {
+  const forty = SHOP.slice(0, 40);
+  assert.equal(only(walk('v', forty.slice(0, 36)), forty).suspect, true);
+  const row = only(walk('v', forty.slice(0, 35)), forty);
+  assert.deepEqual([row.suspect, row.reason, row.coverage], [false, 'too few different pages to tell', 87]);
+  assert.equal(only(walk('v', SHOP.slice(0, 9)), SHOP.slice(0, 9)).reason, 'too few different pages to tell');
+});
+
+test('un bureau et un client sur un petit catalogue', () => {
+  const forty = SHOP.slice(0, 40);
+  const row = only(office(400, forty), forty);
+  assert.deepEqual([row.pages, row.suspect, row.reason], [40, false, 'views gather on a few pages']);
+  assert.equal(only(walk('client', forty, 90), forty).suspect, true);
+});
+
+test('un aspirateur qui rouvre souvent les mêmes pages n’est pas vu', () => {
+  const pages = scramble(SHOP).slice(0, 400);
+  const forty = pages.slice(0, 40);
+  const row = only(walk('prix', [...pages, ...forty, ...forty, ...forty, ...forty]), pages);
+  assert.deepEqual([row.coverage, row.focus, row.suspect], [100, 35, false]);
+  assert.equal(row.reason, 'views gather on a few pages');
+  assert.equal(only(walk('prix', [...pages, ...forty]), pages).suspect, true);
 });
 
 test('limite de la part des pages les plus ouvertes', () => {

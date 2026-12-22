@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | 1 | N0 breaking_point | 1 000 pages, 40 adresses, 25 chacune : aucune signalée | démontrée | point de rupture : le même relevé réparti sur quarante adresses |
 | 2 | N0 breaking_point | témoin : une seule adresse, signalée | démontrée | point de rupture : témoin |
-| 3 | scenario, verdict | un relevé à une page par seconde ne déclenche pas le seau de 40 qui perd 2 par seconde | démontrée sur un modèle du seau écrit dans le test | verdict : un seuil de vitesse manque l'aspirateur lent ; témoin à dix pages par seconde |
+| 3 | verdict | un relevé à une page par seconde ne déclenche pas le seau de 40 qui perd 2 par seconde | démontrée sur un modèle du seau écrit dans le test | verdict : un seuil de vitesse manque l'aspirateur lent ; témoin à dix pages par seconde |
 | 4 | scenario | un bureau peut dépasser une limite de vitesse par minute | non testable : dépend de la limite choisie ; la phrase dit « peut » | — |
 | 5 | docstring | un bureau revient en général aux mêmes pages | démontrée sur un tirage inégal, et vue sur deux relais réels | un bureau ouvre la moitié du catalogue sans être signalé |
 | 6 | docstring | une semaine attrape ce qu'un jour manque | démontrée | une semaine attrape ce qu'un jour manque |
@@ -14,6 +14,9 @@
 | 10 | docstring | listes, ou arrêt avant la moitié sans ordre : non vus | démontrée | un aspirateur de listes ; moins de la moitié dans le désordre |
 | 11 | chaînes rendues | les six raisons | démontrées | cas nominal, bureau, ordre, désordre, robot voulu |
 | 12 | N1 unavailable_reason | chaque ligne montre 25 pages | démontrée pour les comptes ; aucun classifieur entraîné | point de rupture |
+| 13 | docstring | petit catalogue : signalé dès les neuf dixièmes, jamais sous 10 pages | démontrée | un petit catalogue entièrement aspiré ; limites d'un petit catalogue |
+| 14 | docstring | un client qui regarde toute une petite boutique est signalé | démontrée | un bureau et un client sur un petit catalogue |
+| 15 | docstring | des pages rouvertes souvent font lire un aspirateur comme un bureau | démontrée | un aspirateur qui rouvre souvent les mêmes pages |
 
 ## Dix entrées ordinaires
 
@@ -59,7 +62,14 @@ vérification d'un robot de recherche demande le réseau et reste à la charge d
 
 ## Infirmé, et ce que le code fait réellement
 
-Rien.
+Corrigé après la relecture B : sous 50 produits, un catalogue ouvert en entier sortait
+« too few different pages to tell ». Rejoué à 10, 12, 30, 40, 49 et 50 produits, dans l'ordre
+et dans le désordre : signalé à chaque fois, dans les deux langages. Le journal de la NASA n'a
+pas été rejoué : la règle ajoutée ne joue que si moins de 50 pages font neuf dixièmes du
+catalogue, ce qu'un catalogue de 655 pages ne permet pas.
+
+Reste visible seulement dans la raison rendue : entre la moitié et les neuf dixièmes d'un
+petit catalogue (35 pages sur 40), le visiteur n'est pas signalé.
 
 ## Défauts de production
 

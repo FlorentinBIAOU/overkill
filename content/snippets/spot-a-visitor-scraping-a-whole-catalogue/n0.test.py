@@ -142,6 +142,39 @@ def test_limites_du_nombre_de_pages_et_de_la_moitie():
     assert only(walk("v", scramble(SHOP)[:500]))["suspect"] is True
 
 
+def test_un_petit_catalogue_entierement_aspire_est_signale():
+    """12, 30, 40 et 49 produits ouverts une fois chacun, reglages par defaut."""
+    for size in (10, 12, 30, 40, 49, 50):
+        for pages in (SHOP[:size], scramble(SHOP[:size])):
+            row = only(walk("a", pages), SHOP[:size])
+            assert (row["suspect"], row["pages"], row["coverage"]) == (True, size, 100), size
+            assert row["reason"] == "opened at least half of the catalogue, evenly"
+
+
+def test_limites_d_un_petit_catalogue_neuf_dixiemes_et_dix_pages():
+    forty = SHOP[:40]
+    assert only(walk("v", forty[:36]), forty)["suspect"] is True
+    row = only(walk("v", forty[:35]), forty)
+    assert (row["suspect"], row["reason"], row["coverage"]) == (False, "too few different pages to tell", 87)
+    assert only(walk("v", SHOP[:9]), SHOP[:9])["reason"] == "too few different pages to tell"
+
+
+def test_un_bureau_et_un_client_sur_un_petit_catalogue():
+    """Le bureau ouvre tout sans etre signale ; le client qui regarde tout l'est."""
+    row = only(office(400, SHOP[:40]), SHOP[:40])
+    assert (row["pages"], row["suspect"], row["reason"]) == (40, False, "views gather on a few pages")
+    assert only(walk("client", SHOP[:40], 90), SHOP[:40])["suspect"] is True
+
+
+def test_un_aspirateur_qui_rouvre_souvent_les_memes_pages_n_est_pas_vu():
+    """400 pages, dont 40 rouvertes quatre fois ; temoin : rouvertes une fois."""
+    pages = scramble(SHOP)[:400]
+    row = only(walk("prix", pages + pages[:40] * 4), pages)
+    assert (row["coverage"], row["focus"], row["suspect"]) == (100, 35, False)
+    assert row["reason"] == "views gather on a few pages"
+    assert only(walk("prix", pages + pages[:40]), pages)["suspect"] is True
+
+
 def test_limite_de_la_part_des_pages_les_plus_ouvertes():
     """100 pages, puis des retours sur dix d'entre elles : 25 % passe, 26 % non."""
     pages = scramble(SHOP)[:100]
@@ -222,3 +255,8 @@ def test_parite_les_deux_langages_repondent_pareil():
     there = subprocess.run(["node", "--input-type=module", "-e", code], input=json.dumps([visits, SHOP]),
                            capture_output=True, text=True, check=True)
     assert json.loads(there.stdout) == find_scrapers(visits, SHOP, known=["k"])
+    small = SHOP[:40]
+    visits = [visit for size in range(1, 41) for visit in walk(f"v{size:02}", small[:size])] + office(400, small)
+    there = subprocess.run(["node", "--input-type=module", "-e", code], input=json.dumps([visits, small]),
+                           capture_output=True, text=True, check=True)
+    assert json.loads(there.stdout) == find_scrapers(visits, small)
