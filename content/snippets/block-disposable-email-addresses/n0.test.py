@@ -105,6 +105,7 @@ def test_le_chargement_lit_la_liste_et_refuse_une_page_derreur():
     texte = BOM + "Yopmail.com\r\n# commentaire\r\n\r\njetable.org\n"
     assert load_list(texte) == {"yopmail.com", "jetable.org"}
     assert load_list("") == set()
+    assert len(load_list("yopmail.com\njetable.or")) == 2  # fichier tronqué : accepté
     for faux in ["404: Not Found", "<!doctype html>", '["yopmail.com"]']:
         with pytest.raises(ValueError, match="line 1 of the list is not a domain name"):
             load_list(faux)
@@ -115,6 +116,9 @@ def test_production_valeurs_aux_limites():
     base = "@yopmail.com"
     assert controle("a" * (MAX_ADDRESS - len(base)) + base)["verdict"] == "disposable"
     assert controle("a" * (MAX_ADDRESS - len(base) + 1) + base)["verdict"] == "not_checked"
+    # La longueur se compte en caractères : un emoji compte pour un, comme en JavaScript.
+    assert controle("\N{GRINNING FACE}" * (MAX_ADDRESS - len(base)) + base)["verdict"] == "disposable"
+    assert controle("\N{GRINNING FACE}" * (MAX_ADDRESS - len(base) + 1) + base)["verdict"] == "not_checked"
 
 
 def test_production_entrees_tres_grandes_et_hostiles():
@@ -134,7 +138,9 @@ def test_python_et_javascript_rendent_le_meme_rapport():
                "essai@yopmail.com" + INSECABLE, BOM + "essai@yopmail.com", "essai@yopmail.com\x0b",
                "essai@yopmail", "Essai <essai@yopmail.com>", "a@b@c.example", "essai@mozmail.com",
                "essai@x.mailinator.com", "essai@boite-neuve.example", "essai@yopmail.com..",
-               "a" * 300 + "@yopmail.com"]
+               "a" * 300 + "@yopmail.com",
+               "\N{GRINNING FACE}" * 130 + "@yopmail.com", "mailto:essai@yopmail.com",
+               "essai@orange.fr", "essai@laposte.net", "essai@hotmail.co.uk", "essai@univ-lyon1.fr"]
     script = (
         f"import {{ checkDisposable }} from {json.dumps((ICI / 'n0.js').as_uri())};"
         "let d='';process.stdin.setEncoding('utf8').on('data',c=>d+=c).on('end',()=>{"

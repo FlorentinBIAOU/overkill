@@ -96,6 +96,7 @@ test('le chargement lit la liste et refuse une page d’erreur', () => {
   assert.deepEqual(loadList('\u{feff}Yopmail.com\r\n# commentaire\r\n\r\njetable.org\n'),
     new Set(['yopmail.com', 'jetable.org']));
   assert.equal(loadList('').size, 0);
+  assert.equal(loadList('yopmail.com\njetable.or').size, 2); // fichier tronqué : accepté
   for (const faux of ['404: Not Found', '<!doctype html>', '["yopmail.com"]']) {
     assert.throws(() => loadList(faux), /line 1 of the list is not a domain name/);
   }
@@ -106,6 +107,9 @@ test('production : valeurs aux limites', () => {
   const base = '@yopmail.com';
   assert.equal(controle('a'.repeat(MAX_ADDRESS - base.length) + base).verdict, 'disposable');
   assert.equal(controle('a'.repeat(MAX_ADDRESS - base.length + 1) + base).verdict, 'not_checked');
+  // La longueur se compte en caractères : un emoji compte pour un, comme en Python.
+  assert.equal(controle('😀'.repeat(MAX_ADDRESS - base.length) + base).verdict, 'disposable');
+  assert.equal(controle('😀'.repeat(MAX_ADDRESS - base.length + 1) + base).verdict, 'not_checked');
 });
 
 test('production : entrées très grandes et hostiles', () => {

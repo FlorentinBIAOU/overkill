@@ -5,18 +5,25 @@ Rung N0. The list is an argument: load the public list
 (disposable-email-domains) and say when you fetched it. Nothing here touches
 the network, so the answer is only as recent as that list.
 
+A package pinned to a version freezes the list on the day it was published. To
+keep it current, download the repository file at regular intervals and read it
+with load_list. That refuses an error page but can accept a file cut short: compare
+its size with the last copy, and keep that copy when the download fails. Load the
+list once at start-up, not at each sign-up.
+
 Three verdicts, kept apart: "disposable", "not_listed" and "not_checked".
 "not_listed" does not mean the mailbox exists or will last; a service opened
-yesterday, or a private domain pointed at one, gets that answer.
+yesterday, or a private domain pointed at one, gets that answer. Only a
+confirmation message shows that a mailbox receives, and a throwaway one does too.
 
 Every parent domain is tried, so an entry covers its subdomains. If your list
 holds a shared hosting suffix, all of it is refused: add yours to "allowed".
 
 The alias services in ALIAS_DOMAINS (Apple, Firefox Relay, DuckDuckGo,
-addy.io) are never refused, whatever the list says. A person can switch an
-alias off, but it forwards to a mailbox they keep. That set is short and
-hand-written: add the ones you meet. The part before the @ is never judged, so
-"+tag" addresses pass through.
+addy.io) are never refused, whatever the list says: some public lists hold them.
+A person can switch an alias off, but it forwards to a mailbox they keep. That
+set is short and hand-written: add the ones you meet. The part before the @ is
+never judged, so "+tag" addresses pass through.
 
 A display name, two addresses in one field or a domain written with accents
 are not repaired: they come back "not_checked". Send the bare address, and an

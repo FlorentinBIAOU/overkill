@@ -69,8 +69,8 @@ rungs:
       en: "A general-purpose model knows only what was in its training data, cannot say how old its knowledge of a domain is, and the call sends the person’s address to a third party. A list you load carries a date you know."
 
 verdict_rationale:
-  fr: "N0, parce que la question est une appartenance à une liste, et que cette liste est publique. Partez du paquet ou du fichier, mais gardez le contrôle autour : il rend la date de la liste, couvre les sous-domaines, épargne les alias et dit quand il n'a rien contrôlé. Il ne promet pas d'arrêter un service encore inconnu."
-  en: "N0, because the question is whether a domain is on a list, and that list is public. Start from the package or the file, and keep a check around it: it reports the age of the list, covers subdomains, spares aliases and says when it checked nothing. It does not promise to stop a service nobody has reported yet."
+  fr: "N0, parce que la question est une appartenance à une liste, et que cette liste est publique. Le code rend l'âge de la liste, couvre les sous-domaines, épargne les alias et dit quand il n'a rien contrôlé. Un paquet épinglé à une version fige la liste au jour de sa publication : téléchargez plutôt le fichier du dépôt à intervalle régulier, et gardez la dernière copie valide si le téléchargement échoue. Une adresse hors liste n'est pas pour autant une adresse vivante : seul un message de confirmation montre que la boîte reçoit, et une adresse jetable le reçoit aussi."
+  en: "N0, because the question is whether a domain is on a list, and that list is public. The code reports the age of the list, covers subdomains, spares aliases and says when it checked nothing. A package pinned to a version freezes the list on the day it was published: download the repository file at regular intervals instead, and keep the last valid copy when a download fails. An address that is not listed is not necessarily a live one: only a confirmation message shows that the mailbox receives, and a throwaway address receives it too."
 
 further_reading:
   - label: "disposable-email-domains — la liste publique et sa règle sur les sous-domaines"
@@ -87,7 +87,7 @@ sources:
     url: "https://pypi.org/project/disposable-email-domains/0.0.304/"
   - label: "disposable-email-domains-js sur npm (consulté) : version 2.9.0, licence CC0-1.0 ; son isDisposableEmail est exécuté dans les tests"
     url: "https://www.npmjs.com/package/disposable-email-domains-js/v/2.9.0"
-  - label: "ivolo/disposable-email-domains, paquet npm 1.0.62 : index.json lu, non exécuté ; anonaddy.me et anonaddy.com y figurent"
+  - label: "ivolo/disposable-email-domains, paquet npm 1.0.62 : wildcard.json (domaines refusés avec leurs sous-domaines) lu, non exécuté ; anonaddy.me et anonaddy.com y figurent"
     url: "https://github.com/ivolo/disposable-email-domains"
   - label: "Apple (consulté) : Hide My Email utilise @private.icloud.com ou @privaterelay.appleid.com"
     url: "https://support.apple.com/en-us/105078"
@@ -98,9 +98,3 @@ sources:
   - label: "addy.io, FAQ (consultée) : les domaines d'alias de l'offre gratuite sont anonaddy.me et anonaddy.com"
     url: "https://addy.io/faq/"
 ---
-
-Un alias (Hide My Email, Firefox Relay, DuckDuckGo, addy.io) masque une vraie boîte et transmet le courrier : ce n'est pas une adresse jetable. Toutes les listes ne font pas la différence, d'où les exceptions écrites dans le code.
-
-Un paquet épinglé à une version fige la liste au jour de sa publication. Pour la tenir à jour, téléchargez le fichier du dépôt à intervalle régulier, lisez-le avec `load_list` (`loadList`), qui refuse une page d'erreur, et gardez la dernière copie valide si le téléchargement échoue.
-
-Une adresse hors liste n'est pas pour autant une adresse vivante : seul un message de confirmation montre que la boîte reçoit, et une adresse jetable le reçoit aussi.

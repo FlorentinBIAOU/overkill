@@ -8,18 +8,27 @@ n0: |
   (disposable-email-domains) et dites quand vous l'avez récupérée. Rien ici ne
   touche au réseau : la réponse ne vaut que ce que vaut la date de cette liste.
 
+  Un paquet épinglé à une version fige la liste au jour de sa publication. Pour
+  la tenir à jour, téléchargez le fichier du dépôt à intervalle régulier et
+  lisez-le avec load_list (loadList en JavaScript). Cette fonction refuse une
+  page d'erreur mais peut accepter un fichier tronqué : comparez sa taille à la
+  copie précédente, et gardez celle-ci si le téléchargement échoue. Chargez la
+  liste une fois au démarrage, pas à chaque inscription.
+
   Trois verdicts, tenus séparés : « disposable », « not_listed » et
   « not_checked ». « not_listed » ne veut pas dire que la boîte existe ni
   qu'elle durera ; un service ouvert hier, ou un domaine privé branché sur l'un
-  d'eux, reçoit cette réponse.
+  d'eux, reçoit cette réponse. Seul un message de confirmation montre qu'une
+  boîte reçoit, et une boîte jetable le reçoit aussi.
 
   Chaque domaine parent est essayé : une entrée couvre ses sous-domaines. Si
   votre liste contient un suffixe d'hébergement partagé, il est refusé en
   entier : ajoutez le vôtre à « allowed ».
 
   Les services d'alias d'ALIAS_DOMAINS (Apple, Firefox Relay, DuckDuckGo,
-  addy.io) ne sont jamais refusés, quoi que dise la liste. Une personne peut
-  couper un alias, mais il renvoie vers une boîte qu'elle garde. Cet ensemble
+  addy.io) ne sont jamais refusés, quoi que dise la liste : certaines listes
+  publiques les contiennent. Une personne peut couper un alias, mais il renvoie
+  vers une boîte qu'elle garde. Cet ensemble
   est court et écrit à la main : ajoutez ceux que vous rencontrez. La partie
   avant l'arobase n'est jamais jugée : les adresses en « +étiquette » passent.
 
