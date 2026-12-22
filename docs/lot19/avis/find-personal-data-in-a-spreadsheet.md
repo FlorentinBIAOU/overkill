@@ -1,4 +1,6 @@
-REFUSÉE
+ACCEPTÉE
+
+Verdict de la seconde lecture, en fin de page. La première lecture, ci-dessous, concluait : REFUSÉE.
 
 Première lecture, 22 décembre 2026. Personnes et numéros inventés. Sorties identiques en Python et en JavaScript.
 
@@ -46,3 +48,20 @@ La fiche annonce « all six » et « three » fausses alertes en anglais. Ces ch
 - Le verdict N2 découle des tests ; sur mes colonnes françaises de personnes, seule « Léa, Karim » sort vide.
 - Le test de la raison de N1 utilise une liste de quatre prénoms écrite pour lui : il ne prouve rien sur une vraie liste.
 - Une ligne de la docstring de N2 est bien plus longue que les autres.
+
+## Seconde lecture
+
+ACCEPTÉE. 22 décembre 2026, limitée aux quatre motifs et à leurs effets. Les quatre sont levés.
+
+- **En-têtes :** `Social Security Number`, `N° SS`, `Credit card`, `Numéro de carte`, `Postal code`, `Birthday` et `Né le` sont reconnus. `Numéro de carte de fidélité`, `Numéro de carte grise` et `Loyalty card number` ne sont pas pris pour une carte bancaire.
+- **SIRET et taux :** aucun signalement sur 3 000 SIRET fabriqués, écrits collés puis espacés. Les taux du premier avis ne sont plus des téléphones. Les cartes ordinaires et les numéros `06.12.34.56.78`, `06-12-34-56-78`, `0800 123 456` et `+33.6.12.34.56.78` restent reconnus.
+- **Docstring de N2 :** « companies » et « sociétés » concordent.
+- **Modèles :** le verdict et la docstring nomment les modèles mesurés, et disent que `en_core_web_lg` ne l’a pas été.
+
+Exécuté : tests de la fiche, verts ; 47 en-têtes et leurs valeurs dans les deux langages, sorties identiques ; entrées longues et hostiles, sans ralentissement. Je n’ai pas refait les mesures de latence.
+
+Remarques, sans gravité :
+
+- Un nombre à quinze décimales peut encore, rarement, passer pour un numéro de sécurité sociale : `0.118971293655087`. Sa clé tombe juste par hasard ; le motif de la carte écarte déjà ce cas, celui-ci pourrait faire de même.
+- Les en-têtes `CB` seul et `Numéro de carte vitale` ne sont pas reconnus.
+- `12,0612345678`, sans espace après la virgule, n’est plus lu comme un téléphone.

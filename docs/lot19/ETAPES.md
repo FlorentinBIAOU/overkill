@@ -21,7 +21,7 @@
 | 15 | `know-which-ai-bots-your-site-lets-in` | S | acceptée | cf80f2f | N0, RFC 9309 et table datée de vingt robots |
 | 16 | `spot-an-instruction-trying-to-hijack-an-ai` | O | refusée | b9c6d87 | N2, petit classifieur hébergé, français et anglais |
 | 17 | `detect-scam-links-in-messages` | S | brouillon | 1555e3c | N0, liste de blocage et signaux lus dans le lien ; deux refus : la correction signale à tort un lien honnête dont le texte affiché est une adresse avec chemin, sans `https://` |
-| 18 | `find-personal-data-in-a-spreadsheet` | S | refusée | 789a35d | N2, règles par colonne, puis Presidio hébergé pour les noms |
+| 18 | `find-personal-data-in-a-spreadsheet` | S | acceptée | 4e7ed0b | N2, règles par colonne, puis Presidio hébergé pour les noms |
 | 19 | `block-abusive-login-attempts` | S | acceptée | b4a0173 | N0, trois compteurs, vérification sans blocage du compte |
 | 20 | `check-a-bot-is-who-it-claims-to-be` | S | acceptée | 6d65b92 | N0, DNS inverse puis direct, listes d'adresses publiées |
 | 21 | `limit-the-files-an-ai-agent-can-read` | S | acceptée | 031113a | N0, chemin résolu puis comparé au dossier autorisé |
@@ -36,7 +36,7 @@
 | 30 | `check-you-are-allowed-to-use-a-library` | S | refusée | 5c301fc | N0, expression SPDX confrontée à la liste de l'équipe |
 | 31 | `keep-dated-proof-of-your-work` | O | acceptée | 21b493c | N0, horodatage RFC 3161 de l'empreinte |
 | 32 | `check-a-configuration-before-deployment` | S | refusée | 301d8e6 | N0, règles sur .env, INI, YAML et JSON, sans recopier de valeur |
-| 33 | `decide-whether-a-change-needs-human-review` | S | refusée | f047c76 | N0, relire par défaut, ne dispenser que des documents listés |
+| 33 | `decide-whether-a-change-needs-human-review` | S | acceptée | 3692596 | N0, relire par défaut, ne dispenser que des documents listés |
 | 34 | `turn-a-question-into-a-database-query` | O | refusée | 7f27e31 | N3, questions prévues, puis requête écrite par un modèle et contrôlée |
 | 35 | `screen-uploaded-files-for-malware` | S | écrite | ee946a5 | N0, macros et archives piégées refusées, puis ClamAV |
 | 36 | `block-disposable-email-addresses` | S | écrite | d9d01bd | N0, liste publique datée, sous-domaines, alias épargnés |

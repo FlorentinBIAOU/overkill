@@ -1,4 +1,6 @@
-REFUSÉE
+ACCEPTÉE
+
+Verdict de la seconde lecture, en fin de page. La première lecture, ci-dessous, concluait : REFUSÉE.
 
 Première lecture, 22 décembre 2026. Un seul motif, et il se corrige en quelques lignes. Le verdict N0 tient.
 
@@ -36,3 +38,16 @@ Même trou avec `*.md`, motif montré dans l’essai : `.windsurf/rules/a.md`, `
 
 - La docstring dit que les lignes « restent sous la limite » ; 200 lignes exactement passent.
 - Scénario : « ouvrir un accès à tout le monde » est rendu par « open an account to everyone » ; « access » serait plus juste.
+
+## Seconde lecture
+
+ACCEPTÉE. 22 décembre 2026, limitée au motif refusé, à `runtime.txt` et à leurs effets.
+
+- **Exclusions :** `!runtime.txt`, `!SECURITY.md` et `!docs/legal/**` renvoient maintenant toute la modification en relecture, avec la raison `exclusion-not-supported`. C’est dit dans la docstring et testé dans les deux langages, avec `^`, `-` et `:!`.
+- **`escalate_when` :** la phrase conseille des motifs plus étroits, dans les deux langues, et ne pousse plus vers « ! ».
+- **Noms gardés :** `runtime.txt`, `packages.txt`, tout dossier commençant par un point et les dossiers `prompts` partent en relecture. La docstring les nomme, conseille de lister des dossiers et prévient de ce que `*.txt` laisse passer.
+- **Témoins :** `docs/a.md`, `docs/!important.md`, `README.md` et `packages/core/README.md` passent toujours quand leur motif est listé.
+
+Exécuté : tests de la fiche, verts ; 210 couples de motifs et de chemins dans les deux langages, sorties identiques. Les deux remarques du premier avis (limite de 200 lignes, « open access ») sont corrigées.
+
+Remarque : une exclusion écrite dans une forme qui n’est pas courante, comme `~docs/legal/**` ou `not docs/legal/**`, reste ignorée. La docstring dit quels signes sont reconnus.
