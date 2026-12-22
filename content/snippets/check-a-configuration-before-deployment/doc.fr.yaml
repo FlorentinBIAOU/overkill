@@ -4,26 +4,29 @@ n0: |
   Contrôler un fichier de configuration avant qu'il parte en production.
 
   Niveau N0. Donnez-lui le texte d'un fichier .env ou INI, ou d'un fichier YAML
-  ou JSON, et les noms des réglages attendus. Il signale les réglages absents ou
-  vides, les valeurs d'exemple oubliées, les secrets devinables, les réglages de
-  mise au point ou de développement, une liste CORS ou d'hôtes ouverte à tous,
-  les vérifications de certificat coupées, les adresses de la machine elle-même
-  et une variable donnée deux fois avec deux valeurs. Une liste
-  « environment » de Compose et une paire « name/value » de Kubernetes sont lues
-  comme des variables.
+  ou JSON, et les noms des réglages attendus. Il signale les réglages attendus
+  qu'il n'a pas trouvés, les valeurs vides, les valeurs d'exemple oubliées, les
+  secrets courants comme « admin » ou « secret1234 », les réglages de mise au point
+  ou de développement, une liste CORS ou d'hôtes ouverte à tous, les vérifications
+  de certificat coupées, les adresses de la machine elle-même et une variable de
+  .env en majuscules donnée deux fois avec deux valeurs. En YAML, une liste
+  « environment » ou « args » de Compose et une paire « name/value » de Kubernetes
+  sont lues comme des variables.
 
-  Le rapport donne les noms de clés et les numéros de ligne, jamais une valeur.
-  Un secret écrit à la place d'un nom de clé serait recopié. Ce qu'il n'a pas lu
-  figure dans « skipped » : les valeurs posées hors du fichier, les lignes qu'il
-  ne comprend pas, la fin d'un fichier après un guillemet laissé ouvert, et un
-  fichier qui ne s'analyse pas.
+  Le rapport ne recopie rien du fichier. Chaque élément donne un numéro de ligne, et
+  un nom seulement si c'est l'un de ceux que vous avez passés ; sinon le nom est
+  vide. Un fichier JSON écrit sur une seule ligne donne donc toujours « ligne 1 ».
+
+  Ce qu'il n'a pas lu ou pas entièrement contrôlé figure dans « skipped » : une
+  valeur posée ou résolue ailleurs (${VAR}, valueFrom, env_file, une étiquette YAML
+  propre à un outil), une ligne qu'il ne comprend pas, la fin d'un fichier après un
+  guillemet ou un bloc de clé laissé ouvert, un fichier qui ne s'analyse pas. Dans
+  ${VAR:-défaut}, c'est le défaut qui est contrôlé.
 
   « ok » veut dire que rien de tout cela n'a été trouvé, pas que le fichier est
-  juste. Il ne sait rien de vos serveurs : un mauvais nom de base passe. Un
-  interrupteur dangereux sous un nom qu'il ne connaît pas passe aussi. Il ne lit
-  pas de code. Un fichier dont le premier réglage porte « = » est lu ligne à
-  ligne, sans les sections ; les autres vont à l'analyseur YAML, où une clé
-  écrite deux fois garde sa dernière valeur. En Python (YAML 1.1), une clé
-  écrite yes, no, on ou off devient True ou False ; la version JavaScript garde
-  le mot. Il lit un fichier, pas les variables que le serveur ajoute ou
-  remplace.
+  juste. Il ne sait rien de vos serveurs : un mauvais nom de base passe. Un mot de
+  passe d'exemple absent de sa liste, un interrupteur dangereux sous un nom qu'il ne
+  connaît pas et une connexion sans chiffrement (DB_SSL=false) passent aussi. Il ne
+  lit pas de code, ni les variables que le serveur ajoute ou remplace. Un fichier
+  dont le premier réglage porte « = » est lu ligne à ligne, sans ses sections.
+  Au-delà de MAX_SETTINGS, le reste n'est pas lu, et le rapport le dit.
