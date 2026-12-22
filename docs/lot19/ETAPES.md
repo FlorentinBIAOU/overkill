@@ -9,11 +9,11 @@
 | 3 | `stop-an-ai-agent-running-a-destructive-command` | O | acceptée | 7ba42bf | N0, liste d'autorisés, options comprises, sans shell |
 | 4 | `replace-personal-data-before-a-model-call` | O | à faire |  |  |
 | 5 | `cap-what-a-user-can-cost-in-ai-calls` | S | acceptée | 6aebffa | N0, réservation conditionnelle dans SQLite |
-| 6 | `detect-secrets-in-source-code` | S | écrite | 81bdede | N0, formats publiés et noms de variables, tout l'historique |
+| 6 | `detect-secrets-in-source-code` | S | refusée | 81bdede | N0, formats publiés et noms de variables, tout l'historique |
 | 7 | `check-a-release-does-not-expose-source-code` | S | acceptée | 2900038 | N0, lecture de ce qui part vraiment, cartes de source ouvertes |
 | 8 | `check-whether-a-repository-reused-your-code` | O | à faire |  |  |
 | 9 | `spot-a-visitor-scraping-a-whole-catalogue` | O | écrite | 127be35 | N0, couverture, répartition et ordre des pages par visiteur |
-| 10 | `set-a-decoy-page-to-spot-rogue-bots` | S | écrite | 8ba4bd3 | N0, page interdite dans robots.txt, lecture du journal |
+| 10 | `set-a-decoy-page-to-spot-rogue-bots` | S | refusée | 8ba4bd3 | N0, page interdite dans robots.txt, lecture du journal |
 | 11 | `redact-a-pdf-so-it-cannot-be-read-back` | O | à faire |  |  |
 | 12 | `find-a-database-table-open-to-everyone` | O | à faire |  |  |
 | 13 | `remove-location-from-a-photo-before-posting` | S | à faire |  |  |
