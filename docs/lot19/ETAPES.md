@@ -38,8 +38,8 @@
 | 32 | `check-a-configuration-before-deployment` | S | refusée | 301d8e6 | N0, règles sur .env, INI, YAML et JSON, sans recopier de valeur |
 | 33 | `decide-whether-a-change-needs-human-review` | S | acceptée | 3692596 | N0, relire par défaut, ne dispenser que des documents listés |
 | 34 | `turn-a-question-into-a-database-query` | O | refusée | 7f27e31 | N3, questions prévues, puis requête écrite par un modèle et contrôlée |
-| 35 | `screen-uploaded-files-for-malware` | S | écrite | ee946a5 | N0, macros et archives piégées refusées, puis ClamAV |
-| 36 | `block-disposable-email-addresses` | S | écrite | d9d01bd | N0, liste publique datée, sous-domaines, alias épargnés |
+| 35 | `screen-uploaded-files-for-malware` | S | refusée | ee946a5 | N0, macros et archives piégées refusées, puis ClamAV |
+| 36 | `block-disposable-email-addresses` | S | refusée | d9d01bd | N0, liste publique datée, sous-domaines, alias épargnés |
 | 37 | `detect-fraudulent-payment-attempts` | O | à faire |  |  |
 | 38 | `blur-faces-in-photos` | O | à faire |  |  |
 | 39 | `filter-out-bot-traffic-from-logs` | S | à faire |  |  |
