@@ -5,19 +5,19 @@
 | # | Fiche | M | État | Commit | Note |
 |---|---|---|---|---|---|
 | 1 | `check-a-package-suggested-by-an-ai` | O | acceptée | e9bfb53 | N0, lecture du registre : âge, versions, nom proche |
-| 2 | `find-hidden-text-in-a-document` | O | écrite | cbc30e0 | N0, page dessinée puis comparée à son texte |
+| 2 | `find-hidden-text-in-a-document` | O | refusée | cbc30e0 | N0, page dessinée puis comparée à son texte |
 | 3 | `stop-an-ai-agent-running-a-destructive-command` | O | acceptée | 7ba42bf | N0, liste d'autorisés, options comprises, sans shell |
 | 4 | `replace-personal-data-before-a-model-call` | O | écrite | 3698fa1 | N2, jetons stables, noms repérés par un petit modèle hébergé |
 | 5 | `cap-what-a-user-can-cost-in-ai-calls` | S | acceptée | 6aebffa | N0, réservation conditionnelle dans SQLite |
 | 6 | `detect-secrets-in-source-code` | S | acceptée | df8e9d6 | N0, formats publiés et noms de variables, tout l'historique |
 | 7 | `check-a-release-does-not-expose-source-code` | S | acceptée | 2900038 | N0, lecture de ce qui part vraiment, cartes de source ouvertes |
 | 8 | `check-whether-a-repository-reused-your-code` | O | écrite | acacd60 | N0, empreintes de jetons, noms neutralisés |
-| 9 | `spot-a-visitor-scraping-a-whole-catalogue` | O | écrite | 127be35 | N0, couverture, répartition et ordre des pages par visiteur |
+| 9 | `spot-a-visitor-scraping-a-whole-catalogue` | O | refusée | 127be35 | N0, couverture, répartition et ordre des pages par visiteur |
 | 10 | `set-a-decoy-page-to-spot-rogue-bots` | S | acceptée | c2acd63 | N0, page interdite dans robots.txt, lecture du journal |
 | 11 | `redact-a-pdf-so-it-cannot-be-read-back` | O | écrite | 3c7a7a6 | N0, noircir puis remplacer la page par son image, avec relecture |
 | 12 | `find-a-database-table-open-to-everyone` | O | écrite | 246df84 | N0, lecture de l'export du schéma |
 | 13 | `remove-location-from-a-photo-before-posting` | S | acceptée | 7629c85 | N0, JPEG : ne garder que l'image et l'orientation |
-| 14 | `spot-a-domain-name-imitating-yours` | S | écrite | a390ab3 | N0, comparaison après rabattement des sosies |
+| 14 | `spot-a-domain-name-imitating-yours` | S | refusée | a390ab3 | N0, comparaison après rabattement des sosies |
 | 15 | `know-which-ai-bots-your-site-lets-in` | S | écrite | 0ff7e66 | N0, RFC 9309 et table datée de vingt robots |
 | 16 | `spot-an-instruction-trying-to-hijack-an-ai` | O | à faire |  |  |
 | 17 | `detect-scam-links-in-messages` | S | à faire |  |  |
