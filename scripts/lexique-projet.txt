@@ -639,3 +639,4 @@ list
 pillow
 simd
 osv
+deepset
