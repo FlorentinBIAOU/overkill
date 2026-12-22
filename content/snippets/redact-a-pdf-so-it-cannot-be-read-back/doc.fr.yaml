@@ -1,0 +1,27 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+
+n0: |
+  Caviarder un PDF en rendant l'image de ses pages, une fois les mots recouverts.
+
+  Un rectangle noir posé dans un éditeur de PDF est un objet de plus sur la
+  page : les mots restent dessous, et un copier-coller les ramène. Ici, chaque
+  page est transformée en pixels, ceux de chaque occurrence sont écrasés, et un
+  nouveau fichier est construit avec ces seuls pixels. Le texte, les
+  métadonnées, les commentaires, les pièces jointes et les versions antérieures
+  ne sont pas nettoyés : ils ne sont jamais recopiés.
+
+  La recherche ne compare que les lettres et les chiffres : la casse, les
+  accents, les espaces et les retours à la ligne ne cachent pas un nom. Elle
+  trouve aussi à l'intérieur des mots : « Eve » noircit une partie de
+  « development ». Elle couvre trop plutôt que trop peu, et « masked » donne le
+  compte de chaque terme.
+
+  Lisez le compte rendu avant d'envoyer le fichier. « missing » liste les termes
+  trouvés nulle part. « look_at » (« lookAt » en JavaScript) liste les pages qui
+  dessinent une image ou ne portent aucun texte : un nom dans un scan ou une
+  signature n'est pas du texte, et rien ici ne peut le voir.
+
+  Ce que vous perdez : le résultat ne se cherche plus, ne se copie plus et n'est
+  plus lu par un lecteur d'écran, et un commentaire ou un champ de formulaire
+  sans dessin propre n'y figure pas. Ce qui se voit encore : la largeur d'un
+  cache donne une idée de la longueur de ce qu'il recouvre.
