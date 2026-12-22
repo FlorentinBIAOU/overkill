@@ -1,0 +1,94 @@
+---
+id: spot-a-visitor-scraping-a-whole-catalogue
+family: detect-filter
+status: draft
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Repérer un visiteur qui aspire tout un catalogue"
+  en: "Spot a visitor scraping a whole catalogue"
+
+need:
+  fr: "Distinguer un visiteur qui consulte quelques pages de celui qui les relève toutes, une par une."
+  en: "Tell a visitor who browses a few pages from one who collects them all, one by one."
+
+scenario:
+  fr: "Le premier réflexe est une limite de vitesse : tant de pages par minute, puis on bloque. Un robot qui ouvre une page par seconde passe dessous, et un bureau entier derrière une même adresse peut passer dessus. Ce qui trahit un relevé, c’est ce qui a été ouvert : presque tout, chaque page autant que les autres, souvent dans l’ordre du catalogue."
+  en: "The first reflex is a speed limit: so many pages a minute, then block. A bot opening one page a second slips under it, and a whole office behind one address may go over it. What gives a collection away is what was opened: nearly everything, each page as often as the next, often in catalogue order."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Compter les pages différentes, leur répartition et leur ordre, par visiteur"
+      en: "Count different pages, how evenly they are viewed and in what order, per visitor"
+    cost: négligeable
+    latency: "~100 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr:
+          - "Lit un journal de visites : une adresse IP ou un compte qui désigne une personne est une donnée personnelle, traitée ici sur votre infrastructure"
+        en:
+          - "Reads a visit log: an IP address or an account that points to a person is personal data, processed here on your own infrastructure"
+    code:
+      python: snippets/spot-a-visitor-scraping-a-whole-catalogue/n0.py
+      javascript: snippets/spot-a-visitor-scraping-a-whole-catalogue/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Le relevé réparti : 1 000 pages prises depuis 40 adresses font 25 pages chacune, et aucune n’est signalée. Témoin : les mêmes 1 000 pages depuis une seule adresse le sont."
+      en: "The collection spread out: 1,000 pages taken from 40 addresses make 25 pages each, and none is flagged. Witness: the same 1,000 pages from a single address are."
+    escalate_when:
+      fr: "Vos données réapparaissent ailleurs alors qu’aucun visiteur n’est signalé. Changez alors la clé, pas la méthode : comptez par réseau ou par compte plutôt que par adresse, ou demandez une connexion au-delà de quelques pages."
+      en: "Your data turns up elsewhere while no visitor is flagged. Change the key then, not the method: count per network or per account rather than per address, or ask for a sign-in after a few pages."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Un classifieur entraîné sur des visites lirait les mêmes comptes et demanderait des visites déjà étiquetées, donc triées à la main au préalable. Sur un relevé réparti entre 40 adresses, chaque ligne montre 25 pages, comme un client curieux : il n’y a rien de plus à apprendre."
+      en: "A classifier trained on visits would read the same counts and would need visits already labelled, so sorted by hand beforehand. On a collection spread over 40 addresses, each row shows 25 pages, like a curious customer: there is nothing more to learn."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Un petit modèle de langue lit du texte. Ici il y a des numéros de page, des heures et des adresses : la réponse est un compte, pas une interprétation."
+      en: "A small language model reads text. Here there are page numbers, times and addresses: the answer is a count, not an interpretation."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Envoyer le journal à un modèle généraliste ferait sortir les adresses de vos visiteurs pour obtenir un comptage que quelques lignes font exactement, et que vous pouvez rejouer."
+      en: "Sending the log to a general-purpose model would ship your visitors’ addresses out to get a count that a few lines do exactly, and that you can replay."
+
+verdict_rationale:
+  fr: "Des comptes suffisent, et ils s’expliquent au visiteur signalé. Contre un robot pressé, branchez d’abord CrowdSec, libre et prêt à l’emploi : son scénario tolère deux pages nouvelles par seconde, donc un relevé à une page par seconde ne le déclenche pas. Cette fiche couvre ce relevé lent, après coup, et désigne qui regarder ; elle ne bloque personne."
+  en: "Counts are enough, and you can explain them to the visitor you flagged. Against a bot in a hurry, plug in CrowdSec first, open source and ready to use: its scenario tolerates two new pages a second, so a collection at one page a second does not trigger it. This entry covers that slow collection, after the fact, and names who to look at; it blocks nobody."
+
+further_reading:
+  - label: "CrowdSec — le scénario qui repère un parcours trop rapide"
+    url: "https://github.com/crowdsecurity/hub/blob/master/scenarios/crowdsecurity/http-crawl-non_statics.yaml"
+  - label: "Google — vérifier qu’un robot est bien le sien"
+    url: "https://developers.google.com/search/docs/crawling-indexing/verifying-googlebot"
+  - label: "OWASP — la menace automatisée OAT-011, Scraping"
+    url: "https://owasp.github.io/www-project-automated-threats-to-web-applications/assets/oats/EN/OAT-011_Scraping"
+
+sources:
+  - label: "CrowdSec, http-crawl-non_statics.yaml (consulté) : « capacity: 40 », « leakspeed: 0.5s », « distinct: evt.Parsed.file_name » ; seuil reproduit dans les tests, CrowdSec lui-même n’a pas été exécuté"
+    url: "https://raw.githubusercontent.com/crowdsecurity/hub/master/scenarios/crowdsecurity/http-crawl-non_statics.yaml"
+  - label: "CrowdSec version 1.8.3 du 7 décembre 2026, licence MIT (consultée)"
+    url: "https://github.com/crowdsecurity/crowdsec/blob/master/LICENSE"
+  - label: "Journal public du site de la NASA, août 1995 (extrait exécuté sur ses trois premières semaines) : une poignée de visiteurs signalés sur près de trente mille, tous pour l’ordre, dont une passerelle d’entreprise ; aucun n’est confirmé comme robot"
+    url: "https://ita.ee.lbl.gov/html/contrib/NASA-HTTP.html"
+  - label: "Google, vérification de Googlebot (consultée) : recherche inverse puis directe du nom de l’adresse, ou listes d’adresses publiées"
+    url: "https://developers.google.com/search/docs/crawling-indexing/verifying-googlebot"
+  - label: "RFC 6888 (consultée) : « a public IPv4 address would be shared by many subscribers »"
+    url: "https://www.rfc-editor.org/rfc/rfc6888"
+  - label: "CNIL, définition d’une donnée personnelle (consultée) : « son adresse IP, sa signature ou encore ses empreintes digitales sont aussi des données personnelles »"
+    url: "https://www.cnil.fr/fr/definition/donnee-personnelle"
+---
