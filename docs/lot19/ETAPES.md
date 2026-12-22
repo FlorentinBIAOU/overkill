@@ -26,7 +26,7 @@
 | 20 | `check-a-bot-is-who-it-claims-to-be` | S | acceptée | 6d65b92 | N0, DNS inverse puis direct, listes d'adresses publiées |
 | 21 | `limit-the-files-an-ai-agent-can-read` | S | acceptée | 031113a | N0, chemin résolu puis comparé au dossier autorisé |
 | 22 | `limit-the-addresses-an-ai-agent-can-call` | O | à faire |  | rédaction interrompue, fichiers éventuels non commités et non vérifiés |
-| 23 | `stop-an-ai-agent-going-in-circles` | S | à faire |  |  |
+| 23 | `stop-an-ai-agent-going-in-circles` | S | écrite | 19c41a2 | N0, appels et résultats répétés, cycles courts, plafond |
 | 24 | `display-an-ai-answer-without-running-it` | S | à faire |  |  |
 | 25 | `avoid-paying-twice-for-the-same-ai-question` | O | à faire |  |  |
 | 26 | `route-a-request-to-the-smallest-model-that-can-handle-it` | O | à faire |  |  |
@@ -73,3 +73,4 @@
 - Arrêt sur limite d'usage le 22 décembre 2026. Reprise : la branche locale `lot19-publication-1` (dans `../overkill-verif`) porte les dix fiches acceptées, passées en `published`, avec le compteur à soixante et les images. Rien n'est poussé ni en ligne. Il reste à lire le résultat de `npm run check`, regarder deux fiches dans un navigateur, pousser, attendre la CI, fusionner dans `main`, vérifier en ligne, puis ramener `main` dans `lot19-cinquante-fiches`.
 - Seul changement hors contenu en plus de ceux de la mission : `tests/search.spec.mjs` attendait « Page 1 sur 9 » en dur, ce que les 225 intitulés de la feuille de route rendent faux. Le nombre de pages est maintenant calculé depuis ce fichier, comme les autres attentes du même test.
 - Fiche 4 : deux refus, donc brouillon, non publiée. Le motif restant est étroit et l'avis en donne la correction : c'est la première à reprendre dans un prochain lot. La remplaçante prévue, `detect-copied-text-between-documents`, est écrite à sa place.
+- Dépendances ajoutées pour la fiche 24 : `nh3` 0.3.8 (MIT), `dompurify` 3.5.2 (MPL-2.0 ou Apache-2.0) et `jsdom` 28.1.0 (MIT), dernière série qui accepte le Node 22.12 déclaré dans `package.json`.
