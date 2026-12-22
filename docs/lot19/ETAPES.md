@@ -29,7 +29,7 @@
 | 23 | `stop-an-ai-agent-going-in-circles` | S | brouillon | d8b56ff | N0, appels et résultats répétés, cycles courts, plafond ; deux refus : latence annoncée fausse en Python sur de longues sorties, boucle manquée en Python quand les lignes finissent par \r\n |
 | 24 | `display-an-ai-answer-without-running-it` | S | en ligne | 2d3eb70 | N0, liste fermée de balises et d'hôtes, assainisseur établi |
 | 25 | `avoid-paying-twice-for-the-same-ai-question` | O | en ligne | 4b02890 | N0, clé exacte sur la demande entière, par utilisateur |
-| 26 | `route-a-request-to-the-smallest-model-that-can-handle-it` | O | écrite | 7ba7855 | N0, table tâche → modèle mesurée sur des réponses notées |
+| 26 | `route-a-request-to-the-smallest-model-that-can-handle-it` | O | acceptée | 7ba7855 | N0, table tâche → modèle mesurée sur des réponses notées |
 | 27 | `detect-ai-generated-text` | O | acceptée | 267529c | N0, traces laissées par un assistant, sans accuser personne |
 | 28 | `find-where-a-quoted-passage-comes-from` | S | acceptée | f08c497 | N0, recherche exacte puis alignement mot à mot |
 | 29 | `check-dependencies-for-known-vulnerabilities` | S | en ligne | 2ced28a | N0, interrogation d'OSV par nom et version |

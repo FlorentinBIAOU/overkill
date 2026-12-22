@@ -1,4 +1,6 @@
-REFUSÉE
+ACCEPTÉE
+
+Verdict de la seconde lecture, en fin de page. La première lecture, ci-dessous, concluait : REFUSÉE.
 
 Première lecture, 22 décembre 2026. Le code est juste. C’est la justification du verdict qui ne tient pas.
 
@@ -65,3 +67,37 @@ Si l’auteur préfère juger sur le coût seul, ses propres données désignent
 - Sources ouvertes : RouteLLM (dernier changement en août 2024, clé OpenAI, routeur recommandé), LiteLLM (score par défaut, quinze jetons, listes en anglais), jeu de données, scikit-learn, trois articles. Elles disent ce que la fiche leur fait dire.
 - L’essai est conforme à ses libellés.
 - Non rejoué : l’essai sur les demandes ouvertes (`gpt4_dataset`), qui n’est cité que dans la docstring et le relevé.
+
+## Seconde lecture
+
+ACCEPTÉE. 22 décembre 2026, limitée aux quatre motifs, au nouveau code de N0 et à leurs effets. Les quatre motifs sont levés, et tout ce qui suit est lu dans les champs affichés de la page.
+
+- **Sept mille réponses :** la page dit que N0 et N1 ont eu « les mêmes réponses notées ». La docstring de N1 ne dit plus qu’il lui en faut bien davantage.
+- **« Tout au petit » :** la page le dit, et demande d’abord s’il faut aiguiller. Avec la nouvelle table, l’égalité à 20 et 50 est exacte sur la coupe publiée, et la table passe devant à 100.
+- **Chiffres dans les tests :** 56 matières, moins de deux pour cent, l’ordre pour les cinq prix, et « tout au gros » devant la table à 500 avec dix exemples sont assertés. Les comptes de N1 y sont recopiés d’un relevé ; je les ai refaits sur les textes complets, ils sont exacts.
+- **Matière mal notée :** écartée des comptes, et la source dit pourquoi.
+
+### La nouvelle défense du verdict tient-elle ?
+
+Oui. Coupe publiée, refaite en Python (coût moyen par question) :
+
+| Prix d’une erreur | Tout au petit | Tout au gros | N0 | N1 | N1 contre N0 |
+|---|---|---|---|---|---|
+| 20 | 7,30 | 23,71 | 7,30 | 7,31 | +0,08 % |
+| 50 | 16,75 | 29,28 | 16,75 | 16,73 | −0,14 % |
+| 100 | 32,51 | 38,55 | 31,10 | 31,52 | +1,35 % |
+| 200 | 64,01 | 57,11 | 55,73 | 55,69 | −0,08 % |
+| 500 | 158,53 | 112,77 | 112,59 | 113,40 | +0,72 % |
+
+Sur six autres coupes au hasard, avec 6 869 réponses par modèle, N1 passe devant N0 zéro, quatre, deux, deux et deux fois sur six, dans l’ordre des prix. La réserve sur l’ordre qui change d’une coupe à l’autre est donc juste. « Fait jeu égal » l’est aussi.
+
+### Exécuté
+
+Tests de la fiche, verts, dont la comparaison des tables et des choix entre Python et JavaScript. Cinq prix sur la coupe publiée, avec la moitié des réponses puis dix par matière. Dix-huit apprentissages sur des coupes à moi. L’essai, dans les deux langues : conforme à ses libellés.
+
+### Remarques
+
+- **Une tâche peu essayée peut aller au petit modèle alors qu’il y a tout raté.** Avec une tâche facile à côté (190 et 198 réussites sur 200) et une erreur à 50, une tâche où le petit réussit 0 fois sur 8 et le gros 8 fois sur 8 part au petit. À 100, c’est encore vrai à 0 sur 3. Ce n’est pas un motif de refus : la raison rendue dit « a model has fewer than 20 examples here: judged mostly on its other tasks », et la docstring explique l’emprunt. Mais les tests ne montrent que le cas inverse, cinq réussites sur cinq. Ajouter ce cas aux tests, et une phrase à la docstring.
+- Les vingt exemples empruntés ont été choisis sur ces mêmes données. Seul le relevé le dit ; la docstring gagnerait à le dire.
+- À 500, sur mes six coupes et avec près de sept mille réponses, « tout au gros » coûte en moyenne un peu moins que la table (110,37 contre 110,58). La page ne l’annonce qu’avec peu de réponses.
+- « Le texte d’une demande ne peut pas la dévier » : il ne choisit pas la tâche, mais un texte rallongé au-delà de la plus longue réussite va au gros modèle, comme le dit la docstring.
