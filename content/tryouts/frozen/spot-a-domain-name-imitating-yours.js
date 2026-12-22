@@ -59,6 +59,10 @@ export default {
       input: 'https://www.banque-dupont.example/connexion',
     },
     {
+      label: { fr: 'Votre nom écrit par un autre expéditeur', en: 'Your name written by another sender' },
+      input: 'banque-dupont.example/support <alerte@evil.test>',
+    },
+    {
       label: { fr: 'Une lettre changée', en: 'One letter changed' },
       input: 'service@banqve-dupont.test',
     },
@@ -68,20 +72,16 @@ export default {
       input: 'http://xn--bnque-dupont-x9j.test/',
     },
     {
-      label: { fr: 'Votre adresse placée devant une autre', en: 'Your address placed in front of another' },
-      input: 'http://banque-dupont.example.compte-verif.test/',
-    },
-    {
       label: { fr: 'Un mot ajouté', en: 'A word added' },
       input: 'banque-dupont-securite.test',
     },
     {
-      label: { fr: 'Le nom abrégé', en: 'The name abbreviated' },
-      input: 'bq-dupont.test',
+      label: { fr: 'Une lettre changée et un mot ajouté', en: 'One letter changed and a word added' },
+      input: 'banqve-dupont-securite.test',
       fails: true,
       why: {
-        fr: 'Un lecteur reconnaît « bq » pour « banque », la comparaison non : le nom n’y est ni entier ni à une lettre près, et aucun signal ne sort.',
-        en: 'A reader takes “bq” for “banque”, the comparison does not: the name is neither there in full nor one letter away, so no signal comes out.',
+        fr: 'Chaque changement seul est repéré, les deux ensemble non : votre nom n’y figure plus en entier, et l’adresse est à plus d’une lettre de lui.',
+        en: 'Each change alone is spotted, the two together are not: your name is no longer there in full, and the address is more than one letter away from it.',
       },
     },
   ],

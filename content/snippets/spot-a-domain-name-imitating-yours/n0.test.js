@@ -14,13 +14,15 @@ const suspect = (adresse, raison, of = 'banque-dupont.example') =>
   assert.deepEqual(avis(adresse), ['suspect', raison, of], adresse);
 const rien = (adresse) => assert.deepEqual(avis(adresse), ['no-signal', 'nothing-matched', null], adresse);
 
-test('point de rupture : une abréviation de votre nom ne déclenche rien', () => {
-  rien('bq-dupont.test');
+test('point de rupture : une autre lettre et un mot ajouté ne déclenchent rien', () => {
+  rien('banqve-dupont-securite.test');
   suspect('banque-dupont-securite.test', 'contains-your-name');
+  suspect('banqve-dupont.test', 'one-change-away');
 });
 
-test('point de rupture : des mots inversés ne déclenchent rien non plus', () => {
-  rien('dupont-banque.test');
+test('deux changements à la fois ne déclenchent rien', () => {
+  for (const adresse of ['bq-dupont.test', 'dupont-banque.test', 'banque.dupont.test', 'banque-clupont.test']) rien(adresse);
+  assert.equal(avis('paypai-login.test', ['paypal.example'])[0], 'no-signal');
 });
 
 test('votre domaine et ses sous-domaines sont les vôtres', () => {
@@ -95,6 +97,37 @@ test("ce qui précède l'arobase n'est pas le site", () => {
   assert.equal(hostOf('mailto:alerte@banque-dupont.test'), 'banque-dupont.test');
 });
 
+test('le nom affiché ne fait pas passer une adresse pour la vôtre', () => {
+  for (const adresse of ['banque-dupont.example/support <alerte@evil.test>', 'banque-dupont.example <alerte@evil.test>',
+    '"banque-dupont.example/aide" <alerte@evil.test>', 'banque-dupont.example/?a=b#c <alerte@evil.test>']) {
+    assert.equal(hostOf(adresse), 'evil.test', adresse);
+    rien(adresse);
+  }
+  suspect('Service A/B <alerte@banque-dupont.test>', 'same-name');
+  assert.equal(hostOf('from=<alerte@banque-dupont.test>'), 'banque-dupont.test');
+  assert.equal(hostOf('<https://evil.test/aide>'), 'evil.test');
+  assert.equal(avis('Service A/B <alerte@banque-dupont.example>')[0], 'yours');
+});
+
+test('deux adresses dans un texte sont illisibles', () => {
+  for (const adresse of ['https://banque-dupont.example/aide <alerte@evil.test>', 'https://evil.test/ <a@banque-dupont.example>',
+    'banque-dupont.example/<alerte@evil.test>', 'banque-dupont.example/support <evil.test>',
+    'banque-dupont.example/support <alerte@evil.test> (aide)', 'banque-dupont.example/x alerte@evil.test',
+    'banque-dupont.example/support@evil.test', '<banque-dupont.example/support@evil.test>',
+    'alerte@evil.test, aide@banque-dupont.example', 'alerte@evil.test,aide@banque-dupont.example',
+    '<alerte@evil.test>, <aide@banque-dupont.example>', 'evil.test?u=<a@banque-dupont.example>']) {
+    assert.deepEqual(avis(adresse), ['unreadable', 'not-a-host-name', null], adresse);
+  }
+  // Témoins : un « @ » dans le chemin d'un lien n'en fait pas une adresse électronique.
+  assert.equal(hostOf('https://evil.test/?mail=aide@banque-dupont.example'), 'evil.test');
+  assert.equal(hostOf('evil.test/@banque'), 'evil.test');
+  assert.equal(hostOf('evil.test?<banque-dupont.example>'), 'evil.test');
+});
+
+test('un nom contenu dans un mot ordinaire est signalé', () => {
+  assert.equal(avis('sous-marine.test', ['marin.example'])[1], 'contains-your-name');
+});
+
 test("production : ce qui n'est pas un nom d'hôte est dit", () => {
   for (const adresse of ['', '   ', 'localhost', 'a..test', '.test', 'deux mots.test', 'xn--.test',
     'xn--99999999.test', 'xn--é.test', '🐈.test', '[::1]', null, 4, undefined, {}]) {
@@ -129,7 +162,8 @@ test('production : valeurs aux limites', () => {
 test('production : entrées énormes et hostiles', () => {
   const debut = performance.now();
   for (const adresse of ['a'.repeat(1_000_000), '.'.repeat(1_000_000), '@'.repeat(MAX_INPUT),
-    `${'.'.repeat(MAX_INPUT - 1)}a`, 'a.'.repeat(MAX_INPUT / 2)]) {
+    `${'.'.repeat(MAX_INPUT - 1)}a`, 'a.'.repeat(MAX_INPUT / 2), ' <'.repeat(MAX_INPUT / 2),
+    `a/@${'.'.repeat(MAX_INPUT - 3)}`, '<@'.repeat(MAX_INPUT / 2), `a/${'@a.'.repeat(682)}`]) {
     assert.equal(checkDomain(adresse, A_MOI).decision, 'unreadable');
   }
   const beaucoup = Array.from({ length: 5000 }, (_, i) => `societe-numero-${i}.example`);

@@ -1,13 +1,13 @@
 # spot-a-domain-name-imitating-yours — relevé du rédacteur
 
-Tests : `content/snippets/spot-a-domain-name-imitating-yours/n0.test.{py,js}`, 18 en JavaScript,
+Tests : `content/snippets/spot-a-domain-name-imitating-yours/n0.test.{py,js}`, 21 en JavaScript,
 les mêmes en Python plus la table des sosies et la parité. Longueur : 75 lignes en Python,
-68 en JavaScript. Latence mesurée le 22 décembre 2026 : de l'ordre de 0,02 ms par adresse
+72 en JavaScript. Latence mesurée le 22 décembre 2026 : de l'ordre de 0,02 ms par adresse
 contre deux domaines, d'où ` <1 ms `.
 
 | # | Où | Affirmation (citée) | Statut | Test |
 |---|---|---|---|---|
-| 1 | N0 breaking_point | ` bq-dupont.test ` ne donne aucun signal | démontrée | point de rupture : une abréviation… |
+| 1 | N0 breaking_point | ` banqve-dupont-securite.test ` ne donne aucun signal | démontrée | point de rupture : une autre lettre et un mot ajouté… |
 | 2 | N0 breaking_point, témoin | ` banque-dupont-securite.test ` est signalé | démontrée | même test |
 | 3 | docstring | quatre signaux | démontrée | les quatre signaux ; les quatre changements d'une lettre |
 | 4 | docstring | punycode, accents, sosies, traits d'union | démontrée | les caractères sosies sont rabattus… |
@@ -17,6 +17,10 @@ contre deux domaines, d'où ` <1 ms `.
 | 8 | docstring | un domaine oublié est signalé | démontrée | un domaine que vous oubliez… |
 | 9 | regulatory | seul le nom de domaine est comparé et rendu | démontrée | ce qui précède l'arobase… |
 | 10 | risks | déterministe, aucun envoi | démontrée pour la parité ; aucun import réseau | parité ; check-egress |
+| 10a | docstring | dans « Nom <adresse> », seule l'adresse est lue | démontrée | le nom affiché ne fait pas passer… |
+| 10b | docstring | deux adresses, ou lien et courriel à la fois : unreadable | démontrée | deux adresses dans un texte… |
+| 10c | docstring | deux changements à la fois ne donnent rien | démontrée | deux changements à la fois… |
+| 10d | docstring | « marin » trouvé dans « sous-marine » | démontrée | un nom contenu dans un mot ordinaire… |
 | 11 | N1, N2, N3 | raisons de fermeture | non testable : raisonnement, aucun modèle essayé | — |
 | 12 | verdict | dnstwist interroge le DNS | non testable ici : lu dans son dépôt | — |
 
@@ -49,7 +53,9 @@ hôte lu, décision, raison, domaine concerné.
 ["banque-dupont-immobilier.test","banque-dupont-immobilier.test","suspect","contains-your-name","banque-dupont.example"]
 ```
 
-Le point de rupture en découle : `bq-dupont` et `dupont-banque` ne sortent rien.
+`bq-dupont` et `dupont-banque` ne sortent rien. Le point de rupture cite depuis la relecture B
+un cas plus courant de la même famille : une autre lettre et un mot ajouté. Les vingt lignes
+ont été rejouées après correction : inchangées.
 
 ## dnstwist, essayé puis écarté comme niveau
 
@@ -68,7 +74,14 @@ Python seulement, et la fiche juge une adresse reçue.
 
 ## Infirmé, et ce que le code fait réellement
 
-Rien. Corrigé avant rendu : une adresse sans `https://` contenant `?u=https://votre-domaine`
+Corrigé après la relecture B : `banque-dupont.example/support <alerte@evil.test>` sortait
+« yours » ; l'hôte lu est maintenant evil.test. Trouvés en cherchant les voisins, et rendus
+« unreadable » : une URL complète suivie de `<adresse>`, une adresse suivie d'un commentaire,
+une liste à virgules, `banque-dupont.example/support@evil.test`. Le prix : un lien sans
+`https://` dont la fin contient une adresse électronique est illisible lui aussi, de même
+qu'un nom affiché qui contient lui-même une adresse entre chevrons.
+
+Corrigé avant rendu : une adresse sans `https://` contenant `?u=https://votre-domaine`
 ou `<votre-domaine>` après le chemin sortait « yours ».
 
 ## Défauts de production et limites

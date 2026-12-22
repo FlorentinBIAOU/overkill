@@ -9,8 +9,16 @@
  * another ending or in front of another domain, the same reading once folded, one
  * letter added, dropped, changed or swapped, and your name inside a longer one.
  *
+ * Give it one address at a time. In "Name <address>" the sender writes the name,
+ * so only the address is read. A text that holds two addresses, or that reads as a
+ * link as well as an e-mail address, is "unreadable": a person has to look.
+ *
  * Under five letters only the first two apply, and your name as a whole word
- * between hyphens: one letter of difference would catch half the short names.
+ * between hyphens: one letter of difference would catch half the short names. From
+ * five letters on, your name is also found inside an ordinary word ("marin" in
+ * "sous-marine"). Two changes at once usually raise nothing: another letter plus
+ * an added word ("banqve-dupont-securite"), two other letters, a name cut by a dot,
+ * shortened or turned round.
  *
  * The table is short, not the full Unicode list of confusables. In a long name a
  * single unlisted character is still one change away; two of them are not.
@@ -31,6 +39,11 @@ export const MIN_FUZZY = 5;
 const PASSES_FOR = new Map(Array.from('аеорсхуіјѕԁԛԝһӏοανικρıɑɡ01', (c, i) => [c, 'aeopcxyijsdqwhloavikpiagol'[i]]));
 // Characters a reader never sees: soft hyphen, zero-width ones, byte order mark.
 const IGNORED = /[\u{ad}\u{200b}-\u{200d}\u{2060}\u{feff}]/gu;
+// "Name <address>". A name holding "/", "?" or "#" must be set apart by a space.
+const NAMED = /^(?:[^/?#\\>]*|(?![a-z0-9+.-]+:[/\\])[^>]*[ \t](?=<[^<>]*@))<([^<>]*)>$/;
+// Two addresses in one text: a list, a stray "<", or "site.example/x@other.example".
+const TWO = new RegExp([/^[^/?#\\]*[,;]|[ \t]<|^(?=[^@]*@)[^\s<>]*[\s<>]/,
+  /^(?![a-z0-9+.-]+:\/\/)[^/?#\\]*[/?#\\].*@[^@/?#\\.]+\.[^@/?#\\]+$/].map((part) => part.source).join('|'));
 const SIGNALS = ['same-name', 'same-once-folded', 'one-change-away', 'contains-your-name'];
 
 /** One label in readable form, or null when it cannot be part of a host name. */
@@ -45,7 +58,8 @@ function decodeLabel(label) {
 export function hostOf(input) {
   if (typeof input !== 'string' || input.length > 2 * MAX_INPUT || [...input].length > MAX_INPUT) return null;
   let text = input.replace(IGNORED, '').normalize('NFKC').trim().toLowerCase();
-  if (text.endsWith('>') && text.includes('<') && !text.includes('/')) text = text.slice(text.lastIndexOf('<') + 1, -1);
+  text = text.replace(NAMED, (_, address) => address);
+  if (TWO.test(text)) return null;
   // Only a leading scheme: a "://" further on belongs to a path or a query.
   text = text.replace(/^[a-z0-9+.-]+:\/\//, '');
   // What precedes the last "@" is a user name, however much it looks like a site.

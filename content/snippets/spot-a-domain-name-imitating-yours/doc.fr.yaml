@@ -13,9 +13,18 @@ n0: |
   la même lecture une fois rabattu, une lettre ajoutée, retirée, changée ou
   inversée, et votre nom à l'intérieur d'un plus long.
 
+  Donnez une adresse à la fois. Dans « Nom <adresse> », c'est l'expéditeur qui
+  écrit le nom : seule l'adresse est lue. Un texte qui contient deux adresses, ou
+  qui se lit aussi bien comme un lien que comme une adresse électronique, est
+  « unreadable » : quelqu'un doit regarder.
+
   Sous cinq lettres, seuls les deux premiers valent, ainsi que votre nom en mot
   entier entre des traits d'union : une lettre d'écart attraperait la moitié des
-  noms courts.
+  noms courts. À partir de cinq lettres, votre nom est aussi trouvé dans un mot
+  ordinaire (« marin » dans « sous-marine »). Deux changements à la fois ne
+  donnent en général rien : une autre lettre et un mot ajouté
+  (« banqve-dupont-securite »), deux autres lettres, un nom coupé par un point,
+  abrégé ou retourné.
 
   La table est courte, ce n'est pas la liste Unicode complète des caractères
   confondables. Dans un nom long, un seul caractère absent de la table reste à

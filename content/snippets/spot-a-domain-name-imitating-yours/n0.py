@@ -9,8 +9,16 @@ hyphens are removed. Then come four signals, strongest first: your name under
 another ending or in front of another domain, the same reading once folded, one
 letter added, dropped, changed or swapped, and your name inside a longer one.
 
+Give it one address at a time. In "Name <address>" the sender writes the name, so
+only the address is read. A text that holds two addresses, or that reads as a link
+as well as an e-mail address, is "unreadable": a person has to look.
+
 Under five letters only the first two apply, and your name as a whole word
-between hyphens: one letter of difference would catch half the short names.
+between hyphens: one letter of difference would catch half the short names. From
+five letters on, your name is also found inside an ordinary word ("marin" in
+"sous-marine"). Two changes at once usually raise nothing: another letter plus an
+added word ("banqve-dupont-securite"), two other letters, a name cut by a dot,
+shortened or turned round.
 
 The table is short, not the full Unicode list of confusables. In a long name a
 single unlisted character is still one change away; two of them are not.
@@ -29,6 +37,11 @@ MAX_INPUT, MAX_HOST, MAX_LABEL, MIN_FUZZY = 2048, 253, 63, 5
 LOOKALIKES = str.maketrans("аеорсхуіјѕԁԛԝһӏοανικρıɑɡ01", "aeopcxyijsdqwhloavikpiagol")
 # Characters a reader never sees: soft hyphen, zero-width ones, byte order mark.
 IGNORED = dict.fromkeys([0xAD, 0x200B, 0x200C, 0x200D, 0x2060, 0xFEFF])
+# "Name <address>". A name holding "/", "?" or "#" must be set apart by a space.
+NAMED = re.compile(r"^(?:[^/?#\\>]*|(?![a-z0-9+.-]+:[/\\])[^>]*[ \t](?=<[^<>]*@))<([^<>]*)>$")
+# Two addresses in one text: a list, a stray "<", or "site.example/x@other.example".
+TWO = re.compile(r"^[^/?#\\]*[,;]|[ \t]<|^(?=[^@]*@)[^\s<>]*[\s<>]"
+                 r"|^(?![a-z0-9+.-]+://)[^/?#\\]*[/?#\\].*@[^@/?#\\.]+\.[^@/?#\\]+$")
 SIGNALS = ["same-name", "same-once-folded", "one-change-away", "contains-your-name"]
 
 
@@ -52,11 +65,11 @@ def host_of(text):
     if not isinstance(text, str) or len(text) > MAX_INPUT:
         return None
     text = unicodedata.normalize("NFKC", text.translate(IGNORED)).strip().lower()
-    if text.endswith(">") and "<" in text and "/" not in text:
-        text = text[text.rindex("<") + 1:-1]
+    text = NAMED.sub(r"\1", text)
+    if TWO.search(text):
+        return None
     # Only a leading scheme: a "://" further on belongs to a path or a query.
-    text = re.sub(r"^[a-z0-9+.-]+://", "", text)
-    text = re.split(r"[/?#\\]", text)[0]
+    text = re.split(r"[/?#\\]", re.sub(r"^[a-z0-9+.-]+://", "", text))[0]
     # What precedes the last "@" is a user name, however much it looks like a site.
     host = text.rsplit("@", 1)[-1].split(":", 1)[0].replace("。", ".").rstrip(".")
     labels = [decode_label(part) for part in host.split(".")]
@@ -111,15 +124,12 @@ def check_domain(address, own_domains):
     for own in owned:
         if host == own or host.endswith("." + own):
             return _report(host, "yours", "your-domain", own)
-    best = None
-    for own in owned:
-        for label in host.split(".")[:-1]:
-            signal = compare(label, own.split(".")[0])
-            if signal and (best is None or SIGNALS.index(signal) < SIGNALS.index(best[0])):
-                best = (signal, own)
-    if best is None:
+    found = [(signal, own) for own in owned for label in host.split(".")[:-1]
+             if (signal := compare(label, own.split(".")[0]))]
+    if not found:
         return _report(host, "no-signal", "nothing-matched")
-    return _report(host, "suspect", *best)
+    strongest, own = min(found, key=lambda pair: SIGNALS.index(pair[0]))
+    return _report(host, "suspect", strongest, own)
 
 
 def _report(host, decision, reason, of=None):
