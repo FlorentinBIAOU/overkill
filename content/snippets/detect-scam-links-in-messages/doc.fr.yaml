@@ -1,0 +1,33 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+
+n0: |
+  Relever les liens d'un message et dire ce que chacun montre de sa destination.
+
+  Niveau N0. Il lit le texte brut et les liens Markdown et n'ouvre rien : aucune
+  requête ne quitte votre serveur. Chaque hôte est cherché, avec ses domaines
+  parents, dans un ensemble de noms d'hôtes en minuscules que vous chargez depuis
+  une liste de blocage. Puis deux signaux sont lus dans le lien lui-même : du
+  texte avant un « @ », et un texte affiché qui nomme un autre site. Un lien
+  Markdown dont la cible n'est pas une page web est signalé aussi. Le premier
+  signal trouvé donne la raison.
+
+  Ne sont pas vus : un raccourcisseur de liens, qui cache sa destination (mettez
+  son hôte dans l'ensemble pour retenir ces liens), un nombre écrit à la place
+  d'un nom, et une seconde adresse portée par la requête ou le fragment : un site
+  de confiance qui renvoie ailleurs passe.
+
+  « no-signal » veut dire que rien ici n'a rien vu, pas que le lien est sûr : une
+  page mise en ligne aujourd'hui, sous un nom à elle, passe. Les redirections ne
+  sont pas suivies : aller chercher une adresse postée par un inconnu fait appeler
+  à votre serveur ce qu'il a choisi (SSRF).
+
+  Un hébergeur partagé mis dans l'ensemble bloque toutes ses pages. Le texte
+  affiché est lu comme une adresse s'il porte « http:// », « https:// », « www. »
+  ou une terminaison courante : un produit nommé « ASP.NET » qui renvoie ailleurs
+  est donc signalé. Un lien de lettre d'information réécrit pour compter les clics
+  aussi. Un nom de fichier comme « README.md » est relevé comme un lien : une
+  terminaison de pays s'écrit pareil. Sans « http:// » ni « www. », une adresse
+  n'est trouvée que si c'est un nom : « 192.0.2.1/login » seul ne l'est pas. Le
+  HTML n'est pas analysé : une adresse qu'il contient est trouvée, mais son texte
+  affiché n'est pas comparé à sa cible. Pour comparer un hôte à votre propre
+  domaine, voyez la fiche sur les noms de domaine imités.
