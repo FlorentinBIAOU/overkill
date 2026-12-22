@@ -26,7 +26,7 @@
 | 20 | `check-a-bot-is-who-it-claims-to-be` | S | acceptée | 6d65b92 | N0, DNS inverse puis direct, listes d'adresses publiées |
 | 21 | `limit-the-files-an-ai-agent-can-read` | S | acceptée | 031113a | N0, chemin résolu puis comparé au dossier autorisé |
 | 22 | `limit-the-addresses-an-ai-agent-can-call` | O | acceptée | 98def21 | N0, liste d'hôtes, adresses publiques, connexion à l'adresse contrôlée |
-| 23 | `stop-an-ai-agent-going-in-circles` | S | écrite | d8b56ff | N0, appels et résultats répétés, cycles courts, plafond |
+| 23 | `stop-an-ai-agent-going-in-circles` | S | brouillon (deux refus) | d8b56ff | N0, appels et résultats répétés, cycles courts, plafond |
 | 24 | `display-an-ai-answer-without-running-it` | S | acceptée | 2d3eb70 | N0, liste fermée de balises et d'hôtes, assainisseur établi |
 | 25 | `avoid-paying-twice-for-the-same-ai-question` | O | acceptée | 4b02890 | N0, clé exacte sur la demande entière, par utilisateur |
 | 26 | `route-a-request-to-the-smallest-model-that-can-handle-it` | O | écrite | d62d5d0 | N0, table tâche → modèle mesurée sur des réponses notées |
