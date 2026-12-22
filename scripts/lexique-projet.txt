@@ -625,3 +625,7 @@ googlebot
 googleusercontent
 perplexity
 mehdi
+policy
+refund
+refunds
+gemini

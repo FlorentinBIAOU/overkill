@@ -1,0 +1,98 @@
+---
+id: stop-an-ai-agent-going-in-circles
+family: decide-validate
+status: draft
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Arrêter un agent IA qui tourne en rond"
+  en: "Stop an AI agent going in circles"
+
+need:
+  fr: "Interrompre un assistant qui répète les mêmes actions sans avancer, sans couper un nouvel essai légitime."
+  en: "Interrupt an assistant that repeats the same actions without progress, without cutting off a legitimate retry."
+
+scenario:
+  fr: "Un assistant relance le même test, obtient le même échec, puis recommence jusqu’à ce que quelqu’un le remarque. Le premier réflexe est un plafond d’étapes, qui ne distingue pas un long travail d’une boucle. L’autre est de couper dès qu’un appel revient, ce qui interrompt aussi l’attente d’un traitement qui avance."
+  en: "An assistant reruns the same test, gets the same failure, and starts again until someone notices. The first reflex is a step cap, which cannot tell a long job from a loop. The other is to cut as soon as a call comes back, which also interrupts the wait for a job that is moving forward."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Appels et résultats répétés, avec un plafond d’étapes"
+      en: "Repeated calls and results, with a step cap"
+    cost: nul
+    latency: "<1 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr: ["Aucun périmètre spécifique ajouté"]
+        en: ["No specific scope added"]
+    code:
+      python: snippets/stop-an-ai-agent-going-in-circles/n0.py
+      javascript: snippets/stop-an-ai-agent-going-in-circles/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Ce qui change à chaque essai cache la boucle : une recherche reformulée, « refund policy » puis « policy for refunds », ou un numéro de requête dans l’erreur, et seul le plafond arrête. Le témoin : la même recherche, mot pour mot et sans résultat, est arrêtée à la troisième."
+      en: "Whatever changes at each try hides the loop: a reworded search, “refund policy” then “policy for refunds”, or a request number inside the error, and only the cap stops it. The witness: the same search, word for word and with no result, is stopped on the third."
+    escalate_when:
+      fr: "Vos journaux montrent des travaux arrêtés par le plafond dont les appels disent la même chose avec d’autres mots, ou dont les erreurs portent un identifiant à votre format. Pour l’identifiant, effacez-le du résultat avant d’appeler le code ; pour la reformulation, il faut un juge qui lise le sens."
+      en: "Your logs show runs stopped by the cap whose calls say the same thing in other words, or whose errors carry an identifier in your own format. For the identifier, strip it from the result before calling the code; for the rewording, it takes a judge that reads meaning."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Un classifieur entraîné sur des traces rendrait un score, et demanderait des traces étiquetées « bloqué » ou « en progrès » pour vos outils. La comparaison exacte donne déjà la boucle stricte et sa longueur ; ce qu’elle manque est une question de sens, qu’un comptage de traits ne lit pas."
+      en: "A classifier trained on traces would return a score, and would need traces of your own tools labelled “stuck” or “progressing”. Exact comparison already gives the strict loop and its length; what it misses is a matter of meaning, which counting features does not read."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Un petit modèle de similarité hébergé chez vous rapprocherait « refund policy » de « policy for refunds ». Il rapprocherait aussi des appels qui doivent se ressembler, comme lire des fichiers l’un après l’autre, et le seuil entre les deux se règle sur des traces que cette fiche n’a pas."
+      en: "A small self-hosted similarity model would bring “refund policy” close to “policy for refunds”. It would also bring together calls that are meant to look alike, such as reading files one after another, and the threshold between the two is tuned on traces this entry does not have."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Un modèle généraliste peut juger si le travail avance, et Gemini CLI le fait sur les longs travaux, en plus de ses comparaisons exactes. Comme premier contrôle, il coûte un appel à chaque vérification pour trouver ce qu’une égalité de chaînes trouve déjà. Placez-le derrière le code, pour les reformulations."
+      en: "A general-purpose model can judge whether the work is moving, and Gemini CLI does so on long runs, on top of its exact comparisons. As the first check, it costs one call per check to find what string equality already finds. Put it behind the code, for rewordings."
+
+verdict_rationale:
+  fr: "N0. Dans les tests, sur une recherche identique sans résultat, le plafond seul laisse passer 50 étapes et les deux règles arrêtent à 3 ; une attente qui affiche 10 %, 40 % puis 70 % continue, alors que comparer les seuls appels la coupe. Le prix : trois réponses identiques arrêtent aussi un travail en attente, tant que vous ne déclarez pas sa patience."
+  en: "N0. In the tests, on an identical search with no result, the cap alone lets 50 steps through and the two rules stop at 3; a wait showing 10%, 40% then 70% carries on, whereas comparing calls alone cuts it. The price: three identical answers also stop a job that is merely waiting, until you declare its patience."
+
+further_reading:
+  - label: "OpenHands — le détecteur d’agent bloqué"
+    url: "https://github.com/OpenHands/software-agent-sdk/blob/main/openhands-sdk/openhands/sdk/conversation/stuck_detector.py"
+  - label: "Gemini CLI — le service de détection de boucles"
+    url: "https://github.com/google-gemini/gemini-cli/blob/main/packages/core/src/services/loopDetectionService.ts"
+  - label: "OpenAI Agents SDK — le plafond de tours"
+    url: "https://openai.github.io/openai-agents-python/running_agents/"
+  - label: "LangChain — plafonds d’appels de modèle et d’outil"
+    url: "https://docs.langchain.com/oss/python/langchain/middleware/built-in"
+
+sources:
+  - label: "OpenHands, stuck_detector.py et types.py (consultés) : même action et même observation répétées, cycles alternés, fenêtre remise à zéro au message de l’utilisateur"
+    url: "https://github.com/OpenHands/software-agent-sdk/blob/main/openhands-sdk/openhands/sdk/conversation/stuck_detector.py"
+  - label: "Gemini CLI, loopDetectionService.ts (consulté) : cycles d’un à cinq appels, comparés sur le nom et les arguments sans le résultat, puis un contrôle par modèle sur les longs travaux"
+    url: "https://github.com/google-gemini/gemini-cli/blob/main/packages/core/src/services/loopDetectionService.ts"
+  - label: "OpenAI Agents SDK, run_config.py (consulté) : « DEFAULT_MAX_TURNS = 10 »"
+    url: "https://github.com/openai/openai-agents-python/blob/main/src/agents/run_config.py"
+  - label: "LangGraph, Graph API (consultée) : « Starting in version 1.1.4, the default is 10,007 super-steps »"
+    url: "https://docs.langchain.com/oss/python/langgraph/graph-api"
+  - label: "Claude Agent SDK, boucle de l’agent (consultée) : max_turns et max_budget_usd, sans limite par défaut"
+    url: "https://code.claude.com/docs/en/agent-sdk/agent-loop"
+  - label: "LangChain, middleware intégrés (consultée) : ToolCallLimitMiddleware et ModelCallLimitMiddleware comptent les appels"
+    url: "https://docs.langchain.com/oss/python/langchain/middleware/built-in"
+---
+
+Vérifiez d’abord le plafond que votre cadriciel applique : il est de dix tours
+par défaut dans un cas, de plusieurs milliers d’étapes dans un autre, absent dans
+un troisième. Voir les sources.

@@ -1,0 +1,30 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+
+n0: |
+  Décider s'il faut arrêter un agent qui enchaîne les appels d'outils.
+
+  Niveau N0. Appelez check() après chaque appel d'outil avec les étapes déjà
+  faites : le nom de l'outil, ses arguments et ce qui est revenu. Deux règles
+  arrêtent le travail. Le même bloc d'étapes, long d'une à MAX_PERIOD, termine
+  l'historique REPEATS fois de suite, avec les mêmes arguments et les mêmes
+  résultats : une boucle. Ou bien le travail atteint max_steps, quoi qu'il
+  fasse : le plafond que votre cadriciel propose déjà, gardé ici comme filet
+  sous la première règle.
+
+  Un nouvel essai passe parce que le résultat fait partie de la comparaison :
+  deux échecs identiques suivis d'une réussite ne font pas trois étapes
+  identiques. L'attente d'un travail est différente, la réponse reste « pending »
+  un moment : nommez ces outils dans « patience » avec le nombre de réponses
+  identiques que vous acceptez. De même pour un outil qui répond « ok » à une
+  action répétée, comme faire défiler une page.
+
+  Les horodatages, heures, UUID, adresses mémoire et durées d'exécution sont
+  effacés des résultats avant comparaison, pour que « 3 failed in 0.42s » égale
+  « 3 failed in 0.39s ». Toute autre valeur qui change à chaque appel, comme un
+  numéro de requête à votre format, cache la boucle à la première règle : seul
+  le plafond l'arrête. Il en va de même d'un agent qui reformule ses arguments à
+  chaque essai, ou qui glisse une étape différente entre deux répétitions.
+  « Aucune boucle trouvée » ne veut jamais dire « le travail avance ».
+
+  Passez des valeurs de type JSON : ce qui arrive d'un modèle ou d'un appel
+  d'outil en JSON.
