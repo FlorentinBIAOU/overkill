@@ -30,10 +30,10 @@
 | 24 | `display-an-ai-answer-without-running-it` | S | acceptée | 2d3eb70 | N0, liste fermée de balises et d'hôtes, assainisseur établi |
 | 25 | `avoid-paying-twice-for-the-same-ai-question` | O | acceptée | 4b02890 | N0, clé exacte sur la demande entière, par utilisateur |
 | 26 | `route-a-request-to-the-smallest-model-that-can-handle-it` | O | refusée | d62d5d0 | N0, table tâche → modèle mesurée sur des réponses notées |
-| 27 | `detect-ai-generated-text` | O | écrite | 5e227d0 | N0, traces laissées par un assistant, sans accuser personne |
+| 27 | `detect-ai-generated-text` | O | refusée | 5e227d0 | N0, traces laissées par un assistant, sans accuser personne |
 | 28 | `find-where-a-quoted-passage-comes-from` | S | acceptée | f08c497 | N0, recherche exacte puis alignement mot à mot |
 | 29 | `check-dependencies-for-known-vulnerabilities` | S | acceptée | 2ced28a | N0, interrogation d'OSV par nom et version |
-| 30 | `check-you-are-allowed-to-use-a-library` | S | écrite | 5c301fc | N0, expression SPDX confrontée à la liste de l'équipe |
+| 30 | `check-you-are-allowed-to-use-a-library` | S | refusée | 5c301fc | N0, expression SPDX confrontée à la liste de l'équipe |
 | 31 | `keep-dated-proof-of-your-work` | O | acceptée | 21b493c | N0, horodatage RFC 3161 de l'empreinte |
 | 32 | `check-a-configuration-before-deployment` | S | écrite | 301d8e6 | N0, règles sur .env, INI, YAML et JSON, sans recopier de valeur |
 | 33 | `decide-whether-a-change-needs-human-review` | S | refusée | f047c76 | N0, relire par défaut, ne dispenser que des documents listés |
