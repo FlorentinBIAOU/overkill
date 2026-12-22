@@ -1,0 +1,28 @@
+# Traduction de la docstring d'en-tête. Le code, lui, n'est pas traduit.
+
+n0: |
+  Refuser une adresse dont le domaine figure sur une liste de services de
+  courrier jetable.
+
+  Niveau N0. La liste est un argument : chargez la liste publique
+  (disposable-email-domains) et dites quand vous l'avez récupérée. Rien ici ne
+  touche au réseau : la réponse ne vaut que ce que vaut la date de cette liste.
+
+  Trois verdicts, tenus séparés : « disposable », « not_listed » et
+  « not_checked ». « not_listed » ne veut pas dire que la boîte existe ni
+  qu'elle durera ; un service ouvert hier, ou un domaine privé branché sur l'un
+  d'eux, reçoit cette réponse.
+
+  Chaque domaine parent est essayé : une entrée couvre ses sous-domaines. Si
+  votre liste contient un suffixe d'hébergement partagé, il est refusé en
+  entier : ajoutez le vôtre à « allowed ».
+
+  Les services d'alias d'ALIAS_DOMAINS (Apple, Firefox Relay, DuckDuckGo,
+  addy.io) ne sont jamais refusés, quoi que dise la liste. Une personne peut
+  couper un alias, mais il renvoie vers une boîte qu'elle garde. Cet ensemble
+  est court et écrit à la main : ajoutez ceux que vous rencontrez. La partie
+  avant l'arobase n'est jamais jugée : les adresses en « +étiquette » passent.
+
+  Un nom affiché, deux adresses dans un champ ou un domaine écrit avec des
+  accents ne sont pas réparés : ils ressortent « not_checked ». Envoyez
+  l'adresse nue, et un domaine internationalisé sous sa forme punycode.
