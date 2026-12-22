@@ -1,0 +1,25 @@
+# Traduction de la docstring d'en-tête, servie sur les pages françaises.
+
+n2: |
+  Poser un aplat noir sur chaque visage qu'un petit détecteur trouve dans une photo.
+
+  Niveau N2. YuNet, un petit détecteur de visages exécuté sur votre machine par
+  OpenCV, rend des rectangles ; ce code les élargit, les peint en noir et réencode
+  l'image. Un aplat, pas un flou : un logiciel sait encore reconnaître certains
+  visages floutés.
+
+  C'est autour du détecteur que les visages fuient. La balise d'orientation est
+  appliquée d'abord. Le détecteur voit ensuite une petite et une grande copie, parce
+  qu'en pleine taille il peut ne couvrir que la moitié d'un grand selfie, et chaque
+  copie droite puis sur les deux côtés, pour les personnes allongées. Le résultat est
+  un JPEG neuf sans EXIF, dont la vignette montrerait encore le visage d'origine.
+
+  Quand rien n'est trouvé, aucune image n'est rendue : « no face detected » ne veut
+  pas dire qu'il n'y a personne. `covered` liste les rectangles peints : le même
+  visage y revient plusieurs fois, certains ne contiennent aucun visage, et un visage
+  manqué n'est signalé nulle part. Quelqu'un doit regarder le résultat avant de le
+  publier.
+
+  Les tests remplacent le détecteur par un double : la part des visages que YuNet
+  trouve n'a pas été mesurée ici. Cheveux, vêtements, tatouages et badges restent
+  visibles. JPEG et PNG seulement ; les couleurs d'une photo CMJN peuvent changer.
