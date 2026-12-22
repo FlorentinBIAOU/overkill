@@ -1,0 +1,28 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+
+n0: |
+  Dire si un nom d'hôte imite l'un des vôtres, d'après les deux noms seuls.
+
+  Niveau N0. Donnez-lui ce qui arrive dans un journal de courrier, un ticket de
+  support ou une liste de certificats récents : un nom seul, une URL ou une
+  adresse électronique. Un nom est comparé après avoir rabattu les deux côtés de
+  la même façon : le punycode est décodé, les accents retirés, une courte table
+  remplace les caractères sosies par la lettre latine qu'ils imitent, et les
+  traits d'union sont enlevés. Viennent ensuite quatre signaux, du plus fort au
+  plus faible : votre nom sous une autre terminaison ou devant un autre domaine,
+  la même lecture une fois rabattu, une lettre ajoutée, retirée, changée ou
+  inversée, et votre nom à l'intérieur d'un plus long.
+
+  Sous cinq lettres, seuls les deux premiers valent, ainsi que votre nom en mot
+  entier entre des traits d'union : une lettre d'écart attraperait la moitié des
+  noms courts.
+
+  La table est courte, ce n'est pas la liste Unicode complète des caractères
+  confondables. Dans un nom long, un seul caractère absent de la table reste à
+  une lettre d'écart ; deux ne le sont plus.
+
+  Donnez vos domaines tels qu'ils sont enregistrés (« shop.example », pas
+  « www.shop.example »), et tous : celui que vous oubliez est signalé comme une
+  imitation. « no-signal » veut dire que ces deux noms ne se ressemblent pas, pas
+  que l'adresse est sûre. Un voisin honnête à une lettre est signalé comme un
+  fraudeur, et rien ici ne cherche à qui il appartient.

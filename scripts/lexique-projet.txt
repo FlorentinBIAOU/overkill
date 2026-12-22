@@ -606,3 +606,5 @@ codeshift
 Word
 Rivoli
 réencodage
+dupont
+securite
