@@ -1,0 +1,30 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+
+n0: |
+  Retirer le trafic des robots d'un journal d'accès avant de compter les pages vues.
+
+  Niveau N0. Un visiteur est une adresse avec un nom de navigateur (User-Agent).
+  Il est retiré si ce nom est sur une liste, ou si sa conduite n'est pas celle
+  d'un navigateur : aucun nom, uniquement des requêtes HEAD, robots.txt lu et
+  rien à afficher chargé, ou plusieurs pages sans feuille de style, script ni
+  image et sans page d'origine. C'est pour une statistique : rien n'est bloqué,
+  et un imposteur qui se dit moteur de recherche est un robot ici aussi. Sans
+  dépendance.
+
+  `log` est le texte d'un journal au format « combined » d'Apache et de nginx.
+
+  La liste par défaut est courte. Passez `agents`, une liste d'expressions
+  régulières comparées sans tenir compte de la casse, pour en utiliser une
+  entretenue (les champs « pattern » de crawler-user-agents, par exemple ; cette
+  liste n'a pas été exécutée ici). Les bibliothèques HTTP que de vraies
+  applications utilisent aussi, comme okhttp, ne sont pas dans la liste.
+
+  La part de l'appelant : gardez les fichiers statiques dans le journal. S'il
+  n'en contient aucun, la règle des pages sans fichier n'est pas appliquée et
+  `files_logged` (`filesLogged` en JavaScript) le dit. Si un CDN les sert
+  ailleurs et que quelques-uns arrivent quand même, cette règle est plus faible.
+  Une adresse qui n'est pas un fichier statique compte comme une page, appel
+  d'API compris.
+
+  Non vu : un robot qui prend le nom d'un navigateur et charge les fichiers, ou
+  envoie une page d'origine, ou lit moins de cinq pages par adresse.

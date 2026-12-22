@@ -1,0 +1,94 @@
+---
+id: filter-out-bot-traffic-from-logs
+family: detect-filter
+status: draft
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Écarter le trafic des robots dans les journaux"
+  en: "Filter bot traffic out of server logs"
+
+need:
+  fr: "Distinguer les visites humaines des passages d'automates pour que les statistiques d'audience veuillent dire quelque chose."
+  en: "Separate human visits from automated crawls so that traffic figures mean something."
+
+scenario:
+  fr: "On compte les lignes du journal du serveur et on appelle cela l'audience. Une partie de ces lignes vient de moteurs de recherche, de sondes de supervision et de scripts. Beaucoup donnent leur nom ; d'autres se font passer pour un navigateur, mais ne chargent pas la page comme lui."
+  en: "People count the lines of the server log and call it their audience. Some of those lines come from search engines, monitoring probes and scripts. Many say who they are; others pass for a browser but do not load the page the way one does."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Liste de noms de robots, puis quelques conduites qu'un navigateur n'a pas"
+      en: "A list of robot names, then a few things a browser does not do"
+    cost: négligeable
+    latency: "~1 s"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr:
+          - "Lit un journal de visites : une adresse IP qui désigne une personne est une donnée personnelle, traitée ici sur votre infrastructure"
+        en:
+          - "Reads a visit log: an IP address that points to a person is personal data, processed here on your own infrastructure"
+    code:
+      python: snippets/filter-out-bot-traffic-from-logs/n0.py
+      javascript: snippets/filter-out-bot-traffic-from-logs/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Un robot au nom de navigateur est compté s'il charge la feuille de style, envoie une page d'origine ou lit quatre pages par adresse : 200 pages ainsi prises restent dans l'audience. Témoin : les mêmes 200 pages sans fichier ni page d'origine sont retirées."
+      en: "A robot under a browser's name is counted if it loads the style sheet, sends a referrer or reads four pages per address: 200 pages taken that way stay in the audience. Witness: the same 200 pages with no file and no referrer are removed."
+    escalate_when:
+      fr: "Le compte reste gonflé par des visiteurs qui chargent tout comme un navigateur. Le journal ne les distingue plus : mesurez l'audience depuis la page, avec un script, ou regardez les réseaux d'où ils viennent."
+      en: "The count stays inflated by visitors that load everything like a browser. The log no longer tells them apart: measure the audience from the page, with a script, or look at which networks they come from."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Un classifieur apprendrait sur des visites étiquetées, et l'étiquette disponible sans tri à la main est le nom que le robot se donne, déjà lu par la liste. Un navigateur piloté qui charge les fichiers écrit les mêmes champs qu'une personne : il n'y a rien à apprendre sur ces lignes."
+      en: "A classifier would learn from labelled visits, and the label available without sorting by hand is the name the robot gives itself, which the list already reads. A driven browser that loads the files writes the same fields as a person: there is nothing to learn from those lines."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Un petit modèle de langue lit du texte. Ici il y a des adresses, des chemins et des codes de réponse, et la réponse attendue est un compte."
+      en: "A small language model reads text. Here there are addresses, paths and status codes, and the answer wanted is a count."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Envoyer le journal à un modèle généraliste ferait sortir les adresses de vos visiteurs, pour des lignes où il ne verrait rien de plus que la règle."
+      en: "Sending the log to a general-purpose model would ship your visitors' addresses out, for lines in which it would see nothing more than the rule does."
+
+verdict_rationale:
+  fr: "Pour une statistique, une liste et quelques règles lisibles suffisent, et chaque visiteur retiré porte sa raison. Si un rapport tout fait vous suffit, essayez d'abord GoAccess et son option --ignore-crawlers ; la liste par défaut du code est courte, donc pour un site public passez-lui une liste entretenue comme crawler-user-agents. Ni l'un ni l'autre n'a été exécuté pour cette fiche."
+  en: "For a statistic, a list and a few readable rules are enough, and every removed visitor comes with its reason. If a ready-made report is all you need, try GoAccess and its --ignore-crawlers option first; the code's default list is short, so on a public site pass it a maintained one such as crawler-user-agents. Neither was run for this entry."
+
+further_reading:
+  - label: "GoAccess — manuel, dont l'option --ignore-crawlers"
+    url: "https://goaccess.io/man"
+  - label: "crawler-user-agents — liste de noms de robots, licence MIT"
+    url: "https://github.com/monperrus/crawler-user-agents"
+  - label: "isbot — la même question posée à un nom de navigateur, en JavaScript"
+    url: "https://github.com/omrilotan/isbot"
+  - label: "COUNTER-Robots — la liste utilisée pour les statistiques de consultation des publications"
+    url: "https://github.com/atmire/COUNTER-Robots"
+
+sources:
+  - label: "Manuel de GoAccess (consulté) : « --ignore-crawlers Ignore crawlers. » ; GoAccess n'a pas été exécuté"
+    url: "https://goaccess.io/man"
+  - label: "crawler-user-agents (consulté sur npm et PyPI) : licence MIT, publication de décembre 2026 ; liste non exécutée ici"
+    url: "https://pypi.org/project/crawler-user-agents/"
+  - label: "isbot (consulté sur npm) : licence Unlicense, publication de décembre 2026 ; non exécuté ici"
+    url: "https://www.npmjs.com/package/isbot"
+  - label: "COUNTER-Robots, présentation (consultée) : « Only genuine, user-driven usage should be reported in usage statistics. »"
+    url: "https://github.com/atmire/COUNTER-Robots"
+---
+
+Ici on corrige un compte, on ne bloque personne. Un imposteur qui se dit moteur de recherche sort de l'audience comme un vrai robot : vérifier son identité ne sert qu'à décider de le laisser entrer. Et un visiteur qui relève tout votre catalogue est une autre question, avec d'autres seuils.
