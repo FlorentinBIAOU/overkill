@@ -1,0 +1,32 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+
+n0: |
+  Poser une page leurre, l'interdire dans robots.txt, et lister qui la demande
+  quand même.
+
+  Niveau N0. Bibliothèque standard seule. Trois pièces, dans cet ordre.
+
+  Dans robots.txt, « Disallow: /le-leurre/ » sous « User-agent: * » et sous
+  chaque groupe nommé : un robot qui trouve son propre nom ignore le groupe
+  « * ». Publiez la règle un jour avant le lien, car un robot peut garder une
+  ancienne copie du fichier aussi longtemps.
+
+  Dans vos pages, le lien de « DECOY_LINK ». Il n'est pas affiché : ni un
+  lecteur d'écran ni le clavier ne l'atteignent. Un navigateur qui n'applique
+  ni l'attribut ni le style le montre, d'où un texte qui dit de ne pas le
+  suivre. Tenez le leurre hors du plan du site.
+
+  Sur le journal d'accès (format « combined » de nginx et d'Apache),
+  « report ».
+
+  Le code signale et ne fait rien d'autre : ni blocage, ni ralentissement, ni
+  faux contenu. Une ligne du rapport est une requête, pas une preuve. Une
+  personne qui lit robots.txt et tape l'adresse y figure, comme tout visiteur
+  d'un autre site qui charge l'adresse du leurre en guise d'image. Une même
+  adresse peut aussi être partagée par beaucoup de monde.
+
+  L'adresse est celle que votre serveur a écrite en tête de ligne. Derrière un
+  relais (« proxy »), configurez le serveur pour journaliser l'adresse du
+  client, et ne croyez un en-tête transmis que si c'est votre propre relais qui
+  l'a posé : un client peut l'écrire lui-même. Une ligne de requête qui porte
+  une URL complète au lieu d'un chemin n'est pas reconnue.

@@ -586,3 +586,16 @@ Betterleaks
 password
 shop
 key
+hidden
+fail
+block
+nav
+nofollow
+internal
+network
+read
+rules
+decoy
+Allow
+combined
+nginx
