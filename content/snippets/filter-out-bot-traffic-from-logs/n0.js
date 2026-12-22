@@ -2,40 +2,62 @@
  * Take the robot traffic out of an access log before counting page views.
  *
  * Level N0. A visitor is one address with one user agent. It is removed when its
- * name is on a list, or when its behaviour is not a browser's: no name at all,
- * only HEAD requests, robots.txt read and nothing to display loaded, or several
- * pages with no style sheet, script or image and no referrer. This is for a
- * statistic: nothing is blocked, and an impostor claiming to be a search engine
- * is a robot here too. No dependency.
+ * name is on a list, or for what it did: no name sent, only HEAD requests,
+ * robots.txt asked for and no static file loaded, or five pages or more with no
+ * static file loaded and no referrer. This is for a statistic: nothing is blocked,
+ * and an impostor claiming to be a search engine is a robot here too. No dependency.
  *
  * `log` is the text of a log in the "combined" format of Apache and nginx.
  *
+ * It also removes some people. From five pages: a reader whose browser kept the
+ * files in its cache, if your site sends no referrer (Referrer-Policy:
+ * no-referrer); an app calling your API with GET, even through a library such as
+ * okhttp, which is left off the list because real apps use it. From one page: that
+ * same reader, if they also opened robots.txt. Every visitor comes with its
+ * reason: read the removed ones before trusting the total.
+ *
+ * Robots it counts: a name missing from the list, or a browser's name, when the
+ * robot loads a file, sends a referrer, or reads fewer than five pages.
+ *
  * The default list is short. Pass `agents`, a list of regular expressions matched
  * ignoring case, to use a maintained one instead (the "pattern" fields of
- * crawler-user-agents, for instance; that list was not run here). HTTP libraries
- * that real apps also use, such as okhttp, are not on the default list.
+ * crawler-user-agents, for instance; that list was not run here).
  *
- * The caller's part: keep the static files in the log. When it holds none, the
- * rule on pages without files is not applied and `filesLogged` says so. If a CDN
- * serves them elsewhere while a few still reach this log, that rule is weaker.
- * A path that is not a static file counts as a page, an API call included.
+ * A page is a GET answered 200 or 304 whose path does not end like a static file.
+ * The ending alone decides: a PDF, a feed or an API call counts as a page, and a
+ * page called /wiki/node.js does not. Pass `files`, lower-case endings, to change
+ * that. A file counts as loaded when the server answered 200, 206 or 304, not when
+ * it was missing or moved.
  *
- * Not seen: a robot that gives a browser's name and loads the files, or sends a
- * referrer, or reads fewer than five pages per address.
+ * The caller's part: keep the static files in the log. When none was loaded, the
+ * rule on five pages is not applied and `filesLogged` says so; the rule on
+ * robots.txt still is. If a CDN serves most of them, the readers whose files went
+ * there can be removed like the ones above.
+ *
+ * The time taken grows with the number of lines, and with the number of different
+ * names times the length of `agents`. The speed class on the page is for about a
+ * hundred thousand lines and the default list. The whole text sits in memory: pass
+ * a bigger log one day at a time.
  */
 const LINE = /^([^ ]+) [^ ]+ [^ ]+ \[[^\]]*\] "([A-Z]+) ([^ "]+)[^"]*" ([0-9]{3}) [^ ]+ "((?:[^"\\]|\\.)*)" "((?:[^"\\]|\\.)*)"/;
 export const AGENTS = [
   '(?<!cu)bot', 'crawl', 'spider', 'slurp', 'facebookexternalhit', '^whatsapp/',
   'headlesschrome', '^curl/', '^wget/', 'python-requests', 'python-httpx', 'aiohttp',
   'go-http-client', 'libwww', 'scrapy', 'uptime', 'healthchecker', 'kube-probe', 'zgrab',
-  '^java/', 'feedly', 'zabbix',
+  '^java/', 'feedly', 'zabbix', 'python-urllib', 'googleother', 'mediapartners-google',
+  'chatgpt-user', 'statuscake',
 ];
-const FILES = /\.(css|js|mjs|png|jpg|jpeg|gif|svg|webp|avif|ico|woff|woff2)$/;
-const SILENT = 5; // pages with no file and no referrer before behaviour counts
+export const FILES = [
+  '.css', '.js', '.mjs', '.map', '.wasm', '.webmanifest', '/manifest.json',
+  '.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp', '.avif', '.bmp', '.ico',
+  '.woff', '.woff2', '.ttf', '.otf', '.eot',
+  '.mp4', '.m4v', '.mov', '.webm', '.ogv', '.mp3', '.m4a', '.ogg', '.wav', '.vtt',
+];
+const SILENT = 5; // pages with no file and no referrer before a visitor is removed
 const LONGEST = 16000; // characters; a longer line is reported, not read
 const BOM = String.fromCharCode(0xfeff);
 
-export function splitTraffic(log, { agents = AGENTS } = {}) {
+export function splitTraffic(log, { agents = AGENTS, files = FILES } = {}) {
   const known = agents.map((pattern) => new RegExp(pattern, 'i'));
   const visitors = new Map();
   let unreadable = 0;
@@ -55,18 +77,20 @@ export function splitTraffic(log, { agents = AGENTS } = {}) {
     const seen = visitors.get(key);
     seen.requests += 1;
     if (method === 'HEAD') seen.heads += 1;
+    seen.referred ||= referrer !== '' && referrer !== '-';
     const path = target.split('?')[0].split('#')[0].toLowerCase();
     if (path === '/robots.txt') seen.robots = true;
-    else if (FILES.test(path)) {
+    else if (method !== 'GET' || !['200', '206', '304'].includes(status)) continue; // missing, moved or refused: nothing was loaded
+    else if (files.some((ending) => path.endsWith(ending))) {
       seen.files += 1;
       filesLogged = true;
-    } else if (method === 'GET' && (status === '200' || status === '304')) {
-      seen.pages += 1;
-      seen.referred ||= referrer !== '' && referrer !== '-';
-    }
+    } else if (status !== '206') seen.pages += 1;
   }
+  // Each different name is compared with the list once, however many visitors share it.
+  const names = new Set([...visitors.values()].map((seen) => seen.agent));
+  const listed = new Set([...names].filter((name) => known.some((pattern) => pattern.test(name))));
   const rows = [...visitors.values()].map((seen) => {
-    const reason = why(seen, known, filesLogged);
+    const reason = why(seen, listed, filesLogged);
     return { address: seen.address, agent: seen.agent, pages: seen.pages,
       robot: reason !== null, reason: reason ?? 'nothing marks it as a robot' };
   });
@@ -74,12 +98,12 @@ export function splitTraffic(log, { agents = AGENTS } = {}) {
   return { pages: { kept: total(false), removed: total(true) }, visitors: rows, unreadable, filesLogged };
 }
 
-function why(seen, known, filesLogged) {
+function why(seen, listed, filesLogged) {
   if (seen.agent === '' || seen.agent === '-') return 'sends no user agent';
-  if (known.some((pattern) => pattern.test(seen.agent))) return 'name on the list of robots';
+  if (listed.has(seen.agent)) return 'name on the list of robots';
   if (seen.heads === seen.requests) return 'only HEAD requests';
   if (seen.files) return null;
-  if (seen.robots) return 'read robots.txt and loaded no static file';
-  if (filesLogged && seen.pages >= SILENT && !seen.referred) return 'several pages, no static file, no referrer';
+  if (seen.robots) return 'asked for robots.txt and loaded no static file';
+  if (filesLogged && seen.pages >= SILENT && !seen.referred) return 'several pages, no static file loaded, no referrer';
   return null;
 }

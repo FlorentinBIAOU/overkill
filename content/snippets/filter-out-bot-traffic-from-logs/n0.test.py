@@ -51,7 +51,7 @@ def test_point_de_rupture_un_navigateur_pilote_qui_charge_les_fichiers_est_compt
 def test_point_de_rupture_temoin_le_meme_sans_fichier_est_retire():
     report = split(*person(), *silent("203.0.113.5", 200))
     assert report["pages"] == {"kept": 2, "removed": 200}
-    assert reasons(report)["203.0.113.5"] == "several pages, no static file, no referrer"
+    assert reasons(report)["203.0.113.5"] == "several pages, no static file loaded, no referrer"
 
 
 def test_angle_mort_une_page_d_origine_ou_quatre_pages_par_adresse():
@@ -84,7 +84,7 @@ def test_les_trois_autres_conduites():
         line("203.0.113.3", "/robots.txt"), line("203.0.113.3", "/"),
     )
     assert reasons(report) == {"203.0.113.1": "sends no user agent", "203.0.113.2": "only HEAD requests",
-                               "203.0.113.3": "read robots.txt and loaded no static file"}
+                               "203.0.113.3": "asked for robots.txt and loaded no static file"}
 
 
 def test_un_curieux_qui_ouvre_robots_txt_avec_un_navigateur_reste_compte():
@@ -106,6 +106,77 @@ def test_la_liste_de_l_appelant_remplace_celle_par_defaut():
     hit = line("203.0.113.6", "/", "MonSurveillant/1.0")
     assert split(hit)["pages"]["removed"] == 0
     assert split(hit, agents=["monsurveillant"])["pages"]["removed"] == 1
+
+
+def test_point_de_rupture_un_nom_absent_de_la_liste_est_compte():
+    absent = "Mozilla/5.0 (compatible; Google-InspectionTool/1.0)"
+    report = split(*person(), line("198.51.100.7", "/", absent), line("198.51.100.8", "/", GOOGLEBOT))
+    assert report["pages"] == {"kept": 3, "removed": 1}
+
+
+def test_point_de_rupture_un_lecteur_aux_fichiers_en_cache_est_retire():
+    """Referrer-Policy: no-referrer, fichiers en cache : cinq pages, toutes retirées."""
+    assert split(*person(), *silent("192.0.2.20", 4))["pages"] == {"kept": 6, "removed": 0}
+    for count in (5, 6):
+        report = split(*person(), *silent("192.0.2.20", count))
+        assert report["pages"] == {"kept": 2, "removed": count}
+        assert reasons(report)["192.0.2.20"] == "several pages, no static file loaded, no referrer"
+    # Témoins : la page d'origine transmise, ou un fichier revalidé.
+    again = silent("192.0.2.20", 6, referrer="https://exemple.test/")
+    assert split(*person(), *again)["pages"] == {"kept": 8, "removed": 0}
+    checked = line("192.0.2.20", "/style.css", status=304)
+    assert split(*person(), checked, *silent("192.0.2.20", 6))["pages"] == {"kept": 8, "removed": 0}
+
+
+def test_une_application_okhttp_est_retiree_a_partir_de_cinq_appels():
+    def calls(count):
+        app = [line("192.0.2.12", f"/api/commandes/{i}", "okhttp/4.12.0") for i in range(count)]
+        return split(*person(), *app)["pages"]
+
+    assert calls(4) == {"kept": 6, "removed": 0}
+    assert calls(6) == {"kept": 2, "removed": 6}
+
+
+def test_un_lecteur_en_cache_qui_ouvre_robots_txt_est_retire_des_la_premiere_page():
+    report = split(line("192.0.2.20", "/"), line("192.0.2.20", "/robots.txt"))
+    assert (report["pages"], report["files_logged"]) == ({"kept": 0, "removed": 1}, False)
+
+
+def test_les_fichiers_statiques_ne_sont_pas_des_pages():
+    paths = ["/a.css", "/fonts/inter.ttf", "/site.webmanifest", "/manifest.json", "/video/accueil.mp4", "/a.js.map", "/LOGO.PNG?v=2"]
+    assert split(line("192.0.2.1", "/"), *[line("192.0.2.1", p) for p in paths])["pages"]["kept"] == 1
+    # Annoncé : seule la fin du chemin décide.
+    others = ["/tarifs.pdf", "/feed.xml", "/api/panier", "/wiki/node.js"]
+    assert split(*[line("192.0.2.1", p) for p in others])["pages"]["kept"] == 3
+    assert split(*[line("192.0.2.1", p) for p in others], files=[".pdf", ".xml"])["pages"]["kept"] == 2
+
+
+@pytest.mark.parametrize("status", [301, 302, 403, 404, 500])
+def test_un_fichier_refuse_absent_ou_deplace_n_est_pas_charge(status):
+    robot = [line("203.0.113.5", "/wp-includes/x.js", status=status)] + silent("203.0.113.5", 20)
+    assert split(*person(), *robot)["pages"] == {"kept": 2, "removed": 20}
+    assert split(*robot)["files_logged"] is False
+
+
+def test_un_fichier_charge_en_entier_en_partie_ou_revalide():
+    for status in (200, 206, 304):
+        visit = [line("192.0.2.1", "/video/accueil.mp4", status=status)] + silent("192.0.2.1", 6)
+        report = split(*visit)
+        assert (report["pages"]["kept"], report["files_logged"]) == (6, True)
+    assert split(line("192.0.2.1", "/style.css", method="HEAD"), line("192.0.2.1", "/"))["files_logged"] is False
+
+
+def test_des_noms_ordinaires_de_robots_sont_sur_la_liste():
+    names = ["Python-urllib/3.12", "GoogleOther", "Mediapartners-Google", "ChatGPT-User/1.0", "StatusCake"]
+    hits = [line(f"203.0.113.{i}", "/", name) for i, name in enumerate(names)]
+    assert split(*hits)["pages"] == {"kept": 0, "removed": 5}
+
+
+def test_production_une_longue_liste_et_un_nom_qui_revient():
+    hits = [line(f"198.51.{i // 250}.{i % 250}", "/") for i in range(50_000)]
+    start = time.perf_counter()
+    assert split(*hits, agents=[f"inconnu-{k}[a-z]+/" for k in range(600)])["pages"]["kept"] == 50_000
+    assert time.perf_counter() - start < 20
 
 
 def test_production_entree_vide():
