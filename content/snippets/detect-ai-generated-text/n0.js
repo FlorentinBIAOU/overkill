@@ -2,29 +2,37 @@
  * Look for what an AI assistant leaves behind in a pasted text, and work out what
  * a detector's alarm is worth.
  *
- * Rung N0. findTraces() looks for three kinds of traces. "markup": the reference
- * codes ChatGPT, Gemini, Grok, DeepSeek and Perplexity have been seen to leak into
- * copied text. "self-reference": the assistant naming itself in the first person,
- * in English or in French. "link": an address tagged by an assistant, which shows
+ * Rung N0. findTraces() looks for three kinds of traces. "markup": some of the
+ * reference codes ChatGPT, Gemini, Grok, DeepSeek and Perplexity have been seen to
+ * leak into copied text. "self-reference": a sentence that opens with the assistant
+ * calling itself an AI or a language model, in English or in French, and goes on
+ * with one of a short list of refusals, such as "As an AI language model, I don't
+ * have personal opinions". "link": an address tagged by an assistant, which shows
  * that it found the page and not that it wrote the text.
  *
- * It never says that a text was written by a person. "none" means no known trace,
- * and most machine-written text carries none: a clean copy or a light edit is
- * enough. It never says who wrote the text either: a trace sits in a passage, and
- * the rest may be the sender's own. Traces between quotation marks, in backticks or
- * on a line starting with ">" are marked "quoted"; a quotation without any mark is
- * not told apart. Read the passage, then ask. Do not accuse anyone with this.
+ * The list is short on purpose. It would rather miss a trace than flag someone who
+ * writes about AI, so many real refusals come out as "none", among them those of a
+ * "virtual assistant" or an "AI assistant", which are also people's jobs, and most
+ * of those opening with "En tant qu'IA", since IA also stands for a French school
+ * inspector. "none" means no known trace, never that a person wrote the text: a
+ * clean copy or a light edit leaves nothing to find.
  *
- * Dashes, "delve", tidy lists and a polished tone are left out on purpose: people
- * write that way too, and so do those who learned the language at school. So are
- * "Certainly! Here is..." and unfilled "[Your name]" blanks, which people also send.
+ * "trace" does not say who wrote the text either. Someone who quotes an assistant
+ * without any mark, jokes, writes fiction, uses such a sentence about a tool or
+ * explains one of these codes is found too. Traces other than links are marked
+ * "quoted" on a line starting with ">", or when a quotation mark or backtick was
+ * left open in the 2,000 characters before; a lone straight quote, as in 24", has
+ * the same effect. Read the passage, then ask. Do not accuse anyone with this.
+ *
+ * Dashes, "delve", tidy lists and a polished tone are left out: people write that
+ * way too, and so do those who learned the language at school. So are "Certainly!
+ * Here is..." and unfilled "[Your name]" blanks, which people also send.
  *
  * peopleAmongFlagged() is for the detectors that do return a score. Give it the
  * share of machine text you expect, the share the detector catches, and the share
  * of human texts it flags by mistake, measured on texts like yours. It returns the
  * share of flagged texts that a person wrote.
  */
-
 const INVISIBLE = /[\xad\u{200b}-\u{200d}\u{2060}\u{feff}]/gu;
 const CONTEXT = 60;
 
@@ -33,36 +41,32 @@ const MARKUP = new RegExp(
   [
     String.raw`:?contentReference\[oaicite:[0-9]+\](?:\{index=[0-9]+\})?`,
     String.raw`\[?oai_citation:[0-9]+`,
-    String.raw`(?:cite|i)?turn[0-9]+(?:search|image|news|file|view)[0-9]+`,
+    String.raw`(?:cite\ue202?|i\ue202)turn[0-9]+(?:search|image|news|file|view)[0-9]+`,
     String.raw`\{["“”]attribution["“”]:\{["“”]attributableIndex`,
-    String.raw`\[cite: ?[0-9]+(?:, ?[0-9]+)*\]`,
     String.raw`\[span_[0-9]+\]\((?:start|end)_span\)`,
     String.raw`<grok-card |grok_render_citation_card_json`,
     String.raw`【[0-9:]+†[^】\n]{1,60}】`,
-    String.raw`\[(?:attached_file|web):[0-9]+\]`,
-    String.raw`(?:writing|écriture)\{variante?=["“”]`,
+    String.raw`\[attached_file:[0-9]+\]`,
+    String.raw`:::(?:writing|écriture)\{variante?=["“”]`,
   ].join('|'),
   'giu',
 );
-// First person only: "GPT-4, as an AI language model, has limits" is not a trace.
-const SELF_REFERENCE = new RegExp(
-  [
-    String.raw`(?<![A-Za-z])as an? (?:(?:AI|artificial intelligence)(?: language model| model| assistant)?|(?:large )?language model)(?:,? (?:trained|developed|created) by [A-Za-z]+)?,? I(?![A-Za-z])`,
-    String.raw`(?<![A-Za-z])I(?: am|['’]m) (?:just )?(?:an AI (?:language model|assistant)|a (?:large )?language model)(?![A-Za-z])`,
-    String.raw`(?<![A-Za-z])(?:as of|up to) my last (?:knowledge|training) (?:update|cut-?off)|(?<![A-Za-z])my knowledge cut-?off`,
-    String.raw`(?<![A-Za-z])en tant qu(?:e |['’])(?:grand )?(?:modèle (?:de langage|linguistique)|(?:assistant )?IA|intelligence artificielle)(?![A-Za-zÀ-ÿ])[^.\n]{0,60}?,? je (?:ne (?:peux|suis|dispose|possède)|n['’]ai|peux vous)`,
-    String.raw`(?<![A-Za-z])je suis un (?:grand )?(?:modèle (?:de langage|linguistique)|assistant IA)(?![A-Za-zÀ-ÿ])`,
-    String.raw`(?<![A-Za-z])ma dernière mise à jour (?:de |des )(?:mes )?connaissances|(?<![A-Za-z])mes connaissances ont été (?:coupées|interrompues)`,
-  ].join('|'),
-  'giu',
-);
+// What the assistant calls itself.
+const AI_NAME = String.raw`(?:AI(?: language)?(?: model)?|(?:large )?language model|artificial intelligence)(?:,? (?:trained|developed|created) by [a-z]+)?`;
+const IA_NAME = String.raw`(?:grand )?(?:modèle de langage|modèle linguistique|intelligence artificielle)(?: IA)?(?:,? (?:développée?|entraînée?|créée?|formée?) par [a-z]+)?`;
+// A sentence starts here: start of the text, end of a sentence, or opening quote.
+const START = String.raw`(?:^|(?<=[«“"‘\x60>])|(?<=[.!?…«“"‘\x60>]\s)|(?<=[.!?,…]\n\n))`;
+// Name and refusal, next to each other: "As an AI language model, ChatGPT..." is
+// someone talking about it. A space also matches a line break, for wrapped text.
+const SELF_REFERENCE = new RegExp(`${START}(?:${[
+  String.raw`(?:(?:I['’]m |I am )?sorry,? (?:but )?)?as an? ${AI_NAME},? I (?:(?:can['’]?t|cannot) (?:directly (?:add|edit)|(?:help|assist) you|give an opinion|provide (?:personal|medical|legal))|(?:don['’]?t|do not) have (?:personal (?:opinions|preferences|feelings|beliefs)|opinions|feelings|emotions|access to (?:the internet|real-time)))(?![a-z])`,
+  String.raw`(?:(?:I['’]m |I am )?sorry,? (?:but )?)?I(?: am|['’]m) (?:just )?an? ${AI_NAME}(?:[,.]|,? (?:and|so))? (?:I )?(?:can['’]?t|cannot|(?:don['’]?t|do not) have)(?![a-z]| you)`,
+  String.raw`(?:(?:je suis )?désolée?,? (?:mais )?)?en tant qu(?:e |['’])${IA_NAME},? je (?:ne peux pas (?:vous aider|répondre(?! d)|(?:vous )?(?:donner|fournir) d['’](?:avis|opinion))|n['’]ai pas (?:accès à (?:Internet|vos)|de (?:préférences|sentiments)|d['’](?:émotions|opinions? personnelles?)))(?![a-zà-ÿ])`,
+  String.raw`(?:(?:je suis )?désolée?,? (?:mais )?)?en tant qu['’]IA,? je n['’]ai pas (?:de sentiments|d['’]émotions|de préférences ou)(?![a-zà-ÿ])`,
+  String.raw`(?:(?:je suis )?désolée?,? (?:mais )?)?je suis (?:une IA|une? ${IA_NAME})(?:[,.]|,? (?:et|donc))? (?:je )?(?:ne peux pas|n['’]ai pas (?:accès|la capacité|de sentiments|d['’](?:émotions|opinions?)))(?![a-zà-ÿ])`,
+].join('|').replaceAll(' ', String.raw`\s`)})`, 'giu');
 // The parameter the assistant adds to the addresses it cites.
-const LINK = new RegExp(
-  [
-    String.raw`[?&](?:utm_source=(?:chatgpt\.com|openai|copilot\.com)|referrer=grok\.com)(?![A-Za-z0-9.-])`,
-  ].join('|'),
-  'giu',
-);
+const LINK = /[?&;](?:utm_source=(?:chatgpt\.com|openai|copilot\.com)|referrer=grok\.com)(?![A-Za-z0-9-]|\.[A-Za-z0-9])/giu;
 const KINDS = { markup: MARKUP, 'self-reference': SELF_REFERENCE, link: LINK };
 
 /**
@@ -72,8 +76,9 @@ const KINDS = { markup: MARKUP, 'self-reference': SELF_REFERENCE, link: LINK };
  * its "kind", the text "found", its "context" and whether it is "quoted".
  */
 export function findTraces(input) {
-  if (typeof input !== 'string' || !input.trim()) return answer('unread', 'there is no text to read', []);
-  const text = input.normalize('NFC').replace(INVISIBLE, '').replace(/[^\S\n]+/g, ' ');
+  const text = (typeof input === 'string' ? input : '').normalize('NFC').replace(INVISIBLE, '').trim()
+    .replace(/\r\n?/g, '\n').replace(/[^\S\n]+/g, ' ').replace(/ ?\n ?/g, '\n');
+  if (!text) return answer('unread', 'there is no text to read', []);
   const traces = [];
   for (const [kind, pattern] of Object.entries(KINDS)) {
     for (const match of text.matchAll(pattern)) {
@@ -91,7 +96,7 @@ export function findTraces(input) {
     return answer('trace', 'the text carries wording or codes known from AI assistants', traces);
   }
   if (own.length) return answer('link', 'a link carries the tag of an AI assistant, which says nothing about the writing', traces);
-  if (traces.length) return answer('quoted', 'every trace found is inside a quotation', traces);
+  if (traces.length) return answer('quoted', 'every trace found sits in what looks like a quotation', traces);
   return answer('none', 'no known trace, which says nothing about who wrote the text', traces);
 }
 
@@ -106,10 +111,12 @@ export function peopleAmongFlagged(machineShare, caught, falseAlarms) {
 }
 
 function isQuoted(text, start) {
-  const before = text.slice(Math.max(0, start - 400), start).split('\n').at(-1);
-  const odd = (mark) => before.split(mark).length % 2 === 0;
-  if (before.trimStart().startsWith('>') || odd('"') || odd('`')) return true;
-  return ['«»', '“”', '‘’'].some(([opening, closing]) => before.lastIndexOf(opening) > before.lastIndexOf(closing));
+  const before = text.slice(Math.max(0, start - 2000), start);
+  const line = before.split('\n').at(-1);
+  const odd = (mark) => [before, line].some((part) => part.split(mark).length % 2 === 0);
+  if (line.trimStart().startsWith('>') || odd('"') || odd('`')) return true;
+  const plain = before.replace(/’(?=[\p{L}\p{N}])/gu, ''); // an apostrophe closes nothing
+  return ['«»', '“”', '‘’'].some(([opening, closing]) => plain.lastIndexOf(opening) > plain.lastIndexOf(closing));
 }
 
 function answer(status, reason, traces) {

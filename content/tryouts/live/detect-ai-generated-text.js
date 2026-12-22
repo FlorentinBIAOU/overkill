@@ -62,8 +62,8 @@ export default {
     {
       label: { fr: 'Un article qui cite une réponse', en: 'An article quoting an answer' },
       input: {
-        fr: 'L’avis publié commençait par « En tant que modèle de langage, je ne peux pas », et personne ne l’avait relu.',
-        en: 'The published review opened with “As an AI language model, I cannot”, and nobody had read it over.',
+        fr: 'L’avis publié commençait par « En tant que modèle de langage, je ne peux pas donner d’avis », et personne ne l’avait relu.',
+        en: 'The published review opened with “As an AI language model, I cannot give an opinion”, and nobody had read it over.',
       },
     },
     {

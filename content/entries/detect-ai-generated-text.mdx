@@ -25,7 +25,7 @@ rungs:
       fr: "Traces laissées par l’assistant, et calcul des fausses alertes"
       en: "Traces left by the assistant, and a false alarm calculation"
     cost: nul
-    latency: "<1 ms"
+    latency: "~10 ms"
     risks:
       data_egress: none
       deterministic: true
@@ -49,8 +49,8 @@ rungs:
   - level: N1
     available: false
     unavailable_reason:
-      fr: "Essayé pour cette fiche : un classifieur de suites de lettres, entraîné sur des réponses de ChatGPT en français, signale à tort environ un texte humain sur huit, et plus d’un tiers des réponses humaines rédigées d’un ton posé. Il reconnaît un style, pas un auteur."
-      en: "Tried for this entry: a classifier on letter sequences, trained on ChatGPT answers in French, wrongly flags about one human text in eight, and more than a third of the human answers written in a measured tone. It recognises a style, not an author."
+      fr: "Essayé pour cette fiche : un classifieur de suites de lettres, entraîné sur des réponses de ChatGPT en français, signale à tort, selon le réglage, entre un texte humain sur vingt et un sur sept environ. Pour des réponses humaines rédigées d’un ton posé, c’est entre une sur sept et près de la moitié. Il reconnaît un style, pas un auteur."
+      en: "Tried for this entry: a classifier on letter sequences, trained on ChatGPT answers in French, wrongly flags between roughly one human text in twenty and one in seven, depending on its settings. For human answers written in a measured tone, it is between one in seven and nearly half. It recognises a style, not an author."
 
   - level: N2
     available: false
@@ -65,8 +65,8 @@ rungs:
       en: "Asking a general-purpose model “did an AI write this?” returns an opinion with nothing to show for it and no known error rate on your texts. You would have to measure it like any detector, and the person’s text would go to a provider."
 
 verdict_rationale:
-  fr: "N0, faute de mieux : il rate presque tout, mais son alarme montre un passage que chacun peut lire. OpenAI annonçait pour son propre détecteur, retiré depuis, 26 % de textes de machine reconnus et 9 % de textes humains signalés à tort ; si un texte sur dix vient d’une machine, 76 % de ces alertes visent une personne. Aucun niveau de cette fiche ne permet d’accuser quelqu’un."
-  en: "N0, for want of better: it misses nearly everything, but its alarm points to a passage anyone can read. OpenAI reported that its own detector, since withdrawn, caught 26% of machine texts and wrongly flagged 9% of human ones; if one text in ten comes from a machine, 76% of those alarms land on a person. No level in this entry is grounds for accusing anyone."
+  fr: "N0, faute de mieux : il rate presque tout, et une citation sans guillemets ou une plaisanterie peut le tromper, mais son alarme montre un passage que chacun peut lire. Sur des textes anglais, OpenAI annonçait pour son propre détecteur, retiré depuis, 26 % de textes de machine reconnus et 9 % de textes humains signalés à tort ; si un texte sur dix vient d’une machine, 76 % de ces alertes visent une personne. Aucun niveau de cette fiche ne permet d’accuser quelqu’un."
+  en: "N0, for want of better: it misses nearly everything, and a quotation without marks or a joke can fool it, but its alarm points to a passage anyone can read. On English texts, OpenAI reported that its own detector, since withdrawn, caught 26% of machine texts and wrongly flagged 9% of human ones; if one text in ten comes from a machine, 76% of those alarms land on a person. No level in this entry is grounds for accusing anyone."
 
 further_reading:
   - label: "Wikipédia (en anglais) — Signs of AI writing, et ce que ces signes ne prouvent pas"
@@ -89,6 +89,8 @@ sources:
     url: "https://huggingface.co/datasets/almanach/hc3_french_ood"
   - label: "Wikipédia (en anglais), Signs of AI writing / Markup (lue) : codes laissés par ChatGPT, Gemini, Grok, DeepSeek et Perplexity"
     url: "https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing/Markup"
+  - label: "Wikipédia, Directeur académique des services de l’Éducation nationale (lue) : « inspecteur d’Académie - directeur académique » abrégé en IA-DASEN, d’où l’ambiguïté de « en tant qu’IA »"
+    url: "https://fr.wikipedia.org/wiki/Directeur_acad%C3%A9mique_des_services_de_l%27%C3%89ducation_nationale"
   - label: "Wikipédia (en anglais), Signs of AI writing (lue), sur utm_source : « it doesn't prove, on its own, that ChatGPT also generated the writing »"
     url: "https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing"
   - label: "Jabarian et Imas, 2025 (résumé lu) : les détecteurs commerciaux font mieux que les ouverts, Pangram « near zero FPR and FNR within our set of stimuli »"
@@ -100,9 +102,11 @@ sources:
 Le code a été passé sur près de cinquante mille réponses humaines en français et
 plus de vingt mille réponses de ChatGPT, à l’écart de celles qui ont servi à
 l’ajuster. Il n’a signalé aucune réponse humaine, et a trouvé une trace dans
-environ deux réponses de ChatGPT sur mille. Ces textes datent de 2023 et sont
+environ une réponse de ChatGPT sur mille. Ces textes datent de 2023 et sont
 pour la plupart traduits de l’anglais ; les codes de référence, apparus depuis, n’y
-figurent pas.
+figurent pas, et on y parle peu d’IA. Une soixantaine de phrases de personnes qui
+parlent d’IA ou de leur métier, écrites pour cette fiche, font donc partie des tests :
+aucune n’est signalée.
 
 Les détecteurs commerciaux ont progressé depuis 2023. Une étude de l’université de
 Chicago mesure pour l’un d’eux, Pangram, un taux de fausses alertes proche de zéro
