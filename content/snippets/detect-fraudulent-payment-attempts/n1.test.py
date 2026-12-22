@@ -1,6 +1,7 @@
 import math
 import time
 
+import numpy as np
 import pytest
 
 import n0
@@ -58,14 +59,18 @@ def shop(seed):
     return orders, frauds, kinds
 
 
-def by_counts(order):
+# Limite d'adresse relevée de 5 à 7, les trois autres inchangées.
+RAISED = (*n0.RULES[:3], (*n0.RULES[3][:4], 7))
+
+
+def by_counts(order, rules=n0.RULES):
     """Rejoue N0 sur des tentatives qui donnent ces quatre comptes."""
     me = {"card": "fp", "email": "me@shop.example", "ip": "203.0.113.7", "declined": False, "at": 900}
     past = [{**me, "card": f"c{k}", "ip": "198.51.100.9"} for k in range(1, order["cards_on_account"])]
     past += [{**me, "email": f"p{k}@shop.example"} for k in range(1, order["accounts_on_card"])]
     past += [{**me, "at": 901 + k, "ip": "198.51.100.7", "declined": True} for k in range(order["declines_on_card"])]
     past += [{**me, "card": f"d{k}", "email": f"q{k}@shop.example", "declined": True} for k in range(order["declined_cards_on_ip"])]
-    return n0.check(me, past, 1000)["status"]
+    return n0.check(me, past, 1000, rules)["status"]
 
 
 def loss(order):
@@ -122,6 +127,30 @@ def test_verdict_ce_que_coute_chaque_niveau_sur_la_boutique_inventee():
         assert model < counted and model < nothing
     shared = [o for o, k in zip(LATER[0], LATER[2]) if k == "shared address" and by_counts(o) == "verify"]
     assert len(shared) == 373
+
+
+def test_verdict_la_limite_d_adresse_a_7_rend_n0_rentable_sur_cette_boutique():
+    """Mêmes 54 fraudes, 34 acheteurs dérangés au lieu de 407, 1 649 323 au lieu de 1 835 823."""
+    rows = list(zip(LATER[0], LATER[1], LATER[2]))
+    before = {i for i, (o, f, _) in enumerate(rows) if f and by_counts(o) == "verify"}
+    stopped = [by_counts(o, RAISED) == "verify" for o, _, _ in rows]
+    assert {i for i, (_, f, _) in enumerate(rows) if f and stopped[i]} == before
+    assert len(before) == 54
+    assert sum(stop and not f for stop, (_, f, _) in zip(stopped, rows)) == 34
+
+    def costs(bother):
+        by_rules = sum(bother * (not f) if stop else loss(o) * f for stop, (o, f, _) in zip(stopped, rows))
+        checked = [decide(MODEL, o, loss(o), bother)["status"] == "verify" for o, _, _ in rows]
+        by_model = sum(bother * (not f) if stop else loss(o) * f for stop, (o, f, _) in zip(checked, rows))
+        return by_rules, by_model
+
+    assert costs(COST) == (1649323, 838364)
+    # N1 revient moins cher que N0 ainsi réglé, à chaque coût essayé.
+    for bother in (50, 100, 200, 358, 500, 1000, 2000):
+        by_rules, by_model = costs(bother)
+        assert by_model < by_rules
+    # Pourquoi 7 convient ici : l'adresse partagée la plus chargée porte 6 cartes refusées.
+    assert max(o["declined_cards_on_ip"] for o, _, k in rows if k == "shared address") == 6
 
 
 def test_verdict_un_compte_ancien_detourne_n0_le_voit_n1_non():
@@ -191,6 +220,16 @@ def test_production_une_commande_illisible_n_est_pas_notee():
     assert decide(MODEL, {}, 7500, COST) == unscored
     for amounts in ((0, COST), (-1, COST), (7500, 0), (float("nan"), COST), (7500, float("nan"))):
         assert decide(MODEL, order(), *amounts) == unscored
+    # Un montant absent ou en texte, une commande absente : rien ne lève, rien n'est noté.
+    for bad in (None, "7500", True, [7500], float("inf"), 10**400):
+        assert decide(MODEL, order(), bad, COST) == unscored
+        assert decide(MODEL, order(), 7500, bad) == unscored
+    for bad in (None, "commande", 7, []):
+        assert decide(MODEL, bad, 7500, COST) == unscored
+    # Témoins : des montants à virgule, ou sortis d'un tableau numpy, sont notés.
+    assert decide(MODEL, order(), 7500.5, 0.5)["status"] == "no-signal"
+    assert decide(MODEL, order(), np.int64(7500), np.int64(COST)) == decide(MODEL, order(), 7500, COST)
+    assert decide(MODEL, {k: np.int64(v) for k, v in order().items()}, 7500, COST) == decide(MODEL, order(), 7500, COST)
 
 
 def test_production_l_entrainement_refuse_ce_qui_ne_suffit_pas():

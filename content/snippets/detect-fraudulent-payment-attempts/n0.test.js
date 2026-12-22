@@ -3,7 +3,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { check } from './n0.js';
+import { check, RULES } from './n0.js';
 import essai from '../../tryouts/live/detect-fraudulent-payment-attempts.js';
 
 const NOW = 100_000;
@@ -70,6 +70,18 @@ test('les faux signalements annoncés', () => {
   assert.deepEqual(rules(check(order(), crowd, NOW)), [['declined-cards-per-ip', 5, 5]]);
 });
 
+test('relever la limite d’adresse, et ce que cela coûte', () => {
+  // Cinq cartes refusées à 5 : signalé ; à 7, il en faut deux de plus.
+  const raised = [...RULES.slice(0, 3), [...RULES[3].slice(0, 4), 7]];
+  const status = (declined, limits) => check(order(), range(declined).map((k) => (
+    past(k + 1, { card: `fp_${k}`, email: `p${k}@shop.example`, declined: true }))), NOW, limits).status;
+  assert.deepEqual([4, 5].map((n) => status(n, RULES)), ['no-signal', 'verify']);
+  assert.deepEqual([5, 6, 7].map((n) => status(n, raised)), ['no-signal', 'no-signal', 'verify']);
+  // Les autres règles ne bougent pas.
+  const cards = [1, 2, 3].map((k) => past(k, { card: `fp_${k}` }));
+  assert.deepEqual(rules(check(order(), cards, NOW, raised)), [['cards-per-account', 4, 4]]);
+});
+
 test('« rien trouvé » ne se confond pas avec « pas regardé »', () => {
   for (const bad of [null, undefined, '', 'unknown', '10.0.0.12', '192.168.1.4', '100.64.3.2', '127.0.0.1', '::1', 'fe80::1',
     'fd00::1', '::ffff:10.0.0.12', '203.0.113.7, 10.0.0.1', '203.0.113.7:443', '1:2:3', 7]) {
@@ -91,6 +103,9 @@ test('un numéro de carte n’est ni utilisé, ni rendu', () => {
     assert.deepEqual(result.missing, ['card']);
     assert.ok(!JSON.stringify(result).includes('0000'));
   }
+  // Quatorze à dix-neuf chiffres : en dessous et au-dessus, le texte sert de clé.
+  const missing = [13, 14, 19, 20].map((n) => check(order({ card: '0'.repeat(n) }), [], NOW).missing);
+  assert.deepEqual(missing, [[], ['card'], ['card'], []]);
 });
 
 test('secondes et millisecondes mélangées se voient', () => {
@@ -114,6 +129,13 @@ test('production : une tentative illisible n’empêche pas les autres', () => {
   const result = check(order(), [...tries, ...broken], NOW);
   assert.deepEqual([result.status, result.read, result.skipped], ['verify', 3, 6]);
   assert.equal(check(order(), broken, NOW).status, 'incomplete');
+});
+
+test('production : une commande absente est illisible', () => {
+  for (const bad of [null, undefined, 'x', 7, {}]) {
+    const result = check(bad, [past(1)], NOW);
+    assert.deepEqual([result.status, result.missing], ['incomplete', ['card', 'email', 'ip']]);
+  }
 });
 
 test('production : deux avis du même refus comptent une fois', () => {
@@ -184,4 +206,31 @@ test('zone d’essai : les cas répondent comme annoncé, le dernier échoue', (
   const first = essai.cases[0].input.fr;
   assert.deepEqual(essai.run(first.replaceAll('\n', '\r\n'), 'fr'), essai.run(first, 'fr'));
   assert.ok(essai.cases.at(-1).fails);
+});
+
+test('zone d’essai : autour de minuit, les tentatives de la veille comptent', () => {
+  const times = (list) => list.map((time, k) => `${time} fp_${k} lot77@shop.example 198.51.100.4${k < 3 ? ' refusé' : ''}`).join('\n');
+  const { label, detail } = essai.run(times(['23:50', '23:55', '23:58', '00:05']), 'fr').verdict;
+  assert.deepEqual([label, detail], ['À vérifier', '4 cartes différentes sur ce compte (limite : 4)']);
+  assert.equal(essai.run(times(['23:50', '23:55', '23:58', '00:05']), 'en').verdict.label, 'To verify');
+  // Plus d'une heure avant minuit ne compte pas ; une minute d'avance sur la commande compte.
+  assert.equal(essai.run(times(['22:50', '22:55', '22:58', '00:05']), 'fr').verdict.detail, 'Tentatives précédentes lues dans l’heure : 0. Aucun compte inhabituel.');
+  assert.equal(essai.run(times(['10:02', '10:04', '10:09', '10:08']), 'fr').verdict.label, 'À vérifier');
+});
+
+test('zone d’essai : les tentatives écartées et les champs inutilisables sont dits', () => {
+  const at = (time, ip = '198.51.100.4') => `${time} fp_${time} lot77@shop.example ${ip}`;
+  const late = [at('14:00'), at('14:05'), at('14:10'), at('10:00')].join('\n');
+  assert.deepEqual(essai.run(late, 'fr').verdict, {
+    label: 'Contrôle incomplet',
+    detail: 'Rien d’inhabituel n’a été compté, mais tout n’a pas pu l’être. Tentatives écartées, datées d’une heure ou plus après la commande : 3.',
+  });
+  assert.ok(essai.run(late, 'en').verdict.detail.endsWith('Attempts set aside, dated an hour or more after the order: 3.'));
+  const flagged = [at('09:57'), at('09:58'), at('09:59'), at('14:00'), at('10:00')].join('\n');
+  assert.ok(essai.run(flagged, 'fr').verdict.detail.endsWith('datées d’une heure ou plus après la commande : 1.'));
+  const proxy = [at('09:59', '10.0.0.1'), at('10:00', '10.0.0.1')].join('\n');
+  assert.equal(essai.run(proxy, 'fr').verdict.detail, 'Rien d’inhabituel n’a été compté, mais tout n’a pas pu l’être. '
+    + 'Inutilisable sur cette commande : adresse IP. Tentatives précédentes à qui il manque une donnée utilisable : 1.');
+  assert.ok(essai.run(proxy, 'en').verdict.detail.includes('Unusable on this order: IP address.'));
+  assert.ok(essai.run(at('24:10'), 'fr').error);
 });

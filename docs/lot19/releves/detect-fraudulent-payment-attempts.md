@@ -4,12 +4,13 @@ Les noms de test sont ceux de Python ; les jumeaux JavaScript portent le même n
 
 | # | Où | Affirmation | Statut | Test |
 |---|---|---|---|---|
-| 1 | N0 breaking_point | carte volée acceptée du premier coup : même réponse que pour un cadeau ; témoin signalé à la quatrième carte | démontrée | `test_point_de_rupture_une_carte_volee_acceptee_du_premier_coup` |
+| 1 | N0 breaking_point | carte volée acceptée du premier coup : même réponse que pour un cadeau ; témoin signalé à la quatrième carte sur ce compte | démontrée | `test_point_de_rupture_une_carte_volee_acceptee_du_premier_coup` |
 | 2 | N0 docstring | script qui change tout à chaque essai, ou qui attend plus d'une heure : aucun signal | démontrée | `test_point_de_rupture_un_script_qui_change_tout_ou_qui_attend` |
 | 3 | N0 docstring | quatre règles et leurs limites | démontrée, de chaque côté de la limite | `test_les_quatre_regles_juste_sous_la_limite_puis_a_la_limite` |
 | 4 | N0 docstring | commandes par téléphone, foyer de trois comptes, adresse partagée : signalés | démontrée | `test_les_faux_signalements_annonces` |
+| 4 bis | N0 docstring | relever la dernière limite épargne les adresses partagées et signale plus tard qui change de compte à chaque carte | démontrée (5 et 7 cartes refusées) | `test_relever_la_limite_d_adresse_et_ce_que_cela_coute` |
 | 5 | N0 docstring | `incomplete`, `missing`, `partial`, `skipped` | démontrée | `test_rien_trouve_ne_se_confond_pas_avec_pas_regarde` |
-| 6 | N0 docstring | numéro de carte ni utilisé ni rendu | démontrée | `test_un_numero_de_carte_n_est_ni_utilise_ni_rendu` |
+| 6 | N0 docstring | quatorze à dix-neuf chiffres : ni utilisés ni rendus ; 13 et 20 chiffres servent de clé | démontrée | `test_un_numero_de_carte_n_est_ni_utilise_ni_rendu` |
 | 7 | N0 commentaire | secondes et millisecondes mélangées : refusées et comptées | démontrée | `test_secondes_et_millisecondes_melangees_se_voient` |
 | 8 | N0 docstring | avis reçus en double, points Gmail | démontrée | `test_production_deux_avis_…`, `test_production_accents_decomposes_…` |
 | 9 | N1 breaking_point | mêmes six nombres, seul le montant départage ; 3 sur 41 arrêtées, et 7 cadeaux sur 689 | démontrée | `test_point_de_rupture_la_carte_volee_et_le_cadeau_ont_le_meme_score` |
@@ -20,6 +21,8 @@ Les noms de test sont ceux de Python ; les jumeaux JavaScript portent le même n
 | 14 | N1 docstring JS | même résultat que scikit-learn | démontrée à un millionième | `test_parite_les_memes_probabilites_dans_les_deux_langages` |
 | 15 | verdict | 20 000 commandes, 131 fraudes ; N1 : 93 et 189 ; N0 : 54 et 407 | démontrée | `test_verdict_n0_et_n1_sur_la_boutique_inventee` |
 | 15 bis | verdict | coûts à 500 : 1 778 123 sans rien, 1 835 823 avec N0, 838 364 avec N1 ; N0 rentable à 358, plus à 359 ; 2 700 évités par essai de cartes ; 373 fausses alertes d'adresse partagée | démontrée | `test_verdict_ce_que_coute_chaque_niveau_sur_la_boutique_inventee` |
+| 15 ter | verdict | limite d’adresse à 7 : mêmes 54 fraudes, 34 acheteurs dérangés, coût 1 649 323 ; N1 moins cher aux sept coûts ; jamais plus de 6 cartes refusées par adresse partagée | démontrée | `test_verdict_la_limite_d_adresse_a_7_rend_n0_rentable_sur_cette_boutique` |
+| 15 quater | N1 `decide` | ne lève ni sur une commande, ni sur un montant ; `not-scored` | démontrée | `test_production_une_commande_illisible_n_est_pas_notee` |
 | 16 | verdict | compte ancien détourné : N0 le signale, N1 non ; témoin avec un compte neuf | démontrée | `test_verdict_un_compte_ancien_detourne_n0_le_voit_n1_non` |
 | 17 | N2, N3 `unavailable_reason` | raisonnement, dit « non essayé » | non testable : aucun modèle ici | — |
 | 18 | verdict | le prestataire peut voir une carte dans d'autres boutiques | non testable : documentation citée en source | — |
@@ -77,6 +80,8 @@ Résultat qui va contre le verdict, publié dans la fiche : N1 fait mieux que N0
 
 N0 reste le verdict pour une raison qui ne vient pas de ces totaux : N1 refuse de s'entraîner sous cinquante fraudes confirmées, et la boutique inventée le favorise, puisqu'il y apprend et s'y mesure sur les mêmes profils de fraude.
 
+La limite d’adresse à 7 a été confirmée après relecture : N0 passe sous « ne rien faire ». Le 7 reste un réglage de cette boutique, dont le tirage plafonne à 6 les cartes refusées par adresse partagée ; la limite par défaut reste donc 5, et l’appelant la change avec `rules`.
+
 ## Outil standard (R3)
 
 Le contrôle antifraude du prestataire de paiement (`Stripe Radar`, par exemple) : il est nommé en premier dans le verdict, mais n'est pas un niveau, parce qu'il ne s'exécute pas hors ligne et qu'il dépend du prestataire. Ses règles par heure emploient les mêmes comptes que N0. Rien n'y a été essayé : documentation lue seulement.
@@ -96,6 +101,12 @@ Rien.
 ## Défauts de production
 
 Trouvés en écrivant et corrigés : une adresse `Nom <adresse>` faisait un compte distinct ; un historique entièrement illisible sortait `no-signal` ; un `now` en millisecondes vidait l'historique sans le dire. Deux caractères de contrôle étaient retirés par Python et pas par JavaScript.
+
+Trouvés à la relecture et corrigés : `decide` levait en Python sur un montant absent ou en texte et dans les deux langages sur une commande absente ; `check` levait aussi sur une commande absente. L’essai lisait 23:50 comme une heure future pour une commande de 00:05, et taisait les tentatives écartées.
+
+## Rejoué après correction
+
+Quinze saisies dans la zone d’essai : une seule ligne, trois refus de la même carte, minuit pile, minuit avec plus d’une heure d’écart, une carte de part et d’autre de minuit, matin puis soir, soir puis matin, lignes en désordre, une ligne tardive au milieu, IPv6, adresse privée, heure impossible, numéro de carte, « accepté ». Une réponse « À vérifier » seulement avec quatre cartes sur le compte dans l’heure. Une heure qui dépasse la commande de plus de douze heures est lue comme celle de la veille, la note de l’essai le dit.
 
 ## Écarts entre langages et fins de ligne
 

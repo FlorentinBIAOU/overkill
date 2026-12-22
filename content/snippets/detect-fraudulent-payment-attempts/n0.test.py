@@ -4,7 +4,7 @@ import unicodedata
 
 import pytest
 
-from n0 import check
+from n0 import RULES, check
 
 NOW = 100_000
 IP = "203.0.113.7"
@@ -79,6 +79,21 @@ def test_les_faux_signalements_annonces():
     assert rules(check(order(), crowd, NOW)) == [("declined-cards-per-ip", 5, 5)]
 
 
+def test_relever_la_limite_d_adresse_et_ce_que_cela_coute():
+    """Cinq cartes refusées à 5 : signalé ; à 7, il en faut deux de plus."""
+    raised = (*RULES[:3], (*RULES[3][:4], 7))
+
+    def status(declined, rules):
+        tries = [past(k + 1, f"fp_{k}", f"p{k}@shop.example", declined=True) for k in range(declined)]
+        return check(order(), tries, NOW, rules)["status"]
+
+    assert [status(n, RULES) for n in (4, 5)] == ["no-signal", "verify"]
+    assert [status(n, raised) for n in (5, 6, 7)] == ["no-signal", "no-signal", "verify"]
+    # Les autres règles ne bougent pas.
+    cards = [past(k, f"fp_{k}") for k in (1, 2, 3)]
+    assert rules(check(order(), cards, NOW, raised)) == [("cards-per-account", 4, 4)]
+
+
 def test_rien_trouve_ne_se_confond_pas_avec_pas_regarde():
     for bad in (None, "", "unknown", "10.0.0.12", "192.168.1.4", "100.64.3.2", "127.0.0.1", "::1", "fe80::1",
                 "fd00::1", "::ffff:10.0.0.12", "203.0.113.7, 10.0.0.1", "203.0.113.7:443", "1:2:3", 7):
@@ -97,6 +112,8 @@ def test_un_numero_de_carte_n_est_ni_utilise_ni_rendu():
         result = check(order(card=number), [past(1, number)], NOW)
         assert result["missing"] == ["card"]
         assert "0000" not in str(result)
+    # Quatorze à dix-neuf chiffres : en dessous et au-dessus, le texte sert de clé.
+    assert [check(order(card="0" * n), [], NOW)["missing"] for n in (13, 14, 19, 20)] == [[], ["card"], ["card"], []]
 
 
 def test_secondes_et_millisecondes_melangees_se_voient():
@@ -122,6 +139,12 @@ def test_production_une_tentative_illisible_n_empeche_pas_les_autres():
     result = check(order(), tries + broken, NOW)
     assert (result["status"], result["read"], result["skipped"]) == ("verify", 3, 6)
     assert check(order(), broken, NOW)["status"] == "incomplete"
+
+
+def test_production_une_commande_absente_est_illisible():
+    for bad in (None, "x", 7, {}):
+        result = check(bad, [past(1)], NOW)
+        assert (result["status"], result["missing"]) == ("incomplete", ["card", "email", "ip"])
 
 
 def test_production_deux_avis_du_meme_refus_comptent_une_fois():

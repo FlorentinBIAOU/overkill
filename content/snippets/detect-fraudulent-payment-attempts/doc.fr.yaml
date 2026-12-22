@@ -23,7 +23,9 @@ n0: |
   université met beaucoup d'acheteurs derrière une même adresse : seules les
   cartes refusées y comptent donc. Des commandes saisies par téléphone sous une
   seule adresse e-mail déclenchent la première règle, et un foyer de trois
-  comptes sur une même carte la deuxième.
+  comptes sur une même carte la deuxième. Passez `rules` pour changer une
+  limite. Relever la dernière épargne les acheteurs qui partagent une adresse, et
+  signale plus tard une personne qui ouvre un compte neuf pour chaque carte.
 
   Ce qu'il faut fournir. « card » est l'empreinte que votre prestataire de
   paiement donne pour une carte, jamais son numéro, ni un identifiant de
@@ -68,6 +70,10 @@ n1.py: |
   les frais de litige dans la perte : avec une commande gratuite et sans frais,
   il n'y aurait rien à perdre.
 
+  « not-scored » ne veut pas dire « honnête » : la commande, ou l'un des deux
+  montants, contenait un nombre manquant ou inutilisable. Décidez d'avance de la
+  suite.
+
   L'entraînement demande au moins cinquante fraudes confirmées, une règle
   d'usage plutôt qu'une garantie. Un litige peut arriver des mois après la
   commande : écartez les commandes trop récentes pour avoir été contestées,
@@ -95,6 +101,10 @@ n1.js: |
   montants sont les vôtres, dans la plus petite unité de votre monnaie. Comptez
   les frais de litige dans la perte : avec une commande gratuite et sans frais,
   il n'y aurait rien à perdre.
+
+  « not-scored » ne veut pas dire « honnête » : la commande, ou l'un des deux
+  montants, contenait un nombre manquant ou inutilisable. Décidez d'avance de la
+  suite.
 
   L'entraînement demande au moins cinquante fraudes confirmées, une règle
   d'usage plutôt qu'une garantie. Un litige peut arriver des mois après la

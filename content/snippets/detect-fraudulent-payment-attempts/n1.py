@@ -17,6 +17,9 @@ exceeds what you expect to lose by bothering an honest buyer. Both amounts are
 yours, in the smallest unit of your currency. Count the dispute fee in the
 loss: with a free order and no fee, there would be nothing to lose.
 
+"not-scored" is not "honest": the order, or one of the two amounts, held a
+missing or unusable number. Decide beforehand what happens then.
+
 Training wants at least fifty confirmed frauds, a rule of thumb rather than a
 guarantee. A dispute can come months after the order: leave out orders too
 recent to have been disputed, or the model learns that they were honest.
@@ -24,6 +27,7 @@ Test it on orders later than the ones it learnt from.
 """
 
 import math
+from numbers import Real
 
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
@@ -42,8 +46,8 @@ MIN_FRAUDS = 50
 
 def vector(order: dict):
     """Logarithms, so that forty cards do not weigh ten times as much as four."""
-    values = [order.get(name) for name in FEATURES]
-    if any(not isinstance(v, (int, float)) or not 0 <= v < 1e12 for v in values):
+    values = [order.get(name) for name in FEATURES] if isinstance(order, dict) else [None]
+    if any(not isinstance(v, Real) or not 0 <= v < 1e12 for v in values):
         return None
     return [math.log1p(v) for v in values]
 
@@ -60,10 +64,15 @@ def train(orders: list, frauds: list):
     return model.fit(rows, labels)
 
 
+def amount(value) -> bool:
+    """A positive number: not text, not a missing value, not a boolean."""
+    return isinstance(value, Real) and not isinstance(value, bool) and 0 < value < 1e15
+
+
 def decide(model, order: dict, loss_if_fraud: int, cost_of_verifying: int) -> dict:
-    """Never raises on an order: what cannot be scored says so."""
+    """Never raises on an order or an amount: what cannot be scored says so."""
     row = vector(order)
-    if row is None or not loss_if_fraud > 0 or not cost_of_verifying > 0:
+    if row is None or not amount(loss_if_fraud) or not amount(cost_of_verifying):
         return {"status": "not-scored", "probability": None}
     p = float(model.predict_proba([row])[0][1])
     risky = p * loss_if_fraud > (1 - p) * cost_of_verifying

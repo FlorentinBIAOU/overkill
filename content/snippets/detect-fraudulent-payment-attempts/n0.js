@@ -16,7 +16,9 @@
  * orders before turning them on. A phone operator, an office or a campus puts
  * many buyers behind one address, which is why only declined cards count there.
  * Staff keying in phone orders under one email will trip the first rule, and a
- * household with three accounts on one card the second.
+ * household with three accounts on one card the second. Pass `rules` to change a
+ * limit. Raising the last one spares buyers who share an address, and flags later
+ * somebody who opens a new account for each card.
  *
  * What to pass in. "card" is the fingerprint your payment provider gives for a
  * card, never its number, and not a one-off payment id: that one changes on
@@ -41,7 +43,7 @@ const WINDOW = 3600; // seconds
 const DECADE = 315_360_000; // seconds
 
 // [rule, group attempts by, count different, only declined ones, limit]
-const RULES = [
+export const RULES = [
   ['cards-per-account', 'email', 'card', false, 4],
   ['accounts-per-card', 'card', 'email', false, 3],
   ['declines-per-card', 'card', 'at', true, 4],
@@ -57,7 +59,7 @@ const PRIVATE =
 
 const clean = (value) => (typeof value === 'string' ? value.normalize('NFKC').replace(BLANK, '') : '');
 
-/** A full card number has no business here: it is not used, nor returned. */
+/** Fourteen to nineteen digits look like a card number: not used, nor returned. */
 function cardKey(value) {
   const text = clean(value);
   return !text || CARD_NUMBER.test(text) ? null : text;
@@ -96,12 +98,12 @@ const usable = (attempt, now) =>
   && now - DECADE < attempt.at && attempt.at < now + WINDOW;
 
 /** `order` is about to be paid; `attempts` are the earlier ones, declined or not. */
-export function check(order, attempts, now) {
-  const current = keys(order);
+export function check(order, attempts, now, rules = RULES) {
+  const current = keys(order ?? {});
   const good = attempts.filter((a) => usable(a, now));
   const recent = good.filter((a) => a.at > now - WINDOW).map((a) => ({ ...a, ...keys(a) }));
   const signals = [];
-  for (const [rule, group, counted, onlyDeclined, limit] of RULES) {
+  for (const [rule, group, counted, onlyDeclined, limit] of rules) {
     if (current[group] === null) continue;
     const same = recent.filter((a) => a[group] === current[group] && (a.declined || !onlyDeclined));
     const found = new Set(same.map((a) => a[counted]));

@@ -17,6 +17,9 @@
  * yours, in the smallest unit of your currency. Count the dispute fee in the
  * loss: with a free order and no fee, there would be nothing to lose.
  *
+ * "not-scored" is not "honest": the order, or one of the two amounts, held a
+ * missing or unusable number. Decide beforehand what happens then.
+ *
  * Training wants at least fifty confirmed frauds, a rule of thumb rather than a
  * guarantee. A dispute can come months after the order: leave out orders too
  * recent to have been disputed, or the model learns that they were honest.
@@ -38,7 +41,7 @@ const MIN_FRAUDS = 50;
 
 /** Logarithms, so that forty cards do not weigh ten times as much as four. */
 function vector(order) {
-  const values = FEATURES.map((name) => (typeof order[name] === 'boolean' ? Number(order[name]) : order[name]));
+  const values = FEATURES.map((name) => (typeof order?.[name] === 'boolean' ? Number(order[name]) : order?.[name]));
   return values.every((v) => typeof v === 'number' && v >= 0 && v < 1e12) ? values.map(Math.log1p) : null;
 }
 
@@ -95,10 +98,13 @@ export function train(orders, frauds) {
   return { scale, weights };
 }
 
-/** Never throws on an order: what cannot be scored says so. */
+/** A positive number: not text, not a missing value, not a boolean. */
+const amount = (value) => typeof value === 'number' && value > 0 && value < 1e15;
+
+/** Never throws on an order or an amount: what cannot be scored says so. */
 export function decide(model, order, lossIfFraud, costOfVerifying) {
   const row = vector(order);
-  if (row === null || !(lossIfFraud > 0) || !(costOfVerifying > 0)) return { status: 'not-scored', probability: null };
+  if (row === null || !amount(lossIfFraud) || !amount(costOfVerifying)) return { status: 'not-scored', probability: null };
   const p = probability(model.weights, model.scale(row));
   const risky = p * lossIfFraud > (1 - p) * costOfVerifying;
   return { status: risky ? 'verify' : 'no-signal', probability: p };

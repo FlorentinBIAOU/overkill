@@ -16,7 +16,9 @@ The limits are starting points, not measurements. Run them over your own past
 orders before turning them on. A phone operator, an office or a campus puts
 many buyers behind one address, which is why only declined cards count there.
 Staff keying in phone orders under one email will trip the first rule, and a
-household with three accounts on one card the second.
+household with three accounts on one card the second. Pass `rules` to change a
+limit. Raising the last one spares buyers who share an address, and flags later
+somebody who opens a new account for each card.
 
 What to pass in. "card" is the fingerprint your payment provider gives for a
 card, never its number, and not a one-off payment id: that one changes on
@@ -65,7 +67,7 @@ def clean(value) -> str:
 
 
 def card_key(value):
-    """A full card number has no business here: it is not used, nor returned."""
+    """Fourteen to nineteen digits look like a card number: not used, nor returned."""
     text = clean(value)
     return None if not text or CARD_NUMBER.fullmatch(text) else text
 
@@ -107,13 +109,13 @@ def usable(attempt, now: float) -> bool:
     return type(at) in (int, float) and now - DECADE < at < now + WINDOW
 
 
-def check(order: dict, attempts: list, now: float) -> dict:
+def check(order: dict, attempts: list, now: float, rules=RULES) -> dict:
     """`order` is about to be paid; `attempts` are the earlier ones, declined or not."""
-    current = keys(order)
+    current = keys(order if isinstance(order, dict) else {})
     good = [a for a in attempts if usable(a, now)]
     recent = [{**a, **keys(a)} for a in good if a["at"] > now - WINDOW]
     signals = []
-    for rule, group, counted, only_declined, limit in RULES:
+    for rule, group, counted, only_declined, limit in rules:
         if current[group] is None:
             continue
         same = [a for a in recent if a[group] == current[group] and (a["declined"] or not only_declined)]

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { check } from './n0.js';
+import { check, RULES } from './n0.js';
 import { decide, train } from './n1.js';
 
 const FEATURES = ['cards_on_account', 'accounts_on_card', 'declines_on_card', 'declined_cards_on_ip', 'amount_ratio', 'new_account'];
@@ -38,8 +38,11 @@ function shop(seed) {
   });
 }
 
+// Limite d'adresse relevée de 5 à 7, les trois autres inchangées.
+const RAISED = [...RULES.slice(0, 3), [...RULES[3].slice(0, 4), 7]];
+
 /** Rejoue N0 sur des tentatives qui donnent ces quatre comptes. */
-function byCounts(o) {
+function byCounts(o, rules = RULES) {
   const me = { card: 'fp', email: 'me@shop.example', ip: '203.0.113.7', declined: false, at: 900 };
   const many = (n, make) => Array.from({ length: n }, (_, k) => ({ ...me, ...make(k) }));
   return check(me, [
@@ -47,7 +50,7 @@ function byCounts(o) {
     ...many(o.accounts_on_card - 1, (k) => ({ email: `p${k}@shop.example` })),
     ...many(o.declines_on_card, (k) => ({ at: 901 + k, ip: '198.51.100.7', declined: true })),
     ...many(o.declined_cards_on_ip, (k) => ({ card: `d${k}`, email: `q${k}@shop.example`, declined: true })),
-  ], 1000).status;
+  ], 1000, rules).status;
 }
 
 /** Montant perdu et frais de litige, en centimes inventés. */
@@ -74,7 +77,7 @@ test('cas nominal : un essai de cartes, et un client habituel', () => {
 
 test('verdict : N0 et N1 sur la boutique inventée, 20 000 commandes et 131 fraudes', () => {
   assert.deepEqual([LATER.length, LATER.filter((r) => r.fraud).length, LEARNT.filter((r) => r.fraud).length], [20_000, 131, 95]);
-  assert.deepEqual(flagged(byCounts), [54, 407]);
+  assert.deepEqual(flagged((o) => byCounts(o)), [54, 407]);
   assert.deepEqual(flagged((o) => verdict(MODEL, o)), [93, 189]);
 });
 
@@ -96,6 +99,28 @@ test('verdict : ce que coûte chaque niveau sur la boutique inventée', () => {
     assert.ok(byModel < byRules && byModel < nothing);
   }
   assert.equal([...counted].filter((r) => r.kind === 'shared address').length, 373);
+});
+
+test('verdict : la limite d’adresse à 7 rend N0 rentable sur cette boutique', () => {
+  // Mêmes 54 fraudes, 34 acheteurs dérangés au lieu de 407, 1 649 323 au lieu de 1 835 823.
+  const before = LATER.filter((r) => r.fraud && byCounts(r.order) === 'verify');
+  const stopped = new Set(LATER.filter((r) => byCounts(r.order, RAISED) === 'verify'));
+  assert.deepEqual([...stopped].filter((r) => r.fraud), before);
+  assert.deepEqual([before.length, stopped.size - before.length], [54, 34]);
+  const cost = (stops, bother) => LATER.reduce((sum, r) => sum + (stops(r) ? (r.fraud ? 0 : bother) : (r.fraud ? loss(r.order) : 0)), 0);
+  const costs = (bother) => [
+    cost((r) => stopped.has(r), bother),
+    cost((r) => decide(MODEL, r.order, loss(r.order), bother).status === 'verify', bother),
+  ];
+  assert.deepEqual(costs(COST), [1649323, 838364]);
+  // N1 revient moins cher que N0 ainsi réglé, à chaque coût essayé.
+  for (const bother of [50, 100, 200, 358, 500, 1000, 2000]) {
+    const [byRules, byModel] = costs(bother);
+    assert.ok(byModel < byRules);
+  }
+  // Pourquoi 7 convient ici : l'adresse partagée la plus chargée porte 6 cartes refusées.
+  const shared = LATER.filter((r) => r.kind === 'shared address').map((r) => r.order.declined_cards_on_ip);
+  assert.equal(Math.max(...shared), 6);
 });
 
 test('verdict : un compte ancien détourné, N0 le voit, N1 non', () => {
@@ -158,6 +183,14 @@ test('production : une commande illisible n’est pas notée', () => {
   for (const amounts of [[0, COST], [-1, COST], [7500, 0], [NaN, COST], [7500, NaN]]) {
     assert.deepEqual(decide(MODEL, order(), ...amounts), unscored);
   }
+  // Un montant absent ou en texte, une commande absente : rien ne lève, rien n'est noté.
+  for (const bad of [null, undefined, '7500', true, [7500], Infinity, 7500n]) {
+    assert.deepEqual(decide(MODEL, order(), bad, COST), unscored);
+    assert.deepEqual(decide(MODEL, order(), 7500, bad), unscored);
+  }
+  for (const bad of [null, undefined, 'commande', 7, []]) assert.deepEqual(decide(MODEL, bad, 7500, COST), unscored);
+  // Témoins : des montants à virgule sont notés.
+  assert.equal(decide(MODEL, order(), 7500.5, 0.5).status, 'no-signal');
 });
 
 test('production : l’entraînement refuse ce qui ne suffit pas', () => {
