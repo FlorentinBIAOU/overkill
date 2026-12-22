@@ -19,7 +19,7 @@
 | 13 | `remove-location-from-a-photo-before-posting` | S | en ligne | 7629c85 | N0, JPEG : ne garder que l'image et l'orientation |
 | 14 | `spot-a-domain-name-imitating-yours` | S | en ligne | 62afbd0 | N0, comparaison après rabattement des sosies |
 | 15 | `know-which-ai-bots-your-site-lets-in` | S | acceptée | cf80f2f | N0, RFC 9309 et table datée de vingt robots |
-| 16 | `spot-an-instruction-trying-to-hijack-an-ai` | O | écrite | d9b051b | N2, petit classifieur hébergé, français et anglais |
+| 16 | `spot-an-instruction-trying-to-hijack-an-ai` | O | acceptée | 033efd3 | N2, petit classifieur hébergé, français et anglais |
 | 17 | `detect-scam-links-in-messages` | S | brouillon | 1555e3c | N0, liste de blocage et signaux lus dans le lien ; deux refus : la correction signale à tort un lien honnête dont le texte affiché est une adresse avec chemin, sans `https://` |
 | 18 | `find-personal-data-in-a-spreadsheet` | S | acceptée | 4e7ed0b | N2, règles par colonne, puis Presidio hébergé pour les noms |
 | 19 | `block-abusive-login-attempts` | S | acceptée | b4a0173 | N0, trois compteurs, vérification sans blocage du compte |
@@ -40,7 +40,7 @@
 | 34 | `turn-a-question-into-a-database-query` | O | refusée | 7f27e31 | N3, questions prévues, puis requête écrite par un modèle et contrôlée |
 | 35 | `screen-uploaded-files-for-malware` | S | refusée | ee946a5 | N0, macros et archives piégées refusées, puis ClamAV |
 | 36 | `block-disposable-email-addresses` | S | refusée | d9d01bd | N0, liste publique datée, sous-domaines, alias épargnés |
-| 37 | `detect-fraudulent-payment-attempts` | O | à faire |  |  |
+| 37 | `detect-fraudulent-payment-attempts` | O | écrite | 1595fa0 | N0, quatre comptes sur la dernière heure, qui demandent une vérification |
 | 38 | `blur-faces-in-photos` | O | à faire |  |  |
 | 39 | `filter-out-bot-traffic-from-logs` | S | à faire |  |  |
 | 40 | `transcribe-a-meeting-recording` | O | à faire |  |  |
@@ -86,3 +86,5 @@
 - Fiche 35 : le besoin promettait qu'un fichier « ne transporte rien de dangereux », ce que rien ne garantit, et recoupait la fiche sur le type. Reformulé dans la feuille de route et dans la fiche.
 - Contrôle complet de la deuxième dizaine : un échec sur un test de durée ancien (`mask-personal-data-in-chat`, `n0.test.js` ligne 237), qui compare deux durées très courtes. Rejoué seul, il passe quatre fois sur cinq machine chargée. Test non modifié, contrôle relancé en entier ; à rendre plus robuste hors du lot.
 - Fiche 16 : le mode de permission a refusé à l'agent de passer la fiche en `published` pour les contrôles. Je ne l'ai pas fait à sa place : contrôles lancés en brouillon. Le statut ne change que dans la branche de publication, après acceptation.
+- Fiche 24, zone d'essai sur mobile : une longue adresse sans espace dépasse de sa carte (`https://docs.example.com@collect.example/`). La page elle-même ne déborde pas. La coupure des mots relève du gabarit, hors du lot : signalé, non corrigé.
+- Le corps des `.mdx` (sous le second `---`) n'est affiché nulle part par le site, alors que le gabarit invite à y écrire. Gabarit et site non modifiés : les limites utiles des fiches 16, 27 et 36 sont remontées dans les champs visibles, et la consigne le dit. À trancher hors du lot : afficher ce texte ou retirer l'invitation.
