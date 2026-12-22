@@ -1,9 +1,11 @@
 import json
 import shutil
+import sqlite3
 import subprocess
 import threading
 import time
 import unicodedata
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -247,6 +249,62 @@ def test_les_reponses_sont_en_clair_et_survivent_au_redemarrage(tmp_path):
     AnswerCache(str(path), 3600).ask("u1", ask_for("Bonjour"), Model("une réponse lisible"))
     assert "une réponse lisible".encode() in path.read_bytes()
     assert AnswerCache(str(path), 3600).ask("u1", ask_for("Bonjour"), Model())["paid"] is False
+
+
+@pytest.mark.parametrize("lost", [b"contrat A", bytearray(b"A"), {"A"}, date(2026, 1, 1), object(), len, float("nan"), float("inf")])
+def test_ce_que_json_perdrait_leve_avant_tout_appel(lost):
+    c, _ = cache()
+    model = Model()
+    with pytest.raises((TypeError, ValueError)):
+        c.ask("u1", ask_for("Résume", piece=lost), model)
+    assert model.seen == [] and c.pending == {}
+
+
+def test_un_nombre_en_nom_de_champ_devient_du_texte():
+    c, _ = cache()
+    model = Model()
+    c.ask("u1", {1: "a"}, model)
+    assert model.seen == [{"1": "a"}]
+
+
+def test_forget_ne_laisse_aucun_texte_dans_le_fichier(tmp_path):
+    path = tmp_path / "c.db"
+    c, _ = cache(path=str(path))
+    # Des tailles variées : un simple DELETE, même avec secure_delete, en laissait parfois une trace.
+    for i in range(300):
+        who = "awa" if i % 3 else "paul"
+        c.ask(who, f"q{i}", lambda _, who=who, i=i: f"SECRET-DE-{who} " * (1 + i * 7919 % 900))
+    assert b"SECRET-DE-awa" in path.read_bytes()
+    assert c.forget("awa") == 200
+    assert b"SECRET-DE-awa" not in path.read_bytes()
+    assert b"SECRET-DE-paul" in path.read_bytes()
+
+
+def test_forget_leve_si_le_fichier_est_occupe_et_reussit_au_rappel(tmp_path):
+    path = str(tmp_path / "c.db")
+    c, other = AnswerCache(path, 3600), AnswerCache(path, 3600)
+    c.ask("u1", "a", Model())
+    c.db.execute("PRAGMA busy_timeout = 0")
+    other.db.execute("BEGIN IMMEDIATE")
+    with pytest.raises(sqlite3.OperationalError, match="locked"):
+        c.forget("u1")
+    other.db.execute("ROLLBACK")
+    assert c.forget("u1") == 1
+
+
+def test_une_reponse_perimee_est_ecrasee_au_rangement_suivant(tmp_path):
+    path = tmp_path / "c.db"
+    c, clock = cache(ttl=100, path=str(path))
+    c.ask("u1", "a", Model("SECRET-PERIME"))
+    clock[0] = 100
+    c.ask("u1", "b", Model("autre"))
+    assert b"SECRET-PERIME" not in path.read_bytes()
+    assert c.db.execute("PRAGMA secure_delete").fetchone() == (1,)
+
+
+def test_un_fichier_impossible_a_ouvrir_leve_a_la_construction(tmp_path):
+    with pytest.raises(sqlite3.OperationalError):
+        AnswerCache(str(tmp_path / "absent" / "c.db"), 3600)
 
 
 def test_production_valeurs_aux_limites_du_delai():

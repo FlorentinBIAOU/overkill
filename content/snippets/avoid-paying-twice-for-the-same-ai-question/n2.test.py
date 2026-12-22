@@ -139,6 +139,14 @@ def test_une_portee_absente_est_refusee(scope):
         SimilarAnswerCache(3600, 0.9, Replay("a", "b", 0.5)).ask(scope, {}, "a", lambda *_: "x")
 
 
+@pytest.mark.parametrize("lost", [b"A", {"A"}, math.nan, len])
+def test_un_contexte_que_json_perdrait_leve_avant_tout_appel(lost):
+    called = []
+    with pytest.raises((TypeError, ValueError)):
+        SimilarAnswerCache(3600, 0.9, Replay("a", "b", 0.5)).ask("u1", {"doc": lost}, "a", lambda *_: called.append(1))
+    assert called == []
+
+
 def test_la_question_la_plus_proche_gagne():
     encoder = types.SimpleNamespace(encode=lambda texts: [{"a": [1, 0], "b": [0.95, 0.3122], "c": [1, 0.05]}[texts[0]]])
     c = SimilarAnswerCache(3600, 0.99, encoder)

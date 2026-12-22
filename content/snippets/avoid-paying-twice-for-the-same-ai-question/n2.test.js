@@ -131,6 +131,13 @@ test('une portée absente est refusée', async () => {
   for (const scope of [undefined, null, '', '  ', 42]) await assert.rejects(c.ask(scope, {}, 'a', say('x')), TypeError);
 });
 
+test('un contexte que JSON perdrait lève avant tout appel', async () => {
+  const c = new SimilarAnswerCache(3600, 0.9, { encoder: replay(['a', 'b', 0.5]) });
+  for (const lost of [new Blob(['chat']), new Map([['client', 'Awa']]), new Set(['A']), NaN, () => 'A', Promise.resolve('A')]) {
+    await assert.rejects(c.ask('u1', { doc: lost }, 'a', () => assert.fail('appelé')), /cannot be written as JSON/);
+  }
+});
+
 test('la question la plus proche gagne', async () => {
   const table = { a: [1, 0], b: [0.95, 0.3122], c: [1, 0.05] };
   const c = new SimilarAnswerCache(3600, 0.99, { encoder: { encode: async ([text]) => [table[text]] } });

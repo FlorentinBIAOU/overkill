@@ -8,7 +8,8 @@ threshold separates the two cases for certain.
 
 What the code guarantees:
 - comparison stays inside one `scope` and one `context` (model, instructions,
-  documents), both matched exactly: only the wording of the question is loose;
+  documents), both matched exactly: only the wording of the question is loose.
+  A context value that JSON cannot write (bytes, set, NaN) raises;
 - the result carries `matched`, the question whose answer is served, and its
   `score`: show it to the reader. In a scope shared by several people, that
   shows one person's words to another.

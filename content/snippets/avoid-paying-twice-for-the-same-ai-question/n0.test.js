@@ -202,6 +202,71 @@ test('les réponses sont en clair et survivent au redémarrage', async (t) => {
   assert.equal((await cache(3600, path)[0].ask('u1', askFor('Bonjour'), model())).paid, false);
 });
 
+test('ce que JSON perdrait lève avant tout appel', async () => {
+  const [c] = cache();
+  const m = model();
+  const bytes = new TextEncoder().encode('contrat A');
+  for (const lost of [new Blob(['chat']), bytes, bytes.buffer, new Map([['client', 'Awa']]), new Set(['A']), Promise.resolve('A'),
+    NaN, Infinity, () => 'A', Symbol('A'), new Date(NaN), [undefined], new FormData(), new (class Message { role = 'user'; })()]) {
+    await assert.rejects(c.ask('u1', askFor('Résume', { piece: lost }), m), /cannot be written as JSON/);
+  }
+  await assert.rejects(c.ask('u1', undefined, m), /cannot be written as JSON/);
+  await assert.rejects(c.ask('u1', { n: 1n }, m), TypeError);
+  assert.equal(m.seen.length, 0);
+});
+
+test('entrée banale : dates, octets de Buffer et champs absents gardent leur clé', async () => {
+  const [c] = cache();
+  const m = model();
+  const day = (n) => ({ date: new Date(Date.UTC(2026, 0, n)) });
+  const file = (text) => ({ file: Buffer.from(text) });
+  for (const request of [day(1), day(2), file('A'), file('B'), { t: null }, Object.assign(Object.create(null), { a: 1 })]) {
+    assert.equal((await c.ask('u1', request, m)).paid, true);
+    assert.equal((await c.ask('u1', request, m)).paid, false);
+  }
+  assert.equal(m.seen[0].date, '2026-01-01T00:00:00.000Z');
+  assert.equal((await c.ask('u1', { a: 1, seed: undefined }, m)).paid, false);
+});
+
+test('forget ne laisse aucun texte dans le fichier', async (t) => {
+  const path = join(folder(t), 'c.db');
+  const [c] = cache(3600, path);
+  // Des tailles variées : un simple DELETE, même avec secure_delete, en laissait parfois une trace.
+  for (let i = 0; i < 300; i += 1) {
+    const who = i % 3 ? 'awa' : 'paul';
+    await c.ask(who, `q${i}`, async () => `SECRET-DE-${who} `.repeat(1 + ((i * 7919) % 900)));
+  }
+  assert.ok(readFileSync(path).includes('SECRET-DE-awa'));
+  assert.equal(c.forget('awa'), 200);
+  assert.ok(!readFileSync(path).includes('SECRET-DE-awa'));
+  assert.ok(readFileSync(path).includes('SECRET-DE-paul'));
+});
+
+test('forget lève si le fichier est occupé, et réussit au rappel', async (t) => {
+  const path = join(folder(t), 'c.db');
+  const [c] = cache(3600, path);
+  const [other] = cache(3600, path);
+  await c.ask('u1', 'a', model());
+  c.db.exec('PRAGMA busy_timeout = 0');
+  other.db.exec('BEGIN IMMEDIATE');
+  assert.throws(() => c.forget('u1'), /locked/);
+  other.db.exec('ROLLBACK');
+  assert.equal(c.forget('u1'), 1);
+});
+
+test('une réponse périmée est écrasée au rangement suivant', async (t) => {
+  const path = join(folder(t), 'c.db');
+  const [c, clock] = cache(100, path);
+  await c.ask('u1', 'a', model('SECRET-PERIME'));
+  clock.now = 100;
+  await c.ask('u1', 'b', model('autre'));
+  assert.ok(!readFileSync(path).includes('SECRET-PERIME'));
+});
+
+test('un fichier impossible à ouvrir lève à la construction', (t) => {
+  assert.throws(() => new AnswerCache(join(folder(t), 'absent', 'c.db'), 3600), /unable to open/);
+});
+
 test('production : valeurs aux limites du délai', async () => {
   const [c, clock] = cache(100);
   const m = model();

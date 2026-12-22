@@ -10,7 +10,10 @@
 | 6 | N0 docstring | un seul appel pour des demandes simultanées, dans un processus ; une fois chacun entre deux | démontrée (deux caches sur un fichier, pas deux processus) | des demandes identiques… ; deux caches… |
 | 7 | N0 docstring | réponse vide ou exception : rien n'est rangé ; une réponse coupée l'est | démontrée | trois tests du même nom |
 | 8 | N0 docstring | stockage en panne : la réponse est rendue | démontrée | si le stockage tombe |
-| 9 | N0 docstring | réponses en clair, `forget` | démontrée | les réponses sont en clair ; forget efface |
+| 9 | N0 docstring | réponses en clair ; `forget` les efface, ne laisse aucun texte dans le fichier, lève s'il est occupé ; une réponse périmée est écrasée au rangement suivant | démontrée sur les octets du fichier | les réponses sont en clair ; forget efface ; forget ne laisse aucun texte ; forget lève si… ; une réponse périmée est écrasée |
+| 9 bis | N0 et N2 docstring, verdict | une valeur que JSON perdrait lève avant tout appel | démontrée | ce que JSON perdrait… ; un contexte que JSON perdrait… |
+| 9 ter | N0 docstring | date, Buffer et champ absent en JavaScript ; nombre en nom de champ en Python | démontrée | dates, octets de Buffer… ; un nombre en nom de champ… |
+| 9 quater | N0 docstring | un fichier impossible à ouvrir lève à la construction | démontrée | un fichier impossible à ouvrir… |
 | 10 | N0 docstring | une réponse en cours d'écriture au moment de `forget` est rangée après | non testée : lue dans le code | — |
 | 11 | N2 breaking_point | 0,976 servi à tort, 0,813 manqué, seuil 0,9 | démontrée sur scores rejoués | point de rupture (deux tests) |
 | 12 | verdict | 2 reformulations sur 10, 6 erreurs sur 10 ; N0 : aucune erreur | démontrée sur scores rejoués | verdict ; comparaison |
@@ -73,3 +76,28 @@ Rien.
 
 Trouvé et corrigé pendant l'écriture : N2 aurait confondu deux longues questions au même
 début, parce que l'encodeur s'arrête à 128 jetons. Au-delà de 120 caractères, il ne compare plus.
+
+Refusés à la première lecture, corrigés le 22 décembre 2026 :
+
+1. En JavaScript, `JSON.stringify` vidait sans erreur Blob, ArrayBuffer, Map, Set, promesse et NaN :
+   deux demandes différentes avaient la même clé. `faithful` les refuse dans n0.js et n2.js. Une
+   instance de classe sans `toJSON` est refusée aussi : ses champs privés ne se voient pas.
+2. `forget` laissait le texte dans le fichier. `secure_delete` seul ne suffit pas : sur quarante bases
+   tirées au hasard, une gardait encore des morceaux de réponse. `forget` lance donc aussi `VACUUM` ;
+   sur deux cents bases, plus aucune trace. Une réponse périmée n'a que `secure_delete` : une trace
+   peut rester jusqu'à un `forget`, et la docstring le dit.
+
+Entrées ordinaires rejouées en JavaScript après correction :
+
+| Demande | Sortie |
+|---|---|
+| question, puis la même | payée, puis resservie |
+| la même avec `seed: undefined` | resservie |
+| la même avec `stop: null` | payée |
+| une date, la même date, une autre date | payée, resservie, payée |
+| image en base64, puis une autre | payée, payée |
+| Buffer « A », puis « B » | payée, payée |
+| adresse (objet URL) ; outils décrits en JSON ; texte seul ; liste | payées |
+| `temperature: 1.0`, puis `1` | payée, resservie |
+| copie par `structuredClone` | resservie |
+| Uint8Array, File, BigInt, outil portant une fonction, instance de classe | TypeError, aucun appel |

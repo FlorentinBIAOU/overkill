@@ -9,7 +9,8 @@
  *
  * What the code guarantees:
  * - comparison stays inside one `scope` and one `context` (model, instructions,
- *   documents), both matched exactly: only the wording of the question is loose;
+ *   documents), both matched exactly: only the wording of the question is loose.
+ *   A context value that JSON could lose (Blob, Map, class instance, NaN) throws;
  * - the result carries `matched`, the question whose answer is served, and its
  *   `score`: show it to the reader. In a scope shared by several people, that
  *   shows one person's words to another.
@@ -57,13 +58,12 @@ export class SimilarAnswerCache {
     if ([...question].length > MAX_CHARS) {
       return result(await call(context, question), true, 'question longer than MAX_CHARS, neither compared nor stored');
     }
-    const bucket = JSON.stringify([scope, context], sortKeys);
+    const bucket = JSON.stringify([scope, context], faithful);
     const vector = await this.#unit(question);
     const now = this.clock();
     const fresh = (this.buckets.get(bucket) ?? []).filter((e) => now - e.at >= 0 && now - e.at < this.ttl);
     this.buckets.set(bucket, fresh);
-    let best = null;
-    let score = 0;
+    let [best, score] = [null, 0];
     for (const entry of fresh) {
       const cosine = vector.reduce((sum, value, i) => sum + value * entry.vector[i], 0);
       if (best === null || cosine > score) [best, score] = [entry, cosine];
@@ -97,7 +97,14 @@ function result(answer, paid, source, matched = null, score = 0) {
   return { answer, paid, source, matched, score: Math.round(score * 1000) / 1000 };
 }
 
-function sortKeys(_, value) {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) return value;
-  return Object.fromEntries(Object.keys(value).sort().map((name) => [name, value[name]]));
+/** Sorts the keys, and refuses a value that JSON would drop or empty without a word. */
+function faithful(name, value) {
+  const isObject = value !== null && typeof value === 'object' && !Array.isArray(value);
+  const parent = isObject ? Object.getPrototypeOf(value) : null;
+  const lost = value === undefined ? Array.isArray(this) || this[name] !== undefined : value === null && this[name] !== null;
+  const unwritable = ['function', 'symbol'].includes(typeof value) || (typeof value === 'number' && !Number.isFinite(value));
+  if (lost || unwritable || (parent && Object.getPrototypeOf(parent))) {
+    throw new TypeError(`"${name}" cannot be written as JSON: pass text, finite numbers, lists or plain objects`);
+  }
+  return isObject ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, value[key]])) : value;
 }

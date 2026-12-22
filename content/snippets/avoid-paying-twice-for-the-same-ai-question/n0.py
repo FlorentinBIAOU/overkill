@@ -7,12 +7,15 @@ another question, paid for again. Python standard library only (SQLite).
 What the code guarantees:
 - `scope` is mandatory and part of the key: an answer stored for one scope is
   never served to another;
-- `call` receives a copy of what was hashed, so it answers the question that
-  the key describes;
+- `call` receives a copy of what was hashed: build the model call from it, and
+  it answers the question that the key describes;
+- a value JSON cannot write (bytes, set, date, object, NaN) raises before any
+  call: pass a file's text or its hash. A number used as a field name becomes text;
 - identical requests started together in this process make one call; two
   processes can still pay once each;
 - an empty answer is not stored, and an exception stores nothing;
-- if the store fails, the model is called and its answer is returned.
+- if the store fails once open, the model is called and its answer is returned.
+  A file that cannot be opened raises in the constructor.
 
 The caller's part:
 - `scope` comes from your server session (tenant, user), never from the
@@ -22,8 +25,10 @@ The caller's part:
 - `call` raises on a refusal or an answer cut short, or they get stored;
 - `ttl_seconds` is how long you accept a stale answer. There is no default;
 - for a "try again" button, call the model directly;
-- answers are stored in clear. `forget(scope)` erases them; an answer still
-  being written at that moment is stored afterwards.
+- answers are stored in clear. `forget(scope)` erases them and rewrites the
+  file, not your backups; it raises if the file is busy: call it again. An
+  answer still being written then is stored afterwards. An expired answer is
+  overwritten at the next store, and traces can remain until `forget`.
 """
 
 import hashlib
@@ -41,6 +46,7 @@ class AnswerCache:
         self.ttl, self.clock = ttl_seconds, clock
         self.lock, self.pending = threading.Lock(), {}
         self.db = sqlite3.connect(path, isolation_level=None, check_same_thread=False, timeout=5)
+        self.db.execute("PRAGMA secure_delete = ON")  # expired answers are overwritten, not just unlinked
         self.db.execute("CREATE TABLE IF NOT EXISTS answer (key TEXT PRIMARY KEY, scope TEXT NOT NULL,"
                         " answer TEXT NOT NULL, stored_at REAL NOT NULL)")
         self.db.execute("CREATE INDEX IF NOT EXISTS answer_age ON answer (stored_at)")
@@ -68,7 +74,9 @@ class AnswerCache:
                 del self.pending[key]
 
     def forget(self, scope):
-        return self.db.execute("DELETE FROM answer WHERE scope = ?", (scope,)).rowcount
+        erased = self.db.execute("DELETE FROM answer WHERE scope = ?", (scope,)).rowcount
+        self.db.execute("VACUUM")  # rewrites the file: a delete alone can leave text behind
+        return erased
 
     def _stored(self, key):
         try:
