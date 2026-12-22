@@ -16,7 +16,7 @@
 | 10 | `set-a-decoy-page-to-spot-rogue-bots` | S | refusée | 8ba4bd3 | N0, page interdite dans robots.txt, lecture du journal |
 | 11 | `redact-a-pdf-so-it-cannot-be-read-back` | O | à faire |  |  |
 | 12 | `find-a-database-table-open-to-everyone` | O | à faire |  |  |
-| 13 | `remove-location-from-a-photo-before-posting` | S | à faire |  |  |
+| 13 | `remove-location-from-a-photo-before-posting` | S | écrite | 7629c85 | N0, JPEG : ne garder que l'image et l'orientation |
 | 14 | `spot-a-domain-name-imitating-yours` | S | à faire |  |  |
 | 15 | `know-which-ai-bots-your-site-lets-in` | S | à faire |  |  |
 | 16 | `spot-an-instruction-trying-to-hijack-an-ai` | O | à faire |  |  |
@@ -62,3 +62,6 @@
 - Le contrôle de référence sur `main` était vert, sauf `check-french` sur le document de mission lui-même : quatorze termes ajoutés au lexique.
 - La feuille de route passe à 225 intitulés : 24 ajoutés, 4 doublons retirés, aucun renvoi à corriger hors un relevé historique du lot 17.
 - Fiche 6 : le mode de permission a refusé à l'agent le téléchargement et l'exécution de Betterleaks. L'essai n'a pas été refait par un autre chemin, et l'outil n'est plus recommandé dans le verdict, seulement cité comme non essayé.
+- Fiche 13 : `check-egress` prend l'espace de noms XMP d'Adobe pour une adresse appelée. Le contrôle est hors du périmètre du lot et n'a pas été touché : l'extrait compare la signature sans son préfixe `http://`. Aucune donnée ne sort, `data_egress: none` est exact. À faire hors lot : ajouter `ns.adobe.com` à `ADRESSES_INERTES`.
+- Fiche 13 : le mode de permission a refusé à l'agent le téléchargement d'ExifTool ; l'outil est cité d'après sa page officielle, sans essai.
+- Dépendances ajoutées pour la fiche 11 : `@hyzyla/pdfium` 3.0.1 (MIT) en JavaScript et `pypdfium2` 5.13.0 (BSD-3-Clause / Apache-2.0) en Python, déjà présent par `pdfplumber`.
