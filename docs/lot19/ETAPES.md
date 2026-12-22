@@ -4,16 +4,16 @@
 
 | # | Fiche | M | État | Commit | Note |
 |---|---|---|---|---|---|
-| 1 | `check-a-package-suggested-by-an-ai` | O | à faire |  |  |
-| 2 | `find-hidden-text-in-a-document` | O | à faire |  |  |
-| 3 | `stop-an-ai-agent-running-a-destructive-command` | O | à faire |  |  |
+| 1 | `check-a-package-suggested-by-an-ai` | O | écrite | e9bfb53 | N0, lecture du registre : âge, versions, nom proche |
+| 2 | `find-hidden-text-in-a-document` | O | écrite | cbc30e0 | N0, page dessinée puis comparée à son texte |
+| 3 | `stop-an-ai-agent-running-a-destructive-command` | O | acceptée | 7ba42bf | N0, liste d'autorisés, options comprises, sans shell |
 | 4 | `replace-personal-data-before-a-model-call` | O | à faire |  |  |
-| 5 | `cap-what-a-user-can-cost-in-ai-calls` | S | à faire |  |  |
-| 6 | `detect-secrets-in-source-code` | S | à faire |  |  |
-| 7 | `check-a-release-does-not-expose-source-code` | S | à faire |  |  |
+| 5 | `cap-what-a-user-can-cost-in-ai-calls` | S | acceptée | 6aebffa | N0, réservation conditionnelle dans SQLite |
+| 6 | `detect-secrets-in-source-code` | S | écrite | 81bdede | N0, formats publiés et noms de variables, tout l'historique |
+| 7 | `check-a-release-does-not-expose-source-code` | S | acceptée | 2900038 | N0, lecture de ce qui part vraiment, cartes de source ouvertes |
 | 8 | `check-whether-a-repository-reused-your-code` | O | à faire |  |  |
-| 9 | `spot-a-visitor-scraping-a-whole-catalogue` | O | à faire |  |  |
-| 10 | `set-a-decoy-page-to-spot-rogue-bots` | S | à faire |  |  |
+| 9 | `spot-a-visitor-scraping-a-whole-catalogue` | O | écrite | 127be35 | N0, couverture, répartition et ordre des pages par visiteur |
+| 10 | `set-a-decoy-page-to-spot-rogue-bots` | S | écrite | 8ba4bd3 | N0, page interdite dans robots.txt, lecture du journal |
 | 11 | `redact-a-pdf-so-it-cannot-be-read-back` | O | à faire |  |  |
 | 12 | `find-a-database-table-open-to-everyone` | O | à faire |  |  |
 | 13 | `remove-location-from-a-photo-before-posting` | S | à faire |  |  |
@@ -61,3 +61,4 @@
 - `node_modules` contenait des fichiers appartenant à root, que `npm ci` ne pouvait pas supprimer. Le dossier a été déplacé à côté du dépôt, sous `overkill-node_modules-root-ancien`, et réinstallé. Rien n'a été supprimé.
 - Le contrôle de référence sur `main` était vert, sauf `check-french` sur le document de mission lui-même : quatorze termes ajoutés au lexique.
 - La feuille de route passe à 225 intitulés : 24 ajoutés, 4 doublons retirés, aucun renvoi à corriger hors un relevé historique du lot 17.
+- Fiche 6 : le mode de permission a refusé à l'agent le téléchargement et l'exécution de Betterleaks. L'essai n'a pas été refait par un autre chemin, et l'outil n'est plus recommandé dans le verdict, seulement cité comme non essayé.

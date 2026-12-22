@@ -66,6 +66,10 @@ n'a pas tourné reste en `status: draft`.
 - Le relevé suit la forme de `CHARTE-TESTS.md`, dans `docs/lot19/releves/<id>.md`.
 - La section « code court » (quarante lignes utiles) et les deux phrases du point de
   rupture sont contrôlées. Écris court dès le premier jet.
+- **Longueur mesurée.** Quarante lignes de logique, et **soixante-quinze lignes au plus
+  en tout** par extrait N0 à N2, gardes comprises, sans compter les lignes vides, les
+  commentaires et les docstrings. Si tu dépasses, traite moins de cas et dis-le dans le
+  point de rupture ou la docstring : un cas rare de moins vaut mieux qu'un projet.
 - Tests sans réseau : une garde l'interdit. Les services sont des doubles locaux.
 - Mots hors dictionnaire français : `.venv-tools/bin/python scripts/check-french.py
   content/entries/<id>.mdx` les liste ; rends la liste des légitimes.
