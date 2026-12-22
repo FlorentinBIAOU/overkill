@@ -1,0 +1,123 @@
+---
+id: avoid-paying-twice-for-the-same-ai-question
+family: decide-validate
+status: draft
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Ne pas payer deux fois la même question à une IA"
+  en: "Avoid paying twice for the same AI question"
+
+need:
+  fr: "Resservir une réponse déjà obtenue quand la question revient, sans servir celle d’une autre question."
+  en: "Serve an answer already obtained when the question comes back, without serving another question’s answer."
+
+scenario:
+  fr: "Les outils spécialisés proposent de resservir une réponse dès que la nouvelle question ressemble à une ancienne. L’idée séduit, parce que personne ne tape deux fois la même phrase. Mais deux questions contraires se ressemblent souvent plus que deux façons de poser la même, et la mauvaise réponse part sans le moindre signal."
+  en: "Dedicated tools offer to reuse an answer as soon as a new question resembles an old one. The idea is appealing, because nobody types the same sentence twice. But two opposite questions often look more alike than two wordings of the same one, and the wrong answer goes out without any signal."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Clé exacte sur la demande entière, une réserve par utilisateur"
+      en: "Exact key over the whole request, one store per user"
+    cost: négligeable
+    latency: "~10 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr:
+          - "Conserve chez vous, en clair, les réponses du modèle et l’identifiant de la personne : ce sont des données personnelles dès que l’un ou l’autre en désigne une"
+          - "Ne change rien à l’appel lui-même : une question nouvelle part toujours chez votre fournisseur"
+        en:
+          - "Keeps the model’s answers and the person’s id on your side, in clear: this is personal data as soon as either points to someone"
+          - "Changes nothing about the call itself: a new question still goes to your provider"
+    code:
+      python: snippets/avoid-paying-twice-for-the-same-ai-question/n0.py
+      javascript: snippets/avoid-paying-twice-for-the-same-ai-question/n0.js
+      verification: executed
+    breaking_point:
+      fr: "« Êtes-vous ouverts aujourd’hui ? », posée samedi puis dimanche, ressert le oui de samedi tant que le délai court ; témoin : avec la date dans la demande, la réponse de dimanche est juste. À l’inverse, « Vous ouvrez à quelle heure ? » ne retrouve pas « Quels sont vos horaires ? » et se paie de nouveau."
+      en: "“Êtes-vous ouverts aujourd’hui ?” (are you open today?), asked on Saturday then Sunday, returns Saturday’s yes until the delay runs out; witness: with the date in the request, Sunday’s answer is right. Conversely, a reworded question about opening hours does not find the first one and is paid for again."
+    escalate_when:
+      fr: "Vos journaux montrent surtout des reformulations d’un petit nombre de questions publiques, et vous affichez à côté de la réponse la question à laquelle elle répondait."
+      en: "Your logs show mostly rewordings of a small set of public questions, and you display next to the answer the question it was written for."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Comparer les lettres rapproche surtout les questions contraires : sur nos vingt paires, sept questions différentes sur dix se ressemblent davantage que la mieux notée des dix reformulations. « Activer » et « désactiver » ne diffèrent que de trois lettres."
+      en: "Comparing letters mostly brings opposite questions together: on our twenty pairs, seven of the ten different questions look more alike than the best-scoring of the ten rewordings. “Enable” and “disable” share most of their letters."
+
+  - level: N2
+    available: true
+    name:
+      fr: "Ressemblance entre questions, par un encodeur que vous hébergez"
+      en: "Similarity between questions, with an encoder you host"
+    cost: faible
+    latency: "~100 ms"
+    risks:
+      data_egress: own-infra
+      deterministic: true
+      testability: statistical
+      vendor_lock: library
+      footprint: high
+      regulatory:
+        fr:
+          - "Conserve aussi les questions, en clair, et les vecteurs qui en sont tirés"
+          - "Les poids du modèle viennent d’un tiers : licence et provenance à vérifier"
+        en:
+          - "Also keeps the questions, in clear, and the vectors derived from them"
+          - "The model weights come from a third party: licence and provenance to be checked"
+    code:
+      python: snippets/avoid-paying-twice-for-the-same-ai-question/n2.py
+      javascript: snippets/avoid-paying-twice-for-the-same-ai-question/n2.js
+      verification: stubbed
+    breaking_point:
+      fr: "« Puis-je annuler ma commande après l’expédition ? » reçoit la réponse écrite pour « avant l’expédition » : le score est de 0,976, pour un seuil de 0,9. Témoin : « Vous ouvrez à quelle heure ? », vraie reformulation de la question sur les horaires, n’obtient que 0,813 et se paie de nouveau."
+      en: "“Puis-je annuler ma commande après l’expédition ?” (cancel after shipping) gets the answer written for “avant l’expédition” (before shipping): it scores 0.976 against a threshold of 0.9. Witness: a genuine rewording of the opening-hours question scores only 0.813 and is paid for again."
+    escalate_when:
+      fr: "Rien à gagner au-dessus : si une mauvaise réponse servie vous coûte plus cher qu’un appel, revenez à la clé exacte."
+      en: "There is nothing to gain above: if one wrong answer served costs you more than a call, go back to the exact key."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Demander à un modèle généraliste si deux questions veulent dire la même chose, c’est payer un appel pour en éviter un autre, et rester exposé à son erreur."
+      en: "Asking a general-purpose model whether two questions mean the same thing is paying for one call to avoid another, while staying exposed to its mistakes."
+
+verdict_rationale:
+  fr: "La clé exacte manque des économies, mais ne sert jamais la réponse d’une autre question. Sur vingt paires écrites pour cette fiche et notées par un vrai encodeur, la ressemblance au seuil de 0,9 ressert deux reformulations sur dix et se trompe sur six questions différentes sur dix. Dans les deux cas, la réserve d’un utilisateur ne doit jamais répondre à un autre : le code l’exige."
+  en: "The exact key misses some savings, but never serves another question’s answer. On twenty pairs written for this entry and scored by a real encoder, similarity at a threshold of 0.9 reuses two of ten rewordings and gets six of ten different questions wrong. Either way, one user’s store must never answer another: the code insists on it."
+
+further_reading:
+  - label: "RedisVL — cache par ressemblance, avec filtre par utilisateur"
+    url: "https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/llmcache/"
+  - label: "LiteLLM — cache exact ou par ressemblance dans un proxy d’appels de modèle"
+    url: "https://docs.litellm.ai/docs/proxy/caching"
+  - label: "Estimer le coût d’un appel de modèle — la fiche voisine"
+    url: "https://isitoverkill.dev/fr/fiches/estimate-the-cost-of-a-model-call"
+
+sources:
+  - label: "Modèle paraphrase-multilingual-MiniLM-L12-v2 (consulté et exécuté le 22 décembre 2026, révision e8f8c211) : licence Apache 2.0, 50 langues, « max_seq_length: 128 » ; les scores publiés viennent de cette exécution"
+    url: "https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+  - label: "RedisVL version 0.35.0, licence MIT, semantic.py (consulté) : « distance_threshold: float = 0.1 », une distance de cosinus, soit une ressemblance de 0,9 ; le filtre par utilisateur existe, mais il est à déclarer"
+    url: "https://github.com/redis/redis-vl-python/blob/main/redisvl/extensions/cache/llm/semantic.py"
+  - label: "LiteLLM, caching.py (consulté) : pour le cache par ressemblance, « \"end_user\" additionally isolates per end user […] Defaults to \"key\" » ; par défaut, les utilisateurs d’une même clé d’API partagent donc les réponses"
+    url: "https://github.com/BerriAI/litellm/blob/main/litellm/caching/caching.py"
+  - label: "LangChain, SQLAlchemyCache (consulté) : la recherche porte sur « prompt » et « llm » ; aucun champ ne désigne l’utilisateur"
+    url: "https://github.com/langchain-ai/langchain-community/blob/main/libs/community/langchain_community/cache.py"
+  - label: "GPTCache version 0.1.44, publiée en août 2024, licence MIT (consulté) : « you may encounter false positives during cache hits »"
+    url: "https://github.com/zilliztech/GPTCache"
+  - label: "Anthropic, prompt caching (consulté) : « Prompt caching has no effect on output token generation. » Ce cache du fournisseur réduit le prix du début de la demande ; il ne dispense pas de l’appel"
+    url: "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"
+  - label: "OpenAI, prompt caching (consulté) : « Prompt caching does not change how the model generates output tokens. »"
+    url: "https://developers.openai.com/api/docs/guides/prompt-caching"
+---

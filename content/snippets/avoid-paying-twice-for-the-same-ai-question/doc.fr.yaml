@@ -1,0 +1,59 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+
+n0: |
+  Resservir une réponse déjà payée quand la même demande revient.
+
+  Niveau N0, égalité exacte. La clé est une empreinte de la portée et de la
+  demande ENTIÈRE : modèle, consignes, conversation, réglages. Un caractère
+  change, et c'est une autre question, payée de nouveau. SQLite, livré avec
+  Python et avec Node (sans option à partir de la 22.13, encore marqué
+  expérimental en 22).
+
+  Ce que le code garantit :
+  - la portée (`scope`) est obligatoire et fait partie de la clé : une réponse
+    rangée pour une portée n'est jamais servie à une autre ;
+  - `call` reçoit une copie de ce qui a servi à la clé : il répond bien à la
+    question que la clé décrit ;
+  - des demandes identiques lancées ensemble dans ce processus font un seul
+    appel ; deux processus peuvent encore payer chacun une fois ;
+  - une réponse vide n'est pas rangée, et une exception ne range rien ;
+  - si le stockage tombe, le modèle est appelé et sa réponse est rendue.
+
+  La part de l'appelant :
+  - la portée vient de la session côté serveur (organisation, utilisateur),
+    jamais du corps de la requête. Une portée commune ne sert qu'aux réponses
+    que tout le monde peut lire ;
+  - tout ce qui change la réponse va dans la demande : la date du jour, les
+    documents trouvés, le stock. Le code ne voit pas ce que vous omettez ;
+  - `call` lève sur un refus ou une réponse coupée, sinon ils sont rangés ;
+  - le délai est le temps pendant lequel vous acceptez une réponse périmée. Il
+    n'a pas de valeur par défaut ;
+  - pour un bouton « réessayer », appelez le modèle directement ;
+  - les réponses sont rangées en clair. `forget(scope)` les efface ; une réponse
+    en cours d'écriture à ce moment-là est rangée après.
+n2: |
+  Servir une réponse rangée quand une question ressemble à une autre.
+
+  Niveau N2, par ressemblance. Un encodeur de phrases que vous hébergez change
+  la question en vecteur ; la question rangée la plus proche, au-dessus du
+  seuil, prête sa réponse. Il rattrape des reformulations que la clé exacte
+  manque. Il sert aussi la réponse d'une AUTRE question dès que l'encodeur
+  trouve les deux assez proches, et aucun seuil ne sépare les deux cas à coup
+  sûr.
+
+  Ce que le code garantit :
+  - la comparaison reste dans une portée (`scope`) et un contexte (modèle,
+    consignes, documents), tous deux comparés exactement : seule la façon de
+    poser la question est souple ;
+  - le résultat porte `matched`, la question dont on sert la réponse, et son
+    score : montrez-la au lecteur. Dans une portée commune à plusieurs
+    personnes, cela montre les mots de l'une à une autre.
+
+  La part de l'appelant : la portée vient de la session côté serveur, jamais du
+  corps de la requête ; le seuil se mesure sur vos propres paires de questions,
+  y compris contraires ; `call` lève sur un refus ou une réponse coupée.
+
+  Cet encodeur lit 128 jetons et ignore la suite : deux longues questions au
+  même début lui paraîtraient identiques. Au-delà de `MAX_CHARS`, rien n'est
+  comparé. Les entrées vivent en mémoire et se comparent une à une : assez pour
+  mesurer, pas pour exploiter.
