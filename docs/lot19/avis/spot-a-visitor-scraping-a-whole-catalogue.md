@@ -1,3 +1,25 @@
+ACCEPTÉE
+
+# Seconde lecture, 22 décembre 2026, sur la correction 4b7fd6f
+
+Je n’ai revu que le point refusé et ses effets, pas toute la fiche.
+
+- **Point refusé, levé.** Catalogues de 10, 12, 30, 40 et 49 produits ouverts en entier : `suspect: True`, en Python et en JavaScript. À 5 et 9 produits, personne n’est signalé, et la docstring le dit (« jamais sous 10 pages »).
+- **Limites.** 36 pages sur 40 : signalé. 35 sur 40 : non. Conforme aux « neuf dixièmes » annoncés.
+- **Visiteurs ordinaires.** 8 pages sur 40, et 45 pages dans l’ordre sur 400 : toujours pas signalés.
+- **Grand catalogue, inchangé.** Journal de la NASA rejoué jusqu’au 23 août 1995 : les mêmes 6 signalés, avec les mêmes comptes, sur 28 387 visiteurs.
+- **Nouvelles fausses alertes.** Un client qui regarde toute une petite boutique est signalé ; la docstring l’écrit. Pour un bureau, voir la remarque.
+- Mes autres remarques sont prises en compte : les pages rouvertes souvent sont dans « Non vu », et la phrase sur une page par seconde est devenue « un robot assez lent ».
+- Tests de la fiche et contrôles du dépôt verts ; sorties identiques dans les deux langages sur mes 14 journaux. Docstrings française et anglaise d’accord.
+
+## Remarque
+
+- Sur une petite boutique, un bureau dont les goûts sont peu concentrés est désormais souvent signalé. Simulation, 300 tirages, 20 produits, 100 vues : 213 signalés si la popularité est peu marquée, 15 si elle l’est davantage, aucun avec celle du test de la fiche. La docstring le couvre (« un regard, pas un blocage », « une équipe qui se partage le catalogue »), mais nommer le bureau à côté du client serait plus franc.
+
+---
+
+# Premier avis, 22 décembre 2026 (refus, levé ci-dessus)
+
 REFUSÉE
 
 ## Motif : sous cinquante pages, un catalogue entièrement aspiré n’est jamais signalé, et rien ne le dit

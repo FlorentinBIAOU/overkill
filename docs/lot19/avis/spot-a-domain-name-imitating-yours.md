@@ -1,3 +1,27 @@
+ACCEPTÉE
+
+# Seconde lecture, 22 décembre 2026, sur la correction 62afbd0
+
+Je n’ai revu que le point refusé et ses effets, pas toute la fiche.
+
+- **Point refusé, levé**, en Python et en JavaScript :
+  - `banque-dupont.example/support <alerte@evil.test>` : hôte `evil.test`, `no-signal` ;
+  - `https://banque-dupont.example/aide <alerte@evil.test>` : `unreadable` ;
+  - `Service A/B <alerte@banque-dupont.test>` : `suspect`, `same-name`.
+- **Recherche d’un autre contournement.** 60 000 textes tirés au hasard, faits de votre domaine et de signes de ponctuation, tous terminés par une adresse chez `evil.test` : aucun texte finissant par `<a@evil.test>` ne sort `yours`. Cinq autres sortent `yours` ; ils commencent par `https://banque-dupont.example`, avec l’arobase plus loin dans le lien. Aucun écart entre les deux langages.
+- **Adresses ordinaires, toujours lues** : `Dupont, Marie <…>`, avec ou sans guillemets, `Achats/Ventes, Lyon <…>`, `C# & Co <…>`, `Une question ? <…>`, liens avec virgule, avec `/@marie`, avec identifiant et mot de passe.
+- **Nouveaux refus de lire** : un lien sans `https://` qui contient une adresse (`site.test/?mail=a@b.test`, `site.test/@marie.durand`), et deux adresses dans un même texte. La docstring l’annonce, et la réponse est `unreadable`, jamais un accord. Aucune nouvelle fausse alerte trouvée.
+- **Point de rupture réécrit** sur `banqve-dupont-securite.test` : rejoué, exact, témoin compris, et identique en français et en anglais. L’essai montre ce cas et celui de l’expéditeur, dans les deux langues.
+- Mes deux remarques sont prises en compte dans la docstring. Tests de la fiche et contrôles du dépôt verts ; 75 lignes utiles en Python, soit le plafond.
+
+## Remarque
+
+- `A > B <a@banqve-dupont.test>` et `mailto:…?subject=Devis, svp` sortent `unreadable` alors qu’une seule adresse y figure. C’est rare et prudent.
+
+---
+
+# Premier avis, 22 décembre 2026 (refus, levé ci-dessus)
+
 REFUSÉE
 
 ## Motif : un expéditeur frauduleux peut se faire déclarer « yours »

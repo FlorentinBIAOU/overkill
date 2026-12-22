@@ -12,19 +12,19 @@
 | 6 | `detect-secrets-in-source-code` | S | acceptée | df8e9d6 | N0, formats publiés et noms de variables, tout l'historique |
 | 7 | `check-a-release-does-not-expose-source-code` | S | acceptée | 2900038 | N0, lecture de ce qui part vraiment, cartes de source ouvertes |
 | 8 | `check-whether-a-repository-reused-your-code` | O | acceptée | acacd60 | N0, empreintes de jetons, noms neutralisés |
-| 9 | `spot-a-visitor-scraping-a-whole-catalogue` | O | refusée | 127be35 | N0, couverture, répartition et ordre des pages par visiteur |
+| 9 | `spot-a-visitor-scraping-a-whole-catalogue` | O | acceptée | 4b7fd6f | N0, couverture, répartition et ordre des pages par visiteur |
 | 10 | `set-a-decoy-page-to-spot-rogue-bots` | S | acceptée | c2acd63 | N0, page interdite dans robots.txt, lecture du journal |
 | 11 | `redact-a-pdf-so-it-cannot-be-read-back` | O | refusée | 3c7a7a6 | N0, noircir puis remplacer la page par son image, avec relecture |
 | 12 | `find-a-database-table-open-to-everyone` | O | écrite | 246df84 | N0, lecture de l'export du schéma |
 | 13 | `remove-location-from-a-photo-before-posting` | S | acceptée | 7629c85 | N0, JPEG : ne garder que l'image et l'orientation |
-| 14 | `spot-a-domain-name-imitating-yours` | S | refusée | a390ab3 | N0, comparaison après rabattement des sosies |
+| 14 | `spot-a-domain-name-imitating-yours` | S | acceptée | 62afbd0 | N0, comparaison après rabattement des sosies |
 | 15 | `know-which-ai-bots-your-site-lets-in` | S | refusée | 0ff7e66 | N0, RFC 9309 et table datée de vingt robots |
 | 16 | `spot-an-instruction-trying-to-hijack-an-ai` | O | à faire |  |  |
 | 17 | `detect-scam-links-in-messages` | S | écrite | 449785c | N0, liste de blocage et signaux lus dans le lien |
 | 18 | `find-personal-data-in-a-spreadsheet` | S | à faire |  |  |
 | 19 | `block-abusive-login-attempts` | S | écrite | b4a0173 | N0, trois compteurs, vérification sans blocage du compte |
-| 20 | `check-a-bot-is-who-it-claims-to-be` | S | à faire |  |  |
-| 21 | `limit-the-files-an-ai-agent-can-read` | S | à faire |  |  |
+| 20 | `check-a-bot-is-who-it-claims-to-be` | S | écrite | 6d65b92 | N0, DNS inverse puis direct, listes d'adresses publiées |
+| 21 | `limit-the-files-an-ai-agent-can-read` | S | écrite | 031113a | N0, chemin résolu puis comparé au dossier autorisé |
 | 22 | `limit-the-addresses-an-ai-agent-can-call` | O | à faire |  |  |
 | 23 | `stop-an-ai-agent-going-in-circles` | S | à faire |  |  |
 | 24 | `display-an-ai-answer-without-running-it` | S | à faire |  |  |
@@ -67,3 +67,4 @@
 - Dépendances ajoutées pour la fiche 11 : `@hyzyla/pdfium` 3.0.1 (MIT) en JavaScript et `pypdfium2` 5.13.0 (BSD-3-Clause / Apache-2.0) en Python, déjà présent par `pdfplumber`.
 - Défaut vu sur une fiche déjà en ligne, hors du lot et non corrigé : `mask-personal-data-in-chat` N0 (JavaScript) rend « le 01/02/2026 14:30 » en « le [phone]:30 ».
 - Fiche 15 : le mode de permission a refusé à l'agent l'exécution du paquet npm `robots-parser` ; la fiche le dit « non essayé ».
+- Fiche 20 : le mode de permission a refusé à l'agent l'exécution du paquet `trustbot` et la lecture de `uaid`. L'essai n'a pas été refait ; la fiche ne prétend pas les avoir mesurés.
