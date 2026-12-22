@@ -665,3 +665,5 @@ into
 query
 localhost
 deploy
+clamd
+finding
