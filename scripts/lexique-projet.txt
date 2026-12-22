@@ -642,3 +642,4 @@ osv
 deepset
 licensee
 licenses
+pangram

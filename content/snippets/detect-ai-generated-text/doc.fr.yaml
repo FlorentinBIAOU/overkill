@@ -1,0 +1,31 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+
+n0: |
+  Chercher ce qu'un assistant IA laisse derrière lui dans un texte collé, et
+  calculer ce que vaut l'alarme d'un détecteur.
+
+  Niveau N0. find_traces() cherche trois sortes de traces. « markup » : les codes
+  de référence que ChatGPT, Gemini, Grok, DeepSeek et Perplexity ont laissé fuir
+  dans des textes copiés. « self-reference » : l'assistant qui se nomme à la
+  première personne, en anglais ou en français. « link » : une adresse marquée
+  par un assistant, ce qui montre qu'il a trouvé la page, pas qu'il a écrit le
+  texte.
+
+  Le code ne dit jamais qu'un texte est écrit par une personne. « none » veut
+  dire aucune trace connue, et la plupart des textes de machine n'en portent
+  aucune : une copie propre ou une retouche légère suffit. Il ne dit pas non plus
+  qui a écrit le texte : une trace se trouve dans un passage, et le reste peut
+  être de l'expéditeur. Les traces entre guillemets, entre accents graves ou sur
+  une ligne qui commence par « > » sont marquées « quoted » ; une citation sans
+  aucune marque n'est pas distinguée. Lisez le passage, puis demandez. N'accusez
+  personne avec ce résultat.
+
+  Les tirets, « delve », les listes bien rangées et le ton soigné sont laissés de
+  côté exprès : des gens écrivent ainsi, et parmi eux ceux qui ont appris la
+  langue à l'école. De même pour « Certainly! Here is... » et les blancs
+  « [Your name] » non remplis, que des personnes envoient aussi.
+
+  people_among_flagged() sert aux détecteurs qui rendent un score. Donnez-lui la
+  part de textes de machine que vous attendez, la part que le détecteur reconnaît
+  et la part de textes humains qu'il signale à tort, mesurée sur des textes
+  comme les vôtres. Il rend la part des textes signalés qu'une personne a écrits.

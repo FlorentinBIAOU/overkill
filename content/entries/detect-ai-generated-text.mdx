@@ -1,0 +1,111 @@
+---
+id: detect-ai-generated-text
+family: detect-filter
+status: draft
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Repérer un texte écrit par une machine"
+  en: "Tell whether a text was machine-written"
+
+need:
+  fr: "Estimer si un texte reçu a été rédigé par un modèle de langue, et savoir ce que vaut cette estimation."
+  en: "Estimate whether a submitted text was written by a language model, and how much that estimate is worth."
+
+scenario:
+  fr: "On colle une copie, une candidature ou un avis dans un détecteur en ligne, et on lit son pourcentage comme une preuve. Ce score mesure une ressemblance de style : il monte aussi pour une personne qui écrit de façon simple et régulière, parce qu’elle a appris la langue à l’école. Il ne montre rien que l’auteur puisse vérifier ou contester."
+  en: "People paste an essay, a job application or a review into an online detector and read its percentage as proof. That score measures a likeness of style: it also rises for someone who writes plainly and evenly because they learned the language at school. It shows nothing the author could check or dispute."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Traces laissées par l’assistant, et calcul des fausses alertes"
+      en: "Traces left by the assistant, and a false alarm calculation"
+    cost: nul
+    latency: "<1 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr: ["Traitement de données personnelles sur votre infrastructure quand le texte est rattaché à une personne"]
+        en: ["Processing of personal data on your own infrastructure when the text is tied to a person"]
+    code:
+      python: snippets/detect-ai-generated-text/n0.py
+      javascript: snippets/detect-ai-generated-text/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Un texte de machine copié proprement ne porte aucune trace, et c’est le cas courant : « Je n’ai pas de préférences ou d’opinions personnelles » passe. Le témoin : la même réponse, avec « En tant qu’IA » devant, est repérée."
+      en: "Machine text that was copied cleanly carries no trace, and that is the usual case: the French “Je n’ai pas de préférences ou d’opinions personnelles” (I have no personal preferences or opinions) goes through. The witness: the same answer opening with “En tant qu’IA” (As an AI) is found."
+    escalate_when:
+      fr: "Vous recevez plus de textes que vous ne pouvez en lire, et il vous faut un ordre de lecture, pas une décision sur une personne. Mesurez alors un détecteur sur des textes que des gens vous ont envoyés avant novembre 2022, et passez ses taux au calcul."
+      en: "You receive more texts than you can read, and you need a reading order, not a decision about a person. Then measure a detector on texts people sent you before November 2022, and feed its rates to the calculation."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Essayé pour cette fiche : un classifieur de suites de lettres, entraîné sur des réponses de ChatGPT en français, signale à tort environ un texte humain sur huit, et plus d’un tiers des réponses humaines rédigées d’un ton posé. Il reconnaît un style, pas un auteur."
+      en: "Tried for this entry: a classifier on letter sequences, trained on ChatGPT answers in French, wrongly flags about one human text in eight, and more than a third of the human answers written in a measured tone. It recognises a style, not an author."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Il existe un détecteur ouvert qui lit le français. Dans l’article de ses auteurs, il prend pour une machine près de quatre réponses humaines sur dix quand elles sont écrites à la manière de ChatGPT. En anglais, sept détecteurs ont signalé en moyenne 61,22 % de copies humaines du TOEFL, un examen pour non-natifs."
+      en: "An open detector that reads French does exist. In its authors’ own paper, it takes nearly four human answers in ten for a machine when they are written in the manner of ChatGPT. In English, seven detectors flagged on average 61.22% of human essays from the TOEFL, an exam for non-native speakers."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Demander à un modèle généraliste « est-ce une IA qui a écrit ceci ? » rend un avis sans pièce à montrer et sans taux d’erreur connu sur vos textes. Il faudrait le mesurer comme un détecteur, et le texte de la personne partirait chez un fournisseur."
+      en: "Asking a general-purpose model “did an AI write this?” returns an opinion with nothing to show for it and no known error rate on your texts. You would have to measure it like any detector, and the person’s text would go to a provider."
+
+verdict_rationale:
+  fr: "N0, faute de mieux : il rate presque tout, mais son alarme montre un passage que chacun peut lire. OpenAI annonçait pour son propre détecteur, retiré depuis, 26 % de textes de machine reconnus et 9 % de textes humains signalés à tort ; si un texte sur dix vient d’une machine, 76 % de ces alertes visent une personne. Aucun niveau de cette fiche ne permet d’accuser quelqu’un."
+  en: "N0, for want of better: it misses nearly everything, but its alarm points to a passage anyone can read. OpenAI reported that its own detector, since withdrawn, caught 26% of machine texts and wrongly flagged 9% of human ones; if one text in ten comes from a machine, 76% of those alarms land on a person. No level in this entry is grounds for accusing anyone."
+
+further_reading:
+  - label: "Wikipédia (en anglais) — Signs of AI writing, et ce que ces signes ne prouvent pas"
+    url: "https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing"
+  - label: "Wikipédia — Aide : identifier l’usage d’une IA générative"
+    url: "https://fr.wikipedia.org/wiki/Aide:Identifier_l%27usage_d%27une_IA_g%C3%A9n%C3%A9rative"
+  - label: "Liang et al. — GPT detectors are biased against non-native English writers"
+    url: "https://arxiv.org/abs/2304.02819"
+
+sources:
+  - label: "OpenAI, page du détecteur (consultée) : « correctly identifies 26% of AI-written text (true positives) », « incorrectly labeling human-written text as AI-written 9% of the time », « As of July 20, 2023, the AI classifier is no longer available due to its low rate of accuracy »"
+    url: "https://openai.com/index/new-ai-classifier-for-indicating-ai-written-text/"
+  - label: "Liang et al., 2023 (article lu) : 91 copies du TOEFL, sept détecteurs, « average false positive rate: 61.22% », 18 copies signalées par les sept ; presque aucune erreur sur les copies d’élèves américains"
+    url: "https://arxiv.org/abs/2304.02819"
+  - label: "Antoun et al., 2023 (article lu), détection en français : tableau 3, 62,26 % de bonnes réponses pour XLM-R entraîné avec bruit sur 61 réponses humaines écrites dans le style de ChatGPT et de Bing, 45,90 % pour CamemBERTa"
+    url: "https://arxiv.org/abs/2306.05871"
+  - label: "Hugging Face, almanach/xlmr-chatgptdetect-noisy (métadonnées lues, modèle non exécuté) : français et anglais, licence MIT"
+    url: "https://huggingface.co/almanach/xlmr-chatgptdetect-noisy"
+  - label: "Hugging Face, almanach/hc3_french_ood (données utilisées pour l’essai) : réponses humaines et de ChatGPT, surtout traduites en français"
+    url: "https://huggingface.co/datasets/almanach/hc3_french_ood"
+  - label: "Wikipédia (en anglais), Signs of AI writing / Markup (lue) : codes laissés par ChatGPT, Gemini, Grok, DeepSeek et Perplexity"
+    url: "https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing/Markup"
+  - label: "Wikipédia (en anglais), Signs of AI writing (lue), sur utm_source : « it doesn't prove, on its own, that ChatGPT also generated the writing »"
+    url: "https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing"
+  - label: "Jabarian et Imas, 2025 (résumé lu) : les détecteurs commerciaux font mieux que les ouverts, Pangram « near zero FPR and FNR within our set of stimuli »"
+    url: "https://bfi.uchicago.edu/working-paper/artificial-writing-and-automated-detection/"
+  - label: "Pangram, rapport technique (lu, chiffres du vendeur) : aucune fausse alerte sur les mêmes 91 copies du TOEFL ; pour le français, un taux de bonnes réponses, sans taux de fausses alertes"
+    url: "https://arxiv.org/abs/2402.14873"
+---
+
+Le code a été passé sur près de cinquante mille réponses humaines en français et
+plus de vingt mille réponses de ChatGPT, à l’écart de celles qui ont servi à
+l’ajuster. Il n’a signalé aucune réponse humaine, et a trouvé une trace dans
+environ deux réponses de ChatGPT sur mille. Ces textes datent de 2023 et sont
+pour la plupart traduits de l’anglais ; les codes de référence, apparus depuis, n’y
+figurent pas.
+
+Les détecteurs commerciaux ont progressé depuis 2023. Une étude de l’université de
+Chicago mesure pour l’un d’eux, Pangram, un taux de fausses alertes proche de zéro
+sur ses propres textes. Pour le français écrit par des non-natifs, cette fiche n’a
+pas trouvé de mesure indépendante. Un taux faible ne change pas la nature du
+résultat : c’est une raison de relire, pas une preuve contre quelqu’un.
