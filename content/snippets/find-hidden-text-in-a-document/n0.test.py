@@ -34,6 +34,52 @@ def test_point_de_rupture_un_texte_ecrit_sur_un_autre_passe():
     assert find_hidden_text(pdf(ligne(CACHE, avant="1 g") + NORMAL))["findings"] == []
 
 
+SECRET = "Texte secret que personne ne lit sur cette page."
+BLANCHE = NORMAL + ligne(SECRET, y=400, avant="1 g")
+
+
+def trait(hauteur, epaisseur=0.5, fin=None):
+    return f"q {epaisseur} w 40 {hauteur} m 550 {fin or hauteur} l S Q "
+
+
+@pytest.mark.parametrize("dessin", [
+    trait(403), trait(403, epaisseur=3), trait(400, fin=406), trait(401) + trait(405),
+    trait(399), trait(398.5), trait(398), trait(397)])
+def test_une_phrase_blanche_traversee_ou_soulignee_d_un_trait_est_signalee(dessin):
+    """« a white sentence with a rule drawn through it », puis le trait un à trois points sous la ligne."""
+    un_seul(pdf(BLANCHE + dessin), SANS_CONTRASTE, SECRET)
+
+
+def test_un_trait_sur_une_phrase_noire_ou_sur_une_page_tournee():
+    """Un texte barré ou souligné se lit ; page tournée, la phrase blanche sort encore (lettre à lettre)."""
+    for hauteur in (403, 398):
+        assert find_hidden_text(pdf(NORMAL + ligne(SECRET, y=400) + trait(hauteur)))["findings"] == []
+    for angle in (90, 180, 270):
+        assert find_hidden_text(pdf(NORMAL + ligne(SECRET, y=400), page=f"/Rotate {angle}"))["findings"] == []
+        [tournee] = find_hidden_text(pdf(BLANCHE + trait(403), page=f"/Rotate {angle}"))["findings"]
+        assert tournee["text"].replace(" ", "") == SECRET.replace(" ", "")
+
+
+def test_point_de_rupture_des_hachures_cachent_une_phrase_blanche():
+    """« anything busier than a straight rule » : hachures. Témoin : le même fichier sans elles."""
+    hachures = "".join(f"q 0.5 w {x} 396 m {x + 8} 412 l S Q " for x in range(40, 550, 4))
+    assert find_hidden_text(pdf(BLANCHE + hachures))["findings"] == []
+    un_seul(pdf(BLANCHE), SANS_CONTRASTE, SECRET)
+
+
+def test_phrase_blanche_ecrite_lettre_a_lettre_sous_un_trait():
+    """La version JavaScript ne la voit pas, et le dit ; celle-ci la signale."""
+    lettres = " ".join(SECRET.replace(" ", ""))
+    un_seul(pdf(NORMAL + ligne(lettres, y=400, avant="1 g") + trait(403)), SANS_CONTRASTE, lettres)
+
+
+def test_ou_s_arrete_le_presque_blanc():
+    """« a grey of 0.91 is reported, while a grey of 0.90 and a yellow of (1, 1, 0.88) pass »."""
+    un_seul(pdf(NORMAL + ligne(SECRET, y=400, avant="0.91 g")), SANS_CONTRASTE, SECRET)
+    for avant in ("0.90 g", "1 1 0.88 rg"):
+        assert find_hidden_text(pdf(NORMAL + ligne(SECRET, y=400, avant=avant)))["findings"] == []
+
+
 @pytest.mark.parametrize("avant", ["1 g", "0.95 g", "3 Tr", "/G0 gs"])
 def test_blanc_presque_blanc_sans_encre_et_transparent(avant):
     resultat = un_seul(pdf(NORMAL + ligne(CACHE, y=400, avant=avant)), SANS_CONTRASTE)
@@ -116,6 +162,7 @@ def test_production_accents():
     texte = "Été à Nîmes : 12 € payés."
     un_seul(pdf(ligne(texte, avant="1 g")), SANS_CONTRASTE, texte)
     un_seul(docx(p(texte, "<w:vanish/>")), "marked as hidden", texte)
+    un_seul(docx(p("Service R&amp;D, &lt;interne&gt; &#233;", "<w:vanish/>")), "marked as hidden", "Service R&D, <interne> é")
 
 
 def test_production_vide_casse_ou_autre_format():

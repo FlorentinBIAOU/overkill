@@ -1,8 +1,8 @@
 /**
  * Compare what the file says with what a reading engine sees on the page.
  *
- * Rung N2. N0 asks whether anything is drawn where a word stands, so a sentence
- * under a photograph passes: something is drawn there. This rung asks the
+ * Rung N2. N0 asks whether the colour changes where a word stands, so a sentence
+ * under a photograph or hatching passes: they change it. This rung asks the
  * stronger question. Each page is turned into an image, an OCR engine reads
  * that image as a person would, and any stretch of the file's own text that the
  * engine never saw is reported, whatever covers it.

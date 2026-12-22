@@ -17,14 +17,14 @@ export function ligne(texte, { x = 60, y = 700, corps = 11, avant = '0 g' } = {}
   return `q ${avant} BT /F1 ${corps} Tf ${x} ${y} Td (${texte.replace(/[\\()]/g, '\\$&')}) Tj ET Q\n`;
 }
 
-/** Une image de seize pixels sur seize aux couleurs franches, posée là. */
+/** Une image détaillée de cent vingt-huit pixels de côté, posée là. */
 export const photo = (x, y, largeur, hauteur) => `q ${largeur} 0 0 ${hauteur} ${x} ${y} cm /Im1 Do Q\n`;
 
 /** Un PDF d'une page par contenu ; `page` ajoute des clés à chaque page. */
 export function pdf(pages, { page = '', boite = '0 0 595 842' } = {}) {
   let pixels = '';
-  for (let i = 0; i < 16; i += 1) {
-    for (let j = 0; j < 16; j += 1) {
+  for (let i = 0; i < 128; i += 1) {
+    for (let j = 0; j < 128; j += 1) {
       for (let k = 1; k < 4; k += 1) pixels += String.fromCharCode((i * j * k * 37 + 40 * k) % 256);
     }
   }
@@ -32,7 +32,7 @@ export function pdf(pages, { page = '', boite = '0 0 595 842' } = {}) {
     '<< /Type /Catalog /Pages 2 0 R /OCProperties << /OCGs [5 0 R] /D << /OFF [5 0 R] >> >> >>',
     `<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, i) => `${6 + 2 * i} 0 R`).join(' ')}] >>`,
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
-    '<< /Type /XObject /Subtype /Image /Width 16 /Height 16 /ColorSpace /DeviceRGB'
+    '<< /Type /XObject /Subtype /Image /Width 128 /Height 128 /ColorSpace /DeviceRGB'
       + ` /BitsPerComponent 8 /Length ${pixels.length} >>\nstream\n${pixels}\nendstream`,
     '<< /Type /OCG /Name (calque) >>',
   ];

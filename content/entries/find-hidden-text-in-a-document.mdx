@@ -44,11 +44,11 @@ rungs:
       javascript: snippets/find-hidden-text-in-a-document/n0.js
       verification: executed
     breaking_point:
-      fr: "Un texte glissé sous une photo passe sans un mot : quelque chose est bien dessiné à sa place, et « Cette phrase est dans le fichier mais pas sous vos yeux. » n’est pas signalée. Témoin dans le même test : sous un rectangle blanc, la même phrase l’est."
-      en: "Text slipped under a photograph passes without a word: something is indeed drawn where it stands, and “Cette phrase est dans le fichier mais pas sous vos yeux.” is not reported. Witness in the same test: under a white rectangle, the same sentence is."
+      fr: "Un texte glissé sous une photo passe sans un mot : la photo fait changer la couleur à sa place, et « Cette phrase est dans le fichier mais pas sous vos yeux. » n’est pas signalée. Témoin dans le même test : sous un rectangle blanc, la même phrase l’est."
+      en: "Text slipped under a photograph passes without a word: the photograph changes the colour where it stands, and “Cette phrase est dans le fichier mais pas sous vos yeux.” is not reported. Witness in the same test: under a white rectangle, the same sentence is."
     escalate_when:
-      fr: "Vous recevez des documents illustrés de personnes qui ont intérêt à influencer le modèle, ou vous trouvez dans une réponse une information que personne ne voit sur la page."
-      en: "You receive illustrated documents from people with a stake in swaying the model, or an answer contains something nobody can find on the page."
+      fr: "Vous recevez des documents de personnes qui ont intérêt à influencer le modèle, illustrés ou non, ou vous trouvez dans une réponse une information que personne ne voit sur la page."
+      en: "You receive documents, illustrated or not, from people with a stake in swaying the model, or an answer contains something nobody can find on the page."
 
   - level: N1
     available: false
@@ -92,8 +92,8 @@ rungs:
       en: "Giving the text to a model to ask whether it hides anything has the sentence read by its intended target, without saying that it is invisible: the extracted text is the same either way. A vision model would see the page, but its reading would still have to be compared with the file’s text, which N2 does without sending the document to a third party."
 
 verdict_rationale:
-  fr: "N0, parce que la question n’est pas ce que dit la phrase mais si quelqu’un peut la voir, et que la page dessinée y répond. Le blanc, le presque blanc, le minuscule, le transparent, le hors page et le recouvert d’un aplat sortent tous de la même mesure, sans liste de formules suspectes à tenir. Le prix est un angle mort, le texte sous une photo, et des signalements innocents, comme l’étiquette blanche d’une figure : une personne tranche. N2 ferme cet angle mort mais lit chaque page à l’OCR ; gardez-le pour les documents illustrés venus d’inconnus."
-  en: "N0, because the question is not what the sentence says but whether anyone can see it, and the drawn page answers that. White, near-white, microscopic, transparent, off the page and covered by a flat shape all come out of the same measurement, with no list of suspicious phrases to maintain. The price is a blind spot, text under a photograph, and innocent findings, such as the white label of a figure: a person decides. N2 closes that blind spot but runs OCR on every page; keep it for illustrated documents from strangers."
+  fr: "N0, parce que la question n’est pas ce que dit la phrase mais si quelqu’un peut la voir, et que la page dessinée y répond. Le blanc, le presque blanc, le minuscule, le transparent, le hors page, le recouvert d’un aplat et la phrase blanche barrée d’un trait sortent tous de la page dessinée, sans liste de formules suspectes à tenir. Le prix est un angle mort, le texte couvert d’une photo, de hachures ou d’un autre texte, et des signalements innocents, comme l’étiquette blanche d’une figure : une personne tranche. N2 ferme cet angle mort mais lit chaque page à l’OCR ; gardez-le pour les documents, illustrés ou non, de ceux qui ont intérêt à tromper le modèle."
+  en: "N0, because the question is not what the sentence says but whether anyone can see it, and the drawn page answers that. White, near-white, microscopic, transparent, off the page, covered by a flat shape, or white with a rule through it: all of it comes out of the drawn page, with no list of suspicious phrases to maintain. The price is a blind spot, text covered by a photograph, hatching or other text, and innocent findings, such as the white label of a figure: a person decides. N2 closes that blind spot but runs OCR on every page; keep it for documents, illustrated or not, from people who gain by fooling the model."
 
 further_reading:
   - label: "PhantomLint — la même comparaison, page lue par OCR contre texte du fichier, étudiée sur des PDF et des pages HTML"

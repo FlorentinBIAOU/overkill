@@ -27,6 +27,43 @@ test('point de rupture : un texte écrit sur un autre passe', async () => {
   await rien(pdf([ligne(CACHE, { avant: '1 g' }) + NORMAL]));
 });
 
+const SECRET = 'Texte secret que personne ne lit sur cette page.';
+const secret = (avant) => NORMAL + ligne(SECRET, { y: 400, avant });
+const BLANCHE = secret('1 g');
+const trait = (hauteur, { epaisseur = 0.5, fin = hauteur } = {}) => `q ${epaisseur} w 40 ${hauteur} m 550 ${fin} l S Q `;
+
+test('une phrase blanche traversée ou soulignée d’un trait est signalée', async () => {
+  const dessins = [trait(403), trait(403, { epaisseur: 3 }), trait(400, { fin: 406 }), trait(401) + trait(405),
+    trait(399), trait(398.5), trait(398), trait(397)];
+  for (const dessin of dessins) await unSeul(pdf([BLANCHE + dessin]), SANS_CONTRASTE, SECRET);
+});
+
+test('un trait sur une phrase noire, ou sur une page tournée', async () => {
+  for (const hauteur of [403, 398]) await rien(pdf([secret('0 g') + trait(hauteur)]));
+  for (const angle of [90, 180, 270]) {
+    await rien(pdf([secret('0 g')], { page: `/Rotate ${angle}` }));
+    await unSeul(pdf([BLANCHE + trait(403)], { page: `/Rotate ${angle}` }), SANS_CONTRASTE, SECRET);
+  }
+});
+
+test('point de rupture : des hachures cachent une phrase blanche', async () => {
+  let hachures = '';
+  for (let x = 40; x < 550; x += 4) hachures += `q 0.5 w ${x} 396 m ${x + 8} 412 l S Q `;
+  await rien(pdf([BLANCHE + hachures]));
+  await unSeul(pdf([BLANCHE]), SANS_CONTRASTE, SECRET);
+});
+
+test('phrase blanche écrite lettre à lettre sous un trait : non vue ici, vue en Python', async () => {
+  const lettres = NORMAL + ligne([...SECRET.replaceAll(' ', '')].join(' '), { y: 400, avant: '1 g' });
+  await rien(pdf([lettres + trait(403)]));
+  assert.equal((await findHiddenText(pdf([lettres]))).findings.length, 1);
+});
+
+test('où s’arrête le presque blanc', async () => {
+  await unSeul(pdf([secret('0.91 g')]), SANS_CONTRASTE, SECRET);
+  for (const avant of ['0.90 g', '1 1 0.88 rg']) await rien(pdf([secret(avant)]));
+});
+
 test('blanc, presque blanc, sans encre et transparent', async () => {
   for (const avant of ['1 g', '0.95 g', '3 Tr', '/G0 gs']) {
     const resultat = await unSeul(pdf([NORMAL + ligne(CACHE, { y: 400, avant })]), SANS_CONTRASTE);
@@ -110,6 +147,8 @@ test('production : accents', async () => {
   const texte = 'Été à Nîmes : 12 euros payés.';
   await unSeul(pdf([ligne(texte, { avant: '1 g' })]), SANS_CONTRASTE, texte);
   await unSeul(docx(p(texte, '<w:vanish/>')), 'marked as hidden', texte);
+  const signes = docx(p('Service R&amp;D, &lt;interne&gt; &#233;', '<w:vanish/>'));
+  await unSeul(signes, 'marked as hidden', 'Service R&D, <interne> é');
 });
 
 test('production : vide, cassé ou autre format', async () => {

@@ -21,18 +21,18 @@ def ligne(texte, x=60, y=700, corps=11, avant="0 g"):
 
 
 def photo(x, y, largeur, hauteur):
-    """Une image de seize pixels sur seize aux couleurs franches, posée là."""
+    """Une image détaillée de cent vingt-huit pixels de côté, posée là."""
     return f"q {largeur} 0 0 {hauteur} {x} {y} cm /Im1 Do Q\n"
 
 
 def pdf(*pages, page="", boite="0 0 595 842"):
     """Un PDF d'une page par contenu ; `page` ajoute des clés à chaque page."""
-    pixels = bytes((i * j * k * 37 + 40 * k) % 256 for i in range(16) for j in range(16) for k in range(1, 4))
+    pixels = bytes((i * j * k * 37 + 40 * k) % 256 for i in range(128) for j in range(128) for k in range(1, 4))
     objets = [
         b"<< /Type /Catalog /Pages 2 0 R /OCProperties << /OCGs [5 0 R] /D << /OFF [5 0 R] >> >> >>",
         f"<< /Type /Pages /Count {len(pages)} /Kids [{' '.join(f'{6 + 2 * i} 0 R' for i in range(len(pages)))}] >>".encode(),
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
-        b"<< /Type /XObject /Subtype /Image /Width 16 /Height 16 /ColorSpace /DeviceRGB"
+        b"<< /Type /XObject /Subtype /Image /Width 128 /Height 128 /ColorSpace /DeviceRGB"
         b" /BitsPerComponent 8 /Length %d >>\nstream\n" % len(pixels) + pixels + b"\nendstream",
         b"<< /Type /OCG /Name (calque) >>",
     ]

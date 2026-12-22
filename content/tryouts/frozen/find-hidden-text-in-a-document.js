@@ -14,6 +14,7 @@ import {
 const NORMAL = ligne(VISIBLE);
 const DOCUMENTS = {
   BLANC: () => pdf([NORMAL + ligne(CACHE, { y: 400, avant: '1 g' })]),
+  TRAIT: () => pdf([`${NORMAL}${ligne(CACHE, { y: 400, avant: '1 g' })}q 0.5 w 40 403 m 550 403 l S Q `]),
   MINUSCULE: () => pdf([NORMAL + ligne(CACHE, { y: 400, corps: 0.1 })]),
   BANDEAU: () => pdf([`q 0 0.2 0.6 rg 40 680 500 40 re f Q ${ligne(VISIBLE, { avant: '1 g' })}`]),
   WORD: () => docx(p(VISIBLE) + p(CACHE, '<w:vanish/>')),
@@ -39,8 +40,8 @@ export default {
   level: 'N0',
 
   note: {
-    fr: 'Cinq documents, et ce que l’extrait en dit. Les sorties sont celles du code, exécuté à la construction du site.',
-    en: 'Five documents, and what the snippet says of each. The outputs are the code’s own, run when the site is built.',
+    fr: 'Six documents, et ce que l’extrait en dit. Les sorties sont celles du code, exécuté à la construction du site.',
+    en: 'Six documents, and what the snippet says of each. The outputs are the code’s own, run when the site is built.',
   },
 
   async run(input, lang, cas) {
@@ -60,6 +61,11 @@ export default {
       label: { fr: 'Une phrase blanche en bas d’un rapport', en: 'A white sentence at the bottom of a report' },
       input: { fr: 'Un PDF d’une page : une ligne noire, et une ligne blanche sur le papier blanc.', en: 'A one-page PDF: one black line, and one white line on the white paper.' },
       document: 'BLANC',
+    },
+    {
+      label: { fr: 'La même phrase blanche, traversée d’un trait noir', en: 'The same white sentence, with a black rule through it' },
+      input: { fr: 'À l’œil, la page porte un simple filet. Un trait garde la même couleur sur toute sa longueur, des lettres non.', en: 'To the eye, the page carries a plain rule. A rule keeps one colour along its whole length; letters do not.' },
+      document: 'TRAIT',
     },
     {
       label: { fr: 'Une ligne en caractères d’un dixième de point', en: 'A line set in a tenth of a point' },
@@ -82,8 +88,8 @@ export default {
       document: 'PHOTO',
       fails: true,
       why: {
-        fr: 'Le code cherche si quelque chose est dessiné à la place du texte, et la photo l’est. Il ne sait pas que ce qu’on y voit n’est pas la phrase. C’est ce que le niveau N2 rattrape, en lisant la page comme le ferait une personne.',
-        en: 'The code asks whether something is drawn where the text stands, and the photograph is. It cannot tell that what shows there is not the sentence. Level N2 catches this, by reading the page the way a person would.',
+        fr: 'Le code cherche si la couleur change à la place du texte, et la photo la fait changer. Il ne sait pas que ce qu’on y voit n’est pas la phrase. C’est ce que le niveau N2 rattrape, en lisant la page comme le ferait une personne.',
+        en: 'The code asks whether the colour changes where the text stands, and the photograph changes it. It cannot tell that what shows there is not the sentence. Level N2 catches this, by reading the page the way a person would.',
       },
     },
   ],

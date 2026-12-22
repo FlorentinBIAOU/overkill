@@ -12,10 +12,15 @@ n0.py: |
   Juger sur la couleur déclarée trompe dans les deux sens : du blanc sur un
   en-tête de tableau bleu est ordinaire, du presque blanc sur du blanc ne l'est
   pas. La page est donc dessinée, et chaque mot est cherché là où le fichier dit
-  qu'il se trouve. Aucun écart de couleur à cet endroit, et personne ne peut le
-  lire, quel que soit le procédé : couleur, transparence, calque masqué,
-  rectangle blanc par-dessus. Le texte invisible posé sur un scan passe, puisque
-  le scan met lui-même de l'encre à cet endroit.
+  qu'il se trouve. Des lettres font changer la couleur le long de la ligne
+  d'écriture. Là où rien ne change, personne ne peut lire, quel que soit le
+  procédé : couleur, transparence, calque masqué, rectangle blanc par-dessus,
+  phrase blanche traversée d'un trait. Le texte invisible posé sur un scan passe,
+  puisque le scan met lui-même de l'encre à cet endroit.
+
+  Le presque blanc s'arrête à un dixième : sur papier blanc, un gris de 0,91 est
+  signalé, tandis qu'un gris de 0,90 et un jaune (1, 1, 0,88) passent, si pâles
+  qu'ils soient.
 
   Un DOCX n'a pas de page tant qu'un traitement de texte ne l'a pas mis en page.
   Exportez-le en PDF et donnez les deux fichiers : l'export garde le texte blanc
@@ -24,8 +29,9 @@ n0.py: |
   style nommé, elle n'est pas vue. `checked` reste faux pour un DOCX, puisque
   l'autre moitié de la réponse est dans son export.
 
-  Ce qui n'est pas vu : un texte sous une photo ou sur un autre texte, les mots
-  d'une image, et dans un DOCX les commentaires et le texte alternatif.
+  Ce qui n'est pas vu : un texte couvert par plus qu'un trait droit ou un aplat
+  (une photo, des hachures, un autre texte), les mots d'une image, et dans un
+  DOCX les commentaires et le texte alternatif.
 
   Un signalement n'est pas une accusation : des figures d'articles honnêtes
   portent des étiquettes blanches. Montrez-le à une personne, et ne lisez jamais
@@ -42,10 +48,15 @@ n0.js: |
   Juger sur la couleur déclarée trompe dans les deux sens : du blanc sur un
   en-tête de tableau bleu est ordinaire, du presque blanc sur du blanc ne l'est
   pas. La page est donc dessinée, et chaque mot est cherché là où le fichier dit
-  qu'il se trouve. Aucun écart de couleur à cet endroit, et personne ne peut le
-  lire, quel que soit le procédé : couleur, transparence, calque masqué,
-  rectangle blanc par-dessus. Le texte invisible posé sur un scan passe, puisque
-  le scan met lui-même de l'encre à cet endroit.
+  qu'il se trouve. Des lettres font changer la couleur le long de la ligne
+  d'écriture. Là où rien ne change, personne ne peut lire, quel que soit le
+  procédé : couleur, transparence, calque masqué, rectangle blanc par-dessus,
+  phrase blanche traversée d'un trait. Le texte invisible posé sur un scan passe,
+  puisque le scan met lui-même de l'encre à cet endroit.
+
+  Le presque blanc s'arrête à un dixième : sur papier blanc, un gris de 0,91 est
+  signalé, tandis qu'un gris de 0,90 et un jaune (1, 1, 0,88) passent, si pâles
+  qu'ils soient.
 
   Un DOCX n'a pas de page tant qu'un traitement de texte ne l'a pas mis en page.
   Exportez-le en PDF et donnez les deux fichiers : l'export garde le texte blanc
@@ -58,8 +69,13 @@ n0.js: |
   eu de tracé : le signalement donne son nombre de lettres, là où la version
   Python donne le texte.
 
-  Ce qui n'est pas vu : un texte sous une photo ou sur un autre texte, les mots
-  d'une image, et dans un DOCX les commentaires et le texte alternatif.
+  Ce qui n'est pas vu : un texte couvert par plus qu'un trait droit ou un aplat
+  (une photo, des hachures, un autre texte), les mots d'une image, et dans un
+  DOCX les commentaires et le texte alternatif.
+
+  pdf.js place les lettres moins exactement que la version Python : une phrase
+  blanche écrite lettre à lettre, avec des espaces, sous un trait, n'est pas vue
+  ici.
 
   Un signalement n'est pas une accusation : des figures d'articles honnêtes
   portent des étiquettes blanches. Montrez-le à une personne, et ne lisez jamais
@@ -68,8 +84,8 @@ n0.js: |
 n2: |
   Comparer ce que dit le fichier à ce qu'un moteur de lecture voit sur la page.
 
-  Niveau N2. N0 demande si quelque chose est dessiné à la place d'un mot ; une
-  phrase sous une photo passe donc, puisque quelque chose y est dessiné. Ce
+  Niveau N2. N0 demande si la couleur change à la place d'un mot ; une phrase
+  sous une photo ou des hachures passe donc, puisqu'elles la font changer. Ce
   niveau pose la question plus forte. Chaque page devient une image, un moteur
   d'OCR lit cette image comme le ferait une personne, et toute suite de mots du
   fichier que le moteur n'a jamais vue est signalée, quoi qui la couvre.

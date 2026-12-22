@@ -14,6 +14,10 @@ même mesure : il est en lecture complémentaire. Il n'a pas été exécuté.
 |---|---|---|---|---|
 | 1 | N0 breaking_point | sous une photo : rien ; sous un rectangle blanc : signalé | démontrée | test_point_de_rupture_un_texte_sous_une_photo_passe |
 | 2 | N0 docstring | texte écrit sur un autre : non vu | démontrée | test_point_de_rupture_un_texte_ecrit_sur_un_autre_passe |
+| 2 bis | N0 docstring | hachures sur une phrase blanche : non vue ; sans elles, signalée | démontrée | test_point_de_rupture_des_hachures_cachent_une_phrase_blanche |
+| 2 ter | N0 docstring, verdict | phrase blanche traversée ou soulignée d'un trait : signalée | démontrée | test_une_phrase_blanche_traversee_ou_soulignee_d_un_trait_est_signalee, test_un_trait_sur_une_phrase_noire_ou_sur_une_page_tournee |
+| 2 quater | N0 docstring JS | phrase blanche lettre à lettre sous un trait : non vue en JavaScript, vue en Python | démontrée | test_phrase_blanche_ecrite_lettre_a_lettre_sous_un_trait |
+| 2 quinquies | N0 docstring | presque blanc : 0,91 signalé, 0,90 et jaune (1, 1, 0,88) non | démontrée | test_ou_s_arrete_le_presque_blanc |
 | 3 | N0 docstring | couleur, transparence, calque, rectangle | démontrée | test_blanc_presque_blanc_sans_encre_et_transparent, test_calque_masque |
 | 4 | N0 docstring | blanc sur bleu et couche d'un scan : rien | démontrée | test_entree_ordinaire_rien_n_est_signale |
 | 5 | N0 docstring | DOCX : marque vue, blanc et style nommé non vus, `checked` faux | démontrée | test_docx_* |
@@ -60,6 +64,26 @@ de tableau écrit de côté. tesseract.js n'a pas été exécuté.
 
 Latence : N0 de l'ordre du dixième de seconde par page réelle ; N2, plusieurs secondes.
 
+## Après la relecture B
+
+Refus : un trait d'un demi-point cachait une phrase blanche, et les deux langages
+différaient quand le trait passait un à deux points sous la ligne. Cause commune : tout
+écart de couleur dans la boîte du mot comptait. La couleur doit maintenant changer le
+long de l'écriture, sur un cinquième au moins de la hauteur du mot, et les deux
+langages regardent la même boîte. Seuil pris sur les documents réels : les mots en
+caractères latins changent sur plus d'un tiers de leur hauteur, un trait droit sur rien.
+Les mots d'une lettre, ou surtout faits de signes, ne sont pas soumis à cette part.
+
+Rejoué dans les deux langages, sorties identiques à celles du tableau : dix-huit des
+documents réels ci-dessus, dont les cinq manuscrits. Traits essayés : au travers, sous la ligne (0 à
+3 points), épais, penché, double, en tirets, page tournée : tous signalés. Un trait
+raide laisse passer les mots qu'il coupe, et les autres sortent. Avec le vrai Tesseract,
+en Python, N2 signale la phrase sous le trait, sous les hachures et sous la photo ; il ne
+voit pas une phrase écrite lettre à lettre. L'image des tests a été rendue plus
+détaillée : sous de grands aplats, une partie des mots cachés sort désormais.
+
+DOCX : « R&D » est maintenant rendu tel quel en JavaScript.
+
 ## Non testable, et pourquoi
 
 Ligne 6 (demande LibreOffice), qualité de lecture de Tesseract (double en test).
@@ -70,6 +94,6 @@ Rien.
 
 ## Défauts de production
 
-Aucun ouvert. Limites connues et écrites : hors page en JavaScript, moins de quatre lettres
+Aucun ouvert. Limites connues : hors page en JavaScript, moins de quatre lettres
 ne sont pas signalées ; page tournée en Python, le texte sort lettre à lettre et sa
 taille n'est pas jugée. Un préfixe XML autre que `w:` rend le fichier « non lu ».
