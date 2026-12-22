@@ -9,8 +9,15 @@ Markdown link whose target is not a web page is reported too. The first match
 gives the reason.
 
 Not seen: a link shortener, which hides where it goes (put its host in the set to
-hold such links), a number written instead of a name, and a second address carried
-in the query or the fragment, so a trusted site that forwards elsewhere passes.
+hold such links), and a second address carried in the path, the query or the
+fragment, so a trusted site that forwards elsewhere passes. A letter stuck to the end
+of a host is read as part of it, as a browser does: "a.testthanks" is another
+name.
+
+"unreadable" is a link to hold, not a safe one. It covers an IP address written as
+anything but four plain decimal numbers ("3221225985", "192.0.2.001", IPv6) and a
+name with a sign before its last dot, such as an emoji. A sign after the last dot, a
+curly quote or a dash, is left out of the host.
 
 "no-signal" means nothing here saw anything, not that the link is safe: a page
 put online today, under a name of its own, passes. Redirects are not followed:
@@ -30,39 +37,67 @@ domain names.
 
 import re
 import unicodedata
-from urllib.parse import unquote, urlsplit
+from ipaddress import IPv4Address
+from itertools import takewhile
+from urllib.parse import unquote
 
 MAX_MESSAGE = 20000
-# Characters a reader never sees: soft hyphen, zero-width ones, byte order mark.
-INVISIBLE = dict.fromkeys([0xAD, 0x200B, 0x200C, 0x200D, 0x2060, 0xFEFF])
+# Characters a reader never sees: soft hyphen, zero-width and direction marks, variation selectors.
+INVISIBLE = dict.fromkeys([0xAD, 0x34F, *range(0x200B, 0x2010), *range(0x202A, 0x202F),
+                           *range(0x2060, 0x2070), *range(0xFE00, 0xFE10), 0xFEFF])
 MARKDOWN = re.compile(r"\[([^\[\]]{0,500})\]\(\s{0,5}<?([^\s)>]{1,2000})[^)\n]{0,200}\)")
-NAME = r"(?<![\w@./-])(?:[^\W_][\w-]{0,62}\.){1,10}"
-BARE = re.compile(r"""(?:https?://|(?<![\w@.-])www\.)[^\s<>"«»“”]+|""" + NAME
-                  + r"""[^\W\d_]{2,24}(?![\w@-])(?:[:/?#][^\s<>"«»“”]*)?""", re.I)
+# Not inside an e-mail address, nor in the middle of a name.
+NAME = r"(?<![\w@])(?<!\w[.-])(?<!\w--)(?:[^\W_][\w-]{0,62}\.){1,10}"
+# An address ends where a sign such as a comma introduces the next one.
+REST = r"""(?:(?![^\w/=?&#%:.@+-](?:https?://|www\.))[^\s<>"«»“”])"""
+BARE = re.compile(rf"(?:https?://|(?<![\w@.-])www\.){REST}+|{NAME}" + r"[^\W\d_]{2,24}(?![\w@-])"
+                  + rf"(?:[:/?#]{REST}*)?", re.I)
 SHOWN = re.compile(r"(?:https?://|www\.)[^\s<>]+|" + NAME
                    + r"(?:com|net|org|fr|be|ch|ca|de|uk|io|co|info|gov|test|example)(?![\w@-])", re.I)
 
 
+def in_name(char):
+    """True for a letter, an accent or a digit of any script, and for "-", "_" and ":"."""
+    return unicodedata.category(char)[0] in "LMN" or char in "-_:"
+
+
+def to_ascii(label):
+    """The form a browser looks up: "ß" is kept, where Python's own "idna" codec writes "ss"."""
+    label = unicodedata.normalize("NFKC", "".join(char.lower() for char in label))
+    kinds = {unicodedata.bidirectional(char) for char in label}
+    if label.startswith("xn--") and to_ascii(label[4:].encode("ascii").decode("punycode")) != label:
+        raise ValueError("not an encoded name")
+    if unicodedata.category(label[:1] or "-")[0] in "MC" or ("L" in kinds and kinds & {"R", "AL"}):
+        raise ValueError("no browser accepts this name")
+    return label if label.isascii() else "xn--" + label.encode("punycode").decode()
+
+
 def parse(link):
-    """(has_at, host) of a web address as a browser reads it, or None."""
+    """(has_at, host) of a web address, or None. A sign stuck after the host is left out."""
     rest = re.sub(r"^(https?:)?[/\\]*", "", link.strip(), flags=re.I).replace("\\", "/")
+    _, at, place = re.split(r"[/?#]", rest, maxsplit=1)[0].rpartition("@")
+    place = unicodedata.normalize("NFKC", unquote(place).translate(INVISIBLE)).replace("。", ".")
+    # What is still encoded, or was badly encoded, is not guessed.
+    if "%" in place or "\N{REPLACEMENT CHARACTER}" in place:
+        return None
+    while place and unicodedata.category(place[-1])[0] not in "LMN":
+        place = place[:-1]
+    *parents, last = place.split(".")
+    name, _, port = ".".join([*parents, "".join(takewhile(in_name, last))]).partition(":")
     try:
-        parts = urlsplit("http://" + rest)
-        parts.port  # raises on a port no browser accepts
-        host = unquote(parts.hostname or "").rstrip(".").encode("idna").decode()
+        host = ".".join(map(to_ascii, name.split(".")))
+        if re.search(r"(?:^|\.)(?:[0-9]+|0x[0-9a-f]*)$", host):
+            IPv4Address(host)  # raises unless it is four plain decimal numbers
     except ValueError:
         return None
-    if not re.fullmatch(r"[a-z0-9_.-]+|[0-9a-f.]*:[0-9a-f:.]*", host):
-        return None
-    return ("@" in parts.netloc, host)
+    readable = all(map(in_name, "".join(parents))) and re.fullmatch(r"[0-9]{0,5}", port) and int(port or 0) < 65536
+    return (at == "@", host) if readable and re.fullmatch(r"([a-z0-9_-]{1,63}\.)*[a-z0-9_-]{1,63}", host) else None
 
 
 def elsewhere(address, host):
     """True when the address is readable and belongs to another site than host."""
-    parsed = parse(address)
-    if parsed is None:
-        return False
-    a, b = "." + parsed[1].removeprefix("www."), "." + host.removeprefix("www.")
+    _, shown = parse(address) or (False, host)
+    a, b = "." + shown.removeprefix("www."), "." + host.removeprefix("www.")
     return not (a.endswith(b) or b.endswith(a))
 
 
@@ -82,7 +117,7 @@ def check_link(link, shown, blocked):
         return report("blocked", "on-your-blocklist", host)
     if has_at:
         return report("suspect", "text-before-at-sign", host)
-    if any(elsewhere(address.rstrip(".,;:!?)"), host) for address in SHOWN.findall(shown)):
+    if any(elsewhere(address, host) for address in SHOWN.findall(shown)):
         return report("suspect", "text-shows-another-site", host)
     return report("no-signal", "nothing-matched", host)
 
@@ -97,7 +132,7 @@ def check_message(message, blocked=frozenset()):
     found = [(m[2], m[1]) for m in MARKDOWN.finditer(message)
              if not re.match(r"#|\.{0,2}/(?!/)|(mailto|tel):", m[2], re.I)]
     for m in BARE.finditer(MARKDOWN.sub(" ", message)):
-        link = m[0].rstrip(".,;:!?]}'*_")
+        link = m[0].rstrip(".,;:!?]}'*_‘’`|")
         # A closing bracket belongs to the address only if the address opened one.
         found.append((link if "(" in link else link.rstrip(")"), ""))
     return [check_link(link, shown, blocked) for link, shown in found]

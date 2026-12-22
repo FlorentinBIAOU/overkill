@@ -12,9 +12,16 @@ n0: |
   signal trouvé donne la raison.
 
   Ne sont pas vus : un raccourcisseur de liens, qui cache sa destination (mettez
-  son hôte dans l'ensemble pour retenir ces liens), un nombre écrit à la place
-  d'un nom, et une seconde adresse portée par la requête ou le fragment : un site
-  de confiance qui renvoie ailleurs passe.
+  son hôte dans l'ensemble pour retenir ces liens), et une seconde adresse portée
+  par le chemin, la requête ou le fragment : un site de confiance qui renvoie
+  ailleurs passe. Une lettre collée à la fin d'un hôte est lue comme une partie du
+  nom, comme le fait un navigateur : « a.testmerci » est un autre nom.
+
+  « unreadable » désigne un lien à retenir, pas un lien sûr : une adresse IP écrite
+  autrement qu'en quatre nombres décimaux simples (« 3221225985 »,
+  « 192.0.2.001 », IPv6), ou un nom qui porte un signe avant son dernier point, un
+  emoji par exemple. Un signe placé après le dernier point, apostrophe courbe ou
+  tiret, est laissé hors de l'hôte.
 
   « no-signal » veut dire que rien ici n'a rien vu, pas que le lien est sûr : une
   page mise en ligne aujourd'hui, sous un nom à elle, passe. Les redirections ne

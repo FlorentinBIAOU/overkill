@@ -30,6 +30,51 @@ test('la liste de blocage', () => {
   assert.equal(seen('https://a.shared.test/x', new Set(['shared.test']))[0][1], 'blocked');
 });
 
+test('un signe collé après l’hôte ne cache pas l’hôte', () => {
+  for (const message of ['Va voir ‘https://evil.test’ vite',
+    'https://evil.test’',
+    'https://evil.test–merci',
+    '«https://evil.test»',
+    'https://evil.test’/a',
+    'https://evil.test:80’',
+    'https://evil.test|',
+    '`https://evil.test`',
+    'https://evil.test🎁',
+    'https://evil.test%E2%80%99',
+    'https://ok.test’@evil.test/x',
+    'Votre colis attend...evil.test/suivi',
+    'voir/evil.test',
+    '-evil.test']) {
+    assert.deepEqual(seen(message), [['evil.test', 'blocked', 'on-your-blocklist']], message);
+  }
+  // Deux adresses séparées par une virgule sont deux liens.
+  assert.deepEqual(seen('https://ok.test/a,https://evil.test/b').map((item) => item[0]), ['ok.test', 'evil.test']);
+  assert.deepEqual(seen('x@mon-site.fr y@sous.orange.fr jean-paul.dupont@orange.fr'), []);
+});
+
+test('même hôte dans les deux langages', () => {
+  const listed = new Set(['xn--strae-oqa.test', '192.168.1.1', 'evil.test']);
+  for (const message of ['http://straße.test/login',
+    'https://xn--strae-oqa.test',
+    'https://STRAẞE.test']) {
+    assert.deepEqual(seen(message, listed), [['xn--strae-oqa.test', 'blocked', 'on-your-blocklist']], message);
+  }
+  assert.deepEqual(seen('http://192.168.1.1/', listed)[0].slice(0, 2), ['192.168.1.1', 'blocked']);
+  for (const message of ['http://192.168.001.001/',
+    'http://3232235777/a',
+    'http://0xC0A80101/',
+    'http://[::1]/',
+    'https://a–b.evil.test',
+    'https://evil.test–merci.beaucoup',
+    'https://i❤.example',
+    'https://xn--a.test',
+    'https://evil.testمرحبا']) {
+    assert.deepEqual(seen(message, listed), [[null, 'unreadable', 'not-a-readable-address']], message);
+  }
+  assert.deepEqual(['https://faß.test', 'https://ΑΣ.test', 'https://उदाहरण.test'].map((m) => seen(m)[0][0]),
+    ['xn--fa-hia.test', 'xn--mxa0b.test', 'xn--p1b6ci4b4b3a.test']);
+});
+
 test('les signaux', () => {
   all(['http://banque.example@autre.test/x'], ['suspect', 'text-before-at-sign']);
   all(['[ici](javascript:alert(1))', '[ici](data:text/html,x)'], ['suspect', 'not-a-web-address']);
@@ -57,7 +102,7 @@ test('les faux signalements annoncés', () => {
 });
 
 test('les limites annoncées', () => {
-  all(['https://ok.example/r?to=https%3A%2F%2Fautre.test', 'https://ok.example/r#//autre.test/p',
+  all(['https://evil.testmerci', 'https://ok.example/https://evil.test', 'https://ok.example/r?to=https%3A%2F%2Fautre.test', 'https://ok.example/r#//autre.test/p',
     'https://bit.ly/abc', 'http://192.0.2.1/a'], ['no-signal', 'nothing-matched']);
   assert.deepEqual(seen('192.0.2.1/login'), []);
   const html = '<a href="https://autre.test/">banque.example</a>';

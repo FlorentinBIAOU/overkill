@@ -9,8 +9,15 @@
  * gives the reason.
  *
  * Not seen: a link shortener, which hides where it goes (put its host in the set to
- * hold such links), a number written instead of a name, and a second address carried
- * in the query or the fragment, so a trusted site that forwards elsewhere passes.
+ * hold such links), and a second address carried in the path, the query or the
+ * fragment, so a trusted site that forwards elsewhere passes. A letter stuck to the end
+ * of a host is read as part of it, as a browser does: "a.testthanks" is another
+ * name.
+ *
+ * "unreadable" is a link to hold, not a safe one. It covers an IP address written as
+ * anything but four plain decimal numbers ("3221225985", "192.0.2.001", IPv6) and a
+ * name with a sign before its last dot, such as an emoji. A sign after the last dot, a
+ * curly quote or a dash, is left out of the host.
  *
  * "no-signal" means nothing here saw anything, not that the link is safe: a page
  * put online today, under a name of its own, passes. Redirects are not followed:
@@ -29,24 +36,44 @@
  */
 
 export const MAX_MESSAGE = 20000;
-// Characters a reader never sees: soft hyphen, zero-width ones, byte order mark.
-const INVISIBLE = /[\xAD\u{200B}\u{200C}\u{200D}\u{2060}\u{FEFF}]/gu;
+// Characters a reader never sees: soft hyphen, zero-width and direction marks, variation selectors.
+const INVISIBLE = /[\xAD\u{34F}\u{200B}-\u{200F}\u{202A}-\u{202E}\u{2060}-\u{206F}\u{FE00}-\u{FE0F}\u{FEFF}]/gu;
 const MARKDOWN = /\[([^[\]]{0,500})\]\(\s{0,5}<?([^\s)>]{1,2000})[^)\n]{0,200}\)/g;
 // A name may hold accented letters: \w alone would cut "société.example" in two.
 const WORD = '\\p{L}\\p{N}_';
-const NAME = `(?<![${WORD}@./-])(?:[\\p{L}\\p{N}][${WORD}-]{0,62}\\.){1,10}`;
-const BARE = new RegExp(`(?:https?://|(?<![${WORD}@.-])www\\.)[^\\s<>"«»“”]+|${NAME}`
-  + `\\p{L}{2,24}(?![${WORD}@-])(?:[:/?#][^\\s<>"«»“”]*)?`, 'giu');
+// Not inside an e-mail address, nor in the middle of a name.
+const NAME = `(?<![${WORD}@])(?<![${WORD}][.-])(?<![${WORD}]--)(?:[\\p{L}\\p{N}][${WORD}-]{0,62}\\.){1,10}`;
+// An address ends where a sign such as a comma introduces the next one.
+const REST = `(?:(?![^${WORD}/=?&#%:.@+-](?:https?://|www\\.))[^\\s<>"«»“”])`;
+const BARE = new RegExp(`(?:https?://|(?<![${WORD}@.-])www\\.)${REST}+|${NAME}`
+  + `\\p{L}{2,24}(?![${WORD}@-])(?:[:/?#]${REST}*)?`, 'giu');
+const RTL = /[\p{Script=Arabic}\p{Script=Hebrew}]/u;
+const LTR = /[^\P{L}\p{Script=Arabic}\p{Script=Hebrew}]/u;
 const SHOWN = new RegExp(`(?:https?://|www\\.)[^\\s<>]+|${NAME}(?:com|net|org|fr|be|ch|ca|de|uk|io|co|info|gov|test|example)(?![${WORD}@-])`, 'giu');
 
-/** { hasAt, host, query, fragment } of a web address as a browser reads it, or null. */
+/** { hasAt, host } of a web address, or null. A sign stuck after the host is left out. */
 function parse(link) {
   const rest = link.trim().replace(/^(https?:)?[/\\]*/i, '').replaceAll('\\', '/');
+  const [authority] = rest.split(/[/?#]/);
+  let place = '%';
+  try {
+    place = decodeURIComponent(authority.slice(authority.lastIndexOf('@') + 1));
+  } catch { /* badly encoded: not guessed */ }
+  // Engines disagree on the capital sharp s: "ẞ" is read as "ß", as in Python.
+  place = place.replace(INVISIBLE, '').normalize('NFKC').replaceAll('。', '.').replaceAll('ẞ', 'ß');
+  if (/[%\u{FFFD}]/u.test(place)) return null;
+  const labels = place.replace(/(?<![^\p{L}\p{M}\p{N}])[^\p{L}\p{M}\p{N}]+$/u, '').split('.');
+  const last = labels.pop().replace(/[^\p{L}\p{M}\p{N}_:-].*$/su, '');
+  if (last === '' || /[^\p{L}\p{M}\p{N}_:-]/u.test(labels.join(''))) return null;
+  const name = [...labels, last].join('.');
+  // Left-to-right and right-to-left letters do not mix in a label.
+  if (name.split('.').some((label) => RTL.test(label) && LTR.test(label))) return null;
   // The reserved base only gives the scheme: after "//" the host is always the link's own.
-  const url = URL.parse(`//${rest}`, 'http://example.com');
-  const host = url?.hostname.replace(/^\[|\]$/g, '').replace(/(?<!\.)\.+$/, '') ?? '';
-  if (!/^(?:[a-z0-9_.-]+|[0-9a-f.]*:[0-9a-f:.]*)$/.test(host)) return null;
-  return { hasAt: /^[^/?#]*@/.test(rest), host };
+  const host = URL.parse(`//${name}`, 'http://example.com')?.hostname ?? '';
+  if (!/^(?:[a-z0-9_-]{1,63}\.)*[a-z0-9_-]{1,63}$/.test(host)) return null;
+  // A browser turns 3221225985 into 192.0.2.1: only four plain decimal numbers are accepted here.
+  if (/^[\d.]+$/.test(host) && host !== name.split(':')[0]) return null;
+  return { hasAt: authority.includes('@'), host };
 }
 
 const site = (host) => `.${host.replace(/^www\./, '')}`;
@@ -67,7 +94,7 @@ function checkLink(link, shown, blocked) {
   const listed = host.split('.').some((_, i, labels) => blocked.has(labels.slice(i).join('.')));
   if (listed) return report('blocked', 'on-your-blocklist', host);
   if (hasAt) return report('suspect', 'text-before-at-sign', host);
-  const another = (shown.match(SHOWN) ?? []).some((named) => elsewhere(named.replace(/[.,;:!?)]$/, ''), host));
+  const another = (shown.match(SHOWN) ?? []).some((named) => elsewhere(named, host));
   if (another) return report('suspect', 'text-shows-another-site', host);
   return report('no-signal', 'nothing-matched', host);
 }
@@ -80,7 +107,7 @@ export function checkMessage(message, blocked = new Set()) {
   // A target starting with "#" or a single "/" stays on your own site.
   const found = [...text.matchAll(MARKDOWN)].filter((m) => !/^(?:#|\.{0,2}\/(?!\/)|(?:mailto|tel):)/i.test(m[2])).map((m) => [m[2], m[1]]);
   for (const [match] of text.replace(MARKDOWN, ' ').matchAll(BARE)) {
-    const link = match.replace(/(?<![.,;:!?\]}'*_])[.,;:!?\]}'*_]+$/, '');
+    const link = match.replace(/(?<![.,;:!?\]}'*_‘’`|])[.,;:!?\]}'*_‘’`|]+$/, '');
     // A closing bracket belongs to the address only if the address opened one.
     found.push([link.includes('(') ? link : link.replace(/(?<!\))\)+$/, ''), '']);
   }

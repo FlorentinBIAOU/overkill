@@ -32,6 +32,48 @@ def test_la_liste_de_blocage():
     assert seen("https://a.shared.test/x", {"shared.test"})[0][1] == "blocked"
 
 
+def test_un_signe_colle_apres_l_hote_ne_cache_pas_l_hote():
+    for message in ["Va voir ‘https://evil.test’ vite",
+                    "https://evil.test’",
+                    "https://evil.test–merci",
+                    "«https://evil.test»",
+                    "https://evil.test’/a",
+                    "https://evil.test:80’",
+                    "https://evil.test|",
+                    "`https://evil.test`",
+                    "https://evil.test🎁",
+                    "https://evil.test%E2%80%99",
+                    "https://ok.test’@evil.test/x",
+                    "Votre colis attend...evil.test/suivi",
+                    "voir/evil.test",
+                    "-evil.test"]:
+        assert seen(message) == [("evil.test", "blocked", "on-your-blocklist")], message
+    # Deux adresses séparées par une virgule sont deux liens.
+    assert [item[0] for item in seen("https://ok.test/a,https://evil.test/b")] == ["ok.test", "evil.test"]
+    assert seen("x@mon-site.fr y@sous.orange.fr jean-paul.dupont@orange.fr") == []
+
+
+def test_meme_hote_dans_les_deux_langages():
+    listed = {"xn--strae-oqa.test", "192.168.1.1", "evil.test"}
+    for message in ["http://straße.test/login",
+                    "https://xn--strae-oqa.test",
+                    "https://STRAẞE.test"]:
+        assert seen(message, listed) == [("xn--strae-oqa.test", "blocked", "on-your-blocklist")], message
+    assert seen("http://192.168.1.1/", listed)[0][:2] == ("192.168.1.1", "blocked")
+    for message in ["http://192.168.001.001/",
+                    "http://3232235777/a",
+                    "http://0xC0A80101/",
+                    "http://[::1]/",
+                    "https://a–b.evil.test",
+                    "https://evil.test–merci.beaucoup",
+                    "https://i❤.example",
+                    "https://xn--a.test",
+                    "https://evil.testمرحبا"]:
+        assert seen(message, listed) == [(None, "unreadable", "not-a-readable-address")], message
+    assert [seen(m)[0][0] for m in ["https://faß.test", "https://ΑΣ.test", "https://उदाहरण.test"]] == [
+        "xn--fa-hia.test", "xn--mxa0b.test", "xn--p1b6ci4b4b3a.test"]
+
+
 def test_les_signaux():
     assert one("http://banque.example@autre.test/x") == ("suspect", "text-before-at-sign")
     assert one("[ici](javascript:alert(1))") == ("suspect", "not-a-web-address")
@@ -62,7 +104,7 @@ def test_les_faux_signalements_annonces():
 
 
 def test_les_limites_annoncees():
-    for message in ["https://ok.example/r?to=https%3A%2F%2Fautre.test", "https://ok.example/r#//autre.test/p",
+    for message in ["https://evil.testmerci", "https://ok.example/https://evil.test", "https://ok.example/r?to=https%3A%2F%2Fautre.test", "https://ok.example/r#//autre.test/p",
                     "https://bit.ly/abc", "http://192.0.2.1/a"]:
         assert one(message) == ("no-signal", "nothing-matched"), message
     assert seen("192.0.2.1/login") == []
