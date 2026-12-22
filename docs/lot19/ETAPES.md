@@ -20,12 +20,12 @@
 | 14 | `spot-a-domain-name-imitating-yours` | S | acceptée | 62afbd0 | N0, comparaison après rabattement des sosies |
 | 15 | `know-which-ai-bots-your-site-lets-in` | S | acceptée | cf80f2f | N0, RFC 9309 et table datée de vingt robots |
 | 16 | `spot-an-instruction-trying-to-hijack-an-ai` | O | à faire |  | rédaction interrompue, fichiers éventuels non commités et non vérifiés |
-| 17 | `detect-scam-links-in-messages` | S | refusée | 449785c | N0, liste de blocage et signaux lus dans le lien |
+| 17 | `detect-scam-links-in-messages` | S | brouillon | 1555e3c | N0, liste de blocage et signaux lus dans le lien ; deux refus : la correction signale à tort un lien honnête dont le texte affiché est une adresse avec chemin, sans `https://` |
 | 18 | `find-personal-data-in-a-spreadsheet` | S | à faire |  | rédaction interrompue, fichiers éventuels non commités et non vérifiés |
 | 19 | `block-abusive-login-attempts` | S | acceptée | b4a0173 | N0, trois compteurs, vérification sans blocage du compte |
 | 20 | `check-a-bot-is-who-it-claims-to-be` | S | acceptée | 6d65b92 | N0, DNS inverse puis direct, listes d'adresses publiées |
 | 21 | `limit-the-files-an-ai-agent-can-read` | S | acceptée | 031113a | N0, chemin résolu puis comparé au dossier autorisé |
-| 22 | `limit-the-addresses-an-ai-agent-can-call` | O | à faire |  | rédaction interrompue, fichiers éventuels non commités et non vérifiés |
+| 22 | `limit-the-addresses-an-ai-agent-can-call` | O | écrite | 07b57cb | N0, liste d'hôtes, adresses publiques, connexion à l'adresse contrôlée |
 | 23 | `stop-an-ai-agent-going-in-circles` | S | écrite | 19c41a2 | N0, appels et résultats répétés, cycles courts, plafond |
 | 24 | `display-an-ai-answer-without-running-it` | S | à faire |  |  |
 | 25 | `avoid-paying-twice-for-the-same-ai-question` | O | à faire |  |  |
@@ -74,3 +74,4 @@
 - Seul changement hors contenu en plus de ceux de la mission : `tests/search.spec.mjs` attendait « Page 1 sur 9 » en dur, ce que les 225 intitulés de la feuille de route rendent faux. Le nombre de pages est maintenant calculé depuis ce fichier, comme les autres attentes du même test.
 - Fiche 4 : deux refus, donc brouillon, non publiée. Le motif restant est étroit et l'avis en donne la correction : c'est la première à reprendre dans un prochain lot. La remplaçante prévue, `detect-copied-text-between-documents`, est écrite à sa place.
 - Dépendances ajoutées pour la fiche 24 : `nh3` 0.3.8 (MIT), `dompurify` 3.5.2 (MPL-2.0 ou Apache-2.0) et `jsdom` 28.1.0 (MIT), dernière série qui accepte le Node 22.12 déclaré dans `package.json`.
+- Fiche 17 : deux refus, donc brouillon, non publiée. Les deux motifs du premier avis sont levés ; le second porte sur une fausse alerte créée par la correction. Reprise courte dans un prochain lot.

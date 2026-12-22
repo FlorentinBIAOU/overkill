@@ -1,6 +1,41 @@
 REFUSÉE
 
-# Relecture D, 22 décembre 2026
+# Seconde lecture, 22 décembre 2026, sur la correction 1555e3c
+
+Je n’ai revu que les points refusés et leurs effets, pas toute la fiche.
+
+## Motif : la correction crée une fausse alerte sur un lien honnête
+
+Le texte affiché et la cible sont identiques. Sorties identiques en Python et en JavaScript.
+
+| Entrée | Avant la correction | Maintenant | Attendu |
+|---|---|---|---|
+| `[github.com/nom/nom.github.io](https://github.com/nom/nom.github.io)` | `no-signal` | `suspect`, `text-shows-another-site` | `no-signal` |
+| `[fr.trustpilot.com/review/boutique.fr](https://fr.trustpilot.com/review/boutique.fr)` | `no-signal` | `suspect`, `text-shows-another-site` | `no-signal` |
+| `[web.archive.org/web/2020/old.example](https://web.archive.org/web/2020/old.example)` | `no-signal` | `suspect`, `text-shows-another-site` | `no-signal` |
+| `[https://whois.com/whois/orange.fr](https://whois.com/whois/orange.fr)` (témoin, avec `https://`) | `no-signal` | `no-signal` | conforme |
+
+Pour relever `voir/evil.test`, `NAME` accepte désormais un nom après une barre oblique. `SHOWN` utilise le même `NAME`, mais ne lit pas le chemin d’une adresse affichée sans `https://` : le dernier morceau du chemin est donc pris pour un second site. La raison rendue est fausse, puisque le texte montre bien le site où mène le lien (R14), et ni la docstring ni le verdict n’annoncent ce cas. Il suffit que `SHOWN` consomme le chemin, comme `BARE` le fait déjà : la même adresse hors Markdown sort `no-signal`.
+
+## Revérifié
+
+- **Motif 1, levé.** `‘https://evil.test’`, `https://evil.test’`, `https://evil.test–merci`, et aussi le tiret cadratin, l’emoji, `:443’` et `’:80/a` : hôte `evil.test`, `blocked`, dans les deux langages.
+- **Motif 2, levé.** `straße.test` donne `xn--strae-oqa.test`, `blocked`, dans les deux. `192.168.001.001`, `3232235777` et `0xC0A80101` sortent `unreadable` dans les deux, et la docstring dit de retenir ces liens. `192.168.1.1`, avec ou sans port, reste `blocked`.
+- **Remarque sur les adresses collées, prise en compte** : `attend...evil.test/suivi`, `voir/evil.test` et `-evil.test` sont bloqués. Les adresses de courriel ne sont toujours pas prises pour des liens.
+- **Écarts entre langages** : aucun sur près de quarante mille textes tirés au hasard à partir de morceaux d’adresses et de ponctuation, ni sur mes quatre-vingts entrées écrites à la main.
+- **Noms accentués ou non latins** (français, allemand, russe, arabe, japonais, thaï) : toujours lus.
+- Tests de la fiche verts. `check-figures` et `check-raisons` restent rouges dans le dépôt, sans viser cette fiche. Docstring et verdict modifiés disent la même chose en français et en anglais.
+
+## Remarques
+
+- Les chemins de fichiers sont maintenant relevés comme des liens sans signal : `src/main.py`, `/home/moi/notes.md`. La docstring le dit déjà pour `README.md`.
+- Un nom à emoji ou à point médian catalan (`i❤.test`, `l·l.test`) sort `unreadable` : annoncé pour l’emoji, et prudent.
+
+---
+
+# Premier avis, 22 décembre 2026 (les deux motifs sont levés ci-dessus)
+
+REFUSÉE
 
 ## Motif 1 : un hôte de la liste de blocage passe en « no-signal »
 
