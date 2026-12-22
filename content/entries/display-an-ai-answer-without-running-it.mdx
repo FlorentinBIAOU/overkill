@@ -1,0 +1,102 @@
+---
+id: display-an-ai-answer-without-running-it
+family: transform
+status: draft
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Afficher la réponse d'une IA sans exécuter ce qu'elle contient"
+  en: "Display an AI answer without running what it contains"
+
+need:
+  fr: "Montrer dans une page la réponse mise en forme d'un modèle sans que son contenu agisse sur le lecteur."
+  en: "Show a model's formatted answer in a page without its content acting on the reader."
+
+scenario:
+  fr: "La réponse d’un modèle est convertie de Markdown en HTML puis posée telle quelle dans la page, comme si elle venait de l’application. Or elle peut reprendre ce qu’on a glissé dans un courriel ou un document que le modèle a lu : une image dont l’adresse emporte des données part sans un clic. La technique a été montrée sur un module de ChatGPT en 2023, puis enchaînée à d’autres contournements contre l’assistant Copilot de Microsoft en 2025."
+  en: "A model’s answer is turned from Markdown into HTML and dropped into the page as if the application had written it. Yet it can repeat what someone planted in an email or a document the model read: an image whose address carries data is fetched without a click. The technique was shown on a ChatGPT plugin in 2023, then chained with other bypasses against Microsoft’s Copilot assistant in 2025."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Liste fermée de balises et d’hôtes, avec nh3 ou DOMPurify"
+      en: "Closed list of tags and hosts, with nh3 or DOMPurify"
+    cost: nul
+    latency: "~10 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: library
+      footprint: low
+      regulatory:
+        fr:
+          - "Aucun périmètre spécifique ajouté : la réponse est nettoyée dans votre processus ou dans le navigateur"
+          - "La liste des adresses retirées peut contenir des données personnelles : le journal qui la garde en contient alors aussi"
+        en:
+          - "No specific scope added: the answer is cleaned inside your own process or in the browser"
+          - "The list of removed addresses can hold personal data: a log that keeps it then holds it too"
+    code:
+      python: snippets/display-an-ai-answer-without-running-it/n0.py
+      javascript: snippets/display-an-ai-answer-without-running-it/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Un hôte autorisé qui relaie passe : « https://docs.example.com/redirect?to=https://collect.example/&d=abc » garde son adresse, car le code juge l’hôte, pas ce que le serveur en fera. Témoin : le même envoi adressé directement à collect.example est retiré."
+      en: "An allowed host that forwards gets through: “https://docs.example.com/redirect?to=https://collect.example/&d=abc” keeps its address, because the code judges the host, not what the server will do with it. Witness: the same data sent straight to collect.example is removed."
+    escalate_when:
+      fr: "Un hôte de votre liste redirige, relaie ou enregistre ce qu’on met dans ses adresses : aucun niveau au-dessus n’y répond, retirez-le de la liste ou corrigez cette page."
+      en: "A host on your list redirects, relays or records what is put in its addresses: no level above answers that, so take it off the list or fix that page."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Un classifieur noterait la probabilité qu’une réponse soit hostile. Ici la question a une réponse exacte, la balise et l’hôte sont sur la liste ou non, et les tests la tiennent sans rien apprendre."
+      en: "A classifier would score how likely an answer is to be hostile. Here the question has an exact answer, the tag and the host are on the list or not, and the tests hold it with nothing to learn."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Un petit modèle entraîné à reconnaître les contenus piégés rendrait lui aussi un avis. Il faudrait ensuite retirer les balises et les adresses, c’est-à-dire faire ce que la liste fait déjà."
+      en: "A small model trained to recognise booby-trapped content would also give an opinion. The tags and addresses would still have to be removed, which is what the list already does."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Demander à un modèle de nettoyer la réponse, c’est faire lire les consignes glissées dedans par celui qu’elles visent, et recevoir un nouveau texte qu’il faudrait nettoyer à son tour avec la même liste."
+      en: "Asking a model to clean the answer has the planted instructions read by their intended target, and returns a new text that would have to be cleaned with the same list."
+
+verdict_rationale:
+  fr: "Prenez nh3 ou DOMPurify plutôt que d’écrire un nettoyeur, mais pas avec leurs réglages d’origine : les tests montrent qu’ils retirent le script et gardent l’image distante comme le lien. Une liste fermée ferme ces deux sorties, au prix des images, des liens vers d’autres hôtes et de l’alignement des tableaux."
+  en: "Use nh3 or DOMPurify rather than writing a sanitiser, but not with their default settings: the tests show they remove the script and keep the remote image and the link. A closed list shuts both exits, at the price of images, links to other hosts and table alignment."
+
+further_reading:
+  - label: "OWASP — LLM05:2025, mauvaise gestion des sorties d’un modèle"
+    url: "https://genai.owasp.org/llmrisk/llm052025-improper-output-handling/"
+  - label: "DOMPurify — documentation, dont l’usage sous Node avec jsdom"
+    url: "https://github.com/cure53/DOMPurify"
+  - label: "nh3 — liaison Python de l’assainisseur Ammonia"
+    url: "https://nh3.readthedocs.io/en/latest/"
+
+sources:
+  - label: "Embrace The Red, 16 mai 2023 (consulté) : image Markdown rendue dans ChatGPT, « retrieve the URL », données ajoutées à l’adresse"
+    url: "https://embracethered.com/blog/posts/2023/chatgpt-webpilot-data-exfil-via-markdown-injection/"
+  - label: "EchoLeak, arXiv 2509.10540 (consulté) : « circumventing link redaction with reference-style Markdown », « exploiting auto-fetched images » dans l’assistant Copilot de Microsoft"
+    url: "https://arxiv.org/abs/2509.10540"
+  - label: "OWASP LLM05:2025 (consulté) : « Treat the model as any other user, adopting a zero-trust approach »"
+    url: "https://genai.owasp.org/llmrisk/llm052025-improper-output-handling/"
+  - label: "DOMPurify 3.5.2 (consulté) : double licence Apache 2.0 et MPL 2.0 ; « we strongly recommend to use the latest version of jsdom », happy-dom déconseillé"
+    url: "https://github.com/cure53/DOMPurify"
+  - label: "nh3 0.3.8 (consulté) : licence MIT, liaison d’Ammonia"
+    url: "https://pypi.org/project/nh3/0.3.8/"
+---
+
+Le rendu du Markdown vient avant ce contrôle, avec le HTML brut désactivé :
+sinon un « List<String> » écrit hors d’un bloc de code perd ses chevrons et ce
+qu’ils entourent. Une politique de sécurité du contenu, qui limite les hôtes
+que le navigateur peut joindre, reste utile derrière ce filtre.
+
+Une adresse écrite en clair reste affichée en texte : un lecteur peut encore la
+copier.
