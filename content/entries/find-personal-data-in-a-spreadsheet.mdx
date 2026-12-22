@@ -15,8 +15,8 @@ need:
   en: "Know which columns of a file hold personal data before sharing or archiving it."
 
 scenario:
-  fr: "Un export part chez un prestataire ou dans une archive, et quelqu’un l’a parcouru à l’œil, ou l’a collé dans un assistant en demandant quelles colonnes sont sensibles. Les adresses électroniques, les IBAN et les numéros de sécurité sociale ont une forme et une clé de contrôle : une règle les reconnaît. Les noms rangés sous « Suivi par » ou « Contact » n’en ont pas."
-  en: "An export goes to a contractor or into an archive, after somebody skimmed it, or pasted it into an assistant to ask which columns are sensitive. Email addresses, IBANs and French social security numbers have a shape and a check digit: a rule recognises them. Names filed under “Handled by” or “Contact” have neither."
+  fr: "Un export part chez un prestataire ou dans une archive, et quelqu’un l’a parcouru à l’œil, ou l’a collé dans un assistant en demandant quelles colonnes sont sensibles. Les adresses électroniques, les IBAN et les numéros de sécurité sociale ont une forme, et les deux derniers une clé de contrôle : une règle les reconnaît. Les noms rangés sous « Suivi par » ou « Contact » n’en ont pas."
+  en: "An export goes to a contractor or into an archive, after somebody skimmed it, or pasted it into an assistant to ask which columns are sensitive. Email addresses, IBANs and French social security numbers have a shape, and the last two a check digit: a rule recognises them. Names filed under “Handled by” or “Contact” have neither."
 
 rungs:
   - level: N0
@@ -25,7 +25,7 @@ rungs:
       fr: "En-têtes connus, motifs et clés de contrôle, colonne par colonne"
       en: "Known headers, patterns and check digits, column by column"
     cost: nul
-    latency: "~10 ms"
+    latency: "~100 ms"
     risks:
       data_egress: none
       deterministic: true
@@ -53,8 +53,8 @@ rungs:
   - level: N1
     available: false
     unavailable_reason:
-      fr: "Une liste de prénoms confond le produit et la personne : elle signale « Chaise Louis » et « Lampe Victoria », et ne contient pas « Ramel ». Un classifieur de colonnes entraîné chez vous demanderait des colonnes déjà étiquetées, quand un modèle de noms se télécharge au niveau N2."
-      en: "A list of first names cannot tell a product from a person: it flags “Chaise Louis” (a chair) and “Lampe Victoria” (a lamp), and does not hold “Ramel”. A column classifier trained in-house would need columns already labelled, when a name model can be downloaded at level N2."
+      fr: "Une liste de prénoms confond le produit et la personne : dès qu’elle contient « Louis » et « Victoria », elle signale « Chaise Louis » et « Lampe Victoria ». Elle manque un nom de famille seul, comme « Ramel ». Un classifieur de colonnes entraîné chez vous demanderait des colonnes déjà étiquetées, quand un modèle de noms se télécharge au niveau N2."
+      en: "A list of first names cannot tell a product from a person: once it holds “Louis” and “Victoria”, it flags “Chaise Louis” (a chair) and “Lampe Victoria” (a lamp). It misses a surname on its own, such as “Ramel”. A column classifier trained in-house would need columns already labelled, when a name model can be downloaded at level N2."
 
   - level: N2
     available: true
@@ -62,7 +62,7 @@ rungs:
       fr: "Les mêmes règles, plus Presidio auto-hébergé pour les noms"
       en: "The same rules, plus self-hosted Presidio for names"
     cost: faible
-    latency: "~1 s"
+    latency: ">1 s"
     risks:
       data_egress: own-infra
       deterministic: true
@@ -94,8 +94,8 @@ rungs:
       en: "Sending the values to a model hosted elsewhere hands the data over before knowing they are personal, which is what the need sets out to control. Sending the headers alone says nothing about what a “Handled by” column holds."
 
 verdict_rationale:
-  fr: "N2, parce qu’une colonne de noms oubliée coûte plus cher qu’une fausse alerte à relire. Sur les colonnes d’essai écrites pour cette fiche, N0 ne signale aucune des six colonnes de personnes ; N2 signale les six, et aussi deux des cinq autres en français, trois en anglais. Restez à N0 si vous choisissez vous-même les en-têtes et que personne n’écrit de nom ailleurs."
-  en: "N2, because a missed column of names costs more than a false alert to review. On the trial columns written for this page, N0 flags none of the six columns of people; N2 flags all six, and also two of the five others in French, three in English. Stay at N0 if you choose the headers yourself and nobody writes names anywhere else."
+  fr: "N2, parce qu’une colonne de noms oubliée coûte plus cher qu’une fausse alerte à relire. Sur les colonnes d’essai écrites pour cette fiche, N0 ne signale aucune des six colonnes de personnes ; N2 signale les six, et aussi deux des cinq autres en français (modèle « fr_core_news_md »), trois en anglais (« en_core_web_md » ; celui que le service charge d’origine, « en_core_web_lg », n’a pas été mesuré). Restez à N0 si vous choisissez vous-même les en-têtes et que personne n’écrit de nom ailleurs."
+  en: "N2, because a missed column of names costs more than a false alert to review. On the trial columns written for this page, N0 flags none of the six columns of people; N2 flags all six, and also two of the five others in French (model “fr_core_news_md”), three in English (“en_core_web_md”; the one the service loads out of the box, “en_core_web_lg”, was not measured). Stay at N0 if you choose the headers yourself and nobody writes names anywhere else."
 
 further_reading:
   - label: "Presidio — installer le service d’analyse (images Docker)"

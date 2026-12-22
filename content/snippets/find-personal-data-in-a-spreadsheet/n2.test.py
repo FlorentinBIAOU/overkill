@@ -72,6 +72,18 @@ def test_les_fausses_alertes_citees():
     assert names(one("Produit", ["Lampe Victoria", "Chaise Louis", "Table Oslo"])) == [("model", 2)]
 
 
+def test_ce_que_le_modele_prend_pour_des_personnes():
+    """« some products, cities or companies » : jamais une colonne de statuts, sur ces valeurs."""
+    expected = {"fr": {"Produit", "Société"}, "en": {"Product", "City", "Company"}}
+    for lang, columns in OTHERS.items():
+        assert {h for h, v in columns.items() if names(one(h, v, Recorded(lang), lang))} == expected[lang]
+
+
+def test_un_numero_social_etranger_est_vu_par_l_en_tete():
+    column = one("Social Security Number", ["123-45-6789"], Recorded("en"), "en")
+    assert column["findings"] == [{"kind": "social security number", "source": "header", "cells": 0}]
+
+
 def test_les_capitales_sont_aussi_essayees():
     assert "BENALI" not in NAMED["fr"]
     fake = Recorded()

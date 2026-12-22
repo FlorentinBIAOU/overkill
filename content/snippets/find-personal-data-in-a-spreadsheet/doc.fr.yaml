@@ -6,10 +6,12 @@ n0.py: |
 
   Niveau N0. Déterministe, bibliothèque standard seule. Pour chaque colonne : ce que les valeurs
   montrent (adresse électronique, téléphone, IBAN, numéro de sécurité sociale français, carte
-  bancaire, adresse IPv4), compté case par case, et ce que l'en-tête annonce (nom, adresse, date de
-  naissance, pièce d'identité, santé). IBAN, carte et numéro de sécurité sociale ne sont retenus que
-  si leur clé de contrôle est juste. Les valeurs sont aussi cherchées à l'intérieur d'une case : une
-  colonne de texte libre compte.
+  bancaire, adresse IPv4), compté case par case, et ce que l'en-tête annonce (ces mêmes types, et
+  nom, adresse, date de naissance, pièce d'identité, santé). Les valeurs sont aussi cherchées à
+  l'intérieur d'une case : une colonne de texte libre compte. IBAN, carte et numéro de sécurité
+  sociale ne sont lus dans les valeurs que si leur clé de contrôle est juste : un numéro masqué, mal
+  saisi ou tronqué, ou un numéro de sécurité sociale d'un autre pays, n'est signalé que si l'en-tête
+  l'annonce.
 
   `header_only` liste les types que les valeurs ne servent jamais à chercher et que l'en-tête
   n'annonce pas : pour ceux-là, « rien trouvé » veut dire « pas regardé ». Une colonne « Client »
@@ -17,18 +19,26 @@ n0.py: |
 
   Un numéro de téléphone est reconnu quand il commence par 0, 00 ou + : les numéros nationaux écrits
   autrement (Amérique du Nord, Espagne, mobiles italiens) sont manqués, comme un numéro saisi en
-  nombre, qui a perdu son zéro. Les tests de carte et d'IPv4 acceptent aussi certains numéros de
-  commande et de version : lisez les décomptes.
+  nombre, qui a perdu son zéro.
+
+  Une forme n'est pas une preuve, même quand toutes les cases comptent : ouvrez la colonne. Le test
+  du téléphone accepte aussi des codes-barres et des références complétées par des zéros qui
+  commencent par 0, celui de la carte certains numéros de commande à 16 chiffres, celui de l'IPv4
+  des numéros de version. Les cartes sont cherchées sur 15 ou 16 chiffres, ou de 17 à 19 écrits sans
+  espace. Une carte de 14 chiffres n'est reconnue qu'en groupes de 4, 6 et 4, parce qu'un SIRET a la
+  même longueur et la même clé de contrôle.
 
 n0.js: |
   Quelles colonnes d'un tableau contiennent des données personnelles, d'après l'en-tête et les valeurs.
 
   Niveau N0. Déterministe, bibliothèque standard seule. Pour chaque colonne : ce que les valeurs
   montrent (adresse électronique, téléphone, IBAN, numéro de sécurité sociale français, carte
-  bancaire, adresse IPv4), compté case par case, et ce que l'en-tête annonce (nom, adresse, date de
-  naissance, pièce d'identité, santé). IBAN, carte et numéro de sécurité sociale ne sont retenus que
-  si leur clé de contrôle est juste. Les valeurs sont aussi cherchées à l'intérieur d'une case : une
-  colonne de texte libre compte.
+  bancaire, adresse IPv4), compté case par case, et ce que l'en-tête annonce (ces mêmes types, et
+  nom, adresse, date de naissance, pièce d'identité, santé). Les valeurs sont aussi cherchées à
+  l'intérieur d'une case : une colonne de texte libre compte. IBAN, carte et numéro de sécurité
+  sociale ne sont lus dans les valeurs que si leur clé de contrôle est juste : un numéro masqué, mal
+  saisi ou tronqué, ou un numéro de sécurité sociale d'un autre pays, n'est signalé que si l'en-tête
+  l'annonce.
 
   `header_only` liste les types que les valeurs ne servent jamais à chercher et que l'en-tête
   n'annonce pas : pour ceux-là, « rien trouvé » veut dire « pas regardé ». Une colonne « Client »
@@ -36,8 +46,14 @@ n0.js: |
 
   Un numéro de téléphone est reconnu quand il commence par 0, 00 ou + : les numéros nationaux écrits
   autrement (Amérique du Nord, Espagne, mobiles italiens) sont manqués, comme un numéro saisi en
-  nombre, qui a perdu son zéro. Les tests de carte et d'IPv4 acceptent aussi certains numéros de
-  commande et de version : lisez les décomptes.
+  nombre, qui a perdu son zéro.
+
+  Une forme n'est pas une preuve, même quand toutes les cases comptent : ouvrez la colonne. Le test
+  du téléphone accepte aussi des codes-barres et des références complétées par des zéros qui
+  commencent par 0, celui de la carte certains numéros de commande à 16 chiffres, celui de l'IPv4
+  des numéros de version. Les cartes sont cherchées sur 15 ou 16 chiffres, ou de 17 à 19 écrits sans
+  espace. Une carte de 14 chiffres n'est reconnue qu'en groupes de 4, 6 et 4, parce qu'un SIRET a la
+  même longueur et la même clé de contrôle.
 
 n2.py: |
   Les règles de N0, plus un service Presidio auto-hébergé qui lit les valeurs à la recherche de noms.
@@ -55,7 +71,9 @@ n2.py: |
   d'identité et remarques de santé ne sont toujours vues que par l'en-tête.
 
   Les valeurs partent en HTTP vers le service que vous faites tourner. Tel quel, il ne charge qu'un
-  modèle anglais : une autre langue demande son modèle dans la configuration du service.
+  modèle anglais, en_core_web_lg : une autre langue demande son modèle dans la configuration du
+  service. Les résultats de cette page ont été relevés avec en_core_web_md et fr_core_news_md ; un
+  autre modèle peut trouver d'autres noms.
 
 n2.js: |
   Les règles de N0, plus un service Presidio auto-hébergé qui lit les valeurs à la recherche de noms.
@@ -73,4 +91,6 @@ n2.js: |
   d'identité et remarques de santé ne sont toujours vues que par l'en-tête.
 
   Les valeurs partent en HTTP vers le service que vous faites tourner. Tel quel, il ne charge qu'un
-  modèle anglais : une autre langue demande son modèle dans la configuration du service.
+  modèle anglais, en_core_web_lg : une autre langue demande son modèle dans la configuration du
+  service. Les résultats de cette page ont été relevés avec en_core_web_md et fr_core_news_md ; un
+  autre modèle peut trouver d'autres noms.

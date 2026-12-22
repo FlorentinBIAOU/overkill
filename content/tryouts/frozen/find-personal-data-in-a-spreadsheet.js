@@ -29,7 +29,7 @@ export default {
   },
 
   async run(input, lang) {
-    const [headers, ...rows] = String(input).split('\n').map((line) => line.split(';'));
+    const [headers, ...rows] = String(input).split(/\r?\n/).map((line) => line.split(';'));
     const named = new Set(NAMED[lang]);
     const analyze = async (texts) => texts.map((t) => (named.has(t) ? [{ entity_type: 'PERSON' }] : []));
     const report = await scanTableWithNames(headers, rows, analyze, lang);

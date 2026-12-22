@@ -63,6 +63,20 @@ test('les fausses alertes citées', async () => {
   assert.deepEqual(names(await one('Produit', ['Lampe Victoria', 'Chaise Louis', 'Table Oslo'])), [['model', 2]]);
 });
 
+test('ce que le modèle prend pour des personnes', async () => {
+  const expected = { fr: ['Produit', 'Société'], en: ['Product', 'City', 'Company'] };
+  for (const [lang, columns] of Object.entries(OTHERS)) {
+    const flagged = [];
+    for (const [h, v] of Object.entries(columns)) if (names(await one(h, v, recorded(lang), lang)).length) flagged.push(h);
+    assert.deepEqual(flagged, expected[lang]);
+  }
+});
+
+test("un numéro social étranger est vu par l'en-tête", async () => {
+  const column = await one('Social Security Number', ['123-45-6789'], recorded('en'), 'en');
+  assert.deepEqual(column.findings, [{ kind: 'social security number', source: 'header', cells: 0 }]);
+});
+
 test('les capitales sont aussi essayées', async () => {
   assert.ok(!NAMED.fr.includes('BENALI'));
   const fake = recorded();
