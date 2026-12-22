@@ -578,3 +578,5 @@ debug
 Whisper
 zxing
 cpp
+basetemp
+tail
