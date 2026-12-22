@@ -4,22 +4,22 @@
 
 | # | Fiche | M | État | Commit | Note |
 |---|---|---|---|---|---|
-| 1 | `check-a-package-suggested-by-an-ai` | O | acceptée | e9bfb53 | N0, lecture du registre : âge, versions, nom proche |
+| 1 | `check-a-package-suggested-by-an-ai` | O | en ligne | e9bfb53 | N0, lecture du registre : âge, versions, nom proche |
 | 2 | `find-hidden-text-in-a-document` | O | acceptée | 008262e | N0, page dessinée puis comparée à son texte |
-| 3 | `stop-an-ai-agent-running-a-destructive-command` | O | acceptée | 7ba42bf | N0, liste d'autorisés, options comprises, sans shell |
+| 3 | `stop-an-ai-agent-running-a-destructive-command` | O | en ligne | 7ba42bf | N0, liste d'autorisés, options comprises, sans shell |
 | 4 | `replace-personal-data-before-a-model-call` | O | brouillon | 7ced3c9 | N2, jetons stables, noms repérés par un petit modèle hébergé ; deux refus : de deux téléphones séparés par « / » ou « - », le second part à moitié en clair |
-| 5 | `cap-what-a-user-can-cost-in-ai-calls` | S | acceptée | 6aebffa | N0, réservation conditionnelle dans SQLite |
-| 6 | `detect-secrets-in-source-code` | S | acceptée | df8e9d6 | N0, formats publiés et noms de variables, tout l'historique |
-| 7 | `check-a-release-does-not-expose-source-code` | S | acceptée | 2900038 | N0, lecture de ce qui part vraiment, cartes de source ouvertes |
-| 8 | `check-whether-a-repository-reused-your-code` | O | acceptée | acacd60 | N0, empreintes de jetons, noms neutralisés |
-| 9 | `spot-a-visitor-scraping-a-whole-catalogue` | O | acceptée | 4b7fd6f | N0, couverture, répartition et ordre des pages par visiteur |
-| 10 | `set-a-decoy-page-to-spot-rogue-bots` | S | acceptée | c2acd63 | N0, page interdite dans robots.txt, lecture du journal |
+| 5 | `cap-what-a-user-can-cost-in-ai-calls` | S | en ligne | 6aebffa | N0, réservation conditionnelle dans SQLite |
+| 6 | `detect-secrets-in-source-code` | S | en ligne | df8e9d6 | N0, formats publiés et noms de variables, tout l'historique |
+| 7 | `check-a-release-does-not-expose-source-code` | S | en ligne | 2900038 | N0, lecture de ce qui part vraiment, cartes de source ouvertes |
+| 8 | `check-whether-a-repository-reused-your-code` | O | en ligne | acacd60 | N0, empreintes de jetons, noms neutralisés |
+| 9 | `spot-a-visitor-scraping-a-whole-catalogue` | O | en ligne | 4b7fd6f | N0, couverture, répartition et ordre des pages par visiteur |
+| 10 | `set-a-decoy-page-to-spot-rogue-bots` | S | en ligne | c2acd63 | N0, page interdite dans robots.txt, lecture du journal |
 | 11 | `redact-a-pdf-so-it-cannot-be-read-back` | O | acceptée | b78bff7 | N0, noircir puis remplacer la page par son image, avec relecture |
 | 12 | `find-a-database-table-open-to-everyone` | O | acceptée | 246df84 | N0, lecture de l'export du schéma |
-| 13 | `remove-location-from-a-photo-before-posting` | S | acceptée | 7629c85 | N0, JPEG : ne garder que l'image et l'orientation |
-| 14 | `spot-a-domain-name-imitating-yours` | S | acceptée | 62afbd0 | N0, comparaison après rabattement des sosies |
+| 13 | `remove-location-from-a-photo-before-posting` | S | en ligne | 7629c85 | N0, JPEG : ne garder que l'image et l'orientation |
+| 14 | `spot-a-domain-name-imitating-yours` | S | en ligne | 62afbd0 | N0, comparaison après rabattement des sosies |
 | 15 | `know-which-ai-bots-your-site-lets-in` | S | acceptée | cf80f2f | N0, RFC 9309 et table datée de vingt robots |
-| 16 | `spot-an-instruction-trying-to-hijack-an-ai` | O | à faire |  | rédaction interrompue, fichiers éventuels non commités et non vérifiés |
+| 16 | `spot-an-instruction-trying-to-hijack-an-ai` | O | écrite | b9c6d87 | N2, petit classifieur hébergé, français et anglais |
 | 17 | `detect-scam-links-in-messages` | S | brouillon | 1555e3c | N0, liste de blocage et signaux lus dans le lien ; deux refus : la correction signale à tort un lien honnête dont le texte affiché est une adresse avec chemin, sans `https://` |
 | 18 | `find-personal-data-in-a-spreadsheet` | S | à faire |  | rédaction interrompue, fichiers éventuels non commités et non vérifiés |
 | 19 | `block-abusive-login-attempts` | S | acceptée | b4a0173 | N0, trois compteurs, vérification sans blocage du compte |
@@ -27,12 +27,12 @@
 | 21 | `limit-the-files-an-ai-agent-can-read` | S | acceptée | 031113a | N0, chemin résolu puis comparé au dossier autorisé |
 | 22 | `limit-the-addresses-an-ai-agent-can-call` | O | écrite | 07b57cb | N0, liste d'hôtes, adresses publiques, connexion à l'adresse contrôlée |
 | 23 | `stop-an-ai-agent-going-in-circles` | S | écrite | 19c41a2 | N0, appels et résultats répétés, cycles courts, plafond |
-| 24 | `display-an-ai-answer-without-running-it` | S | à faire |  |  |
-| 25 | `avoid-paying-twice-for-the-same-ai-question` | O | à faire |  |  |
+| 24 | `display-an-ai-answer-without-running-it` | S | écrite | bc353a9 | N0, liste fermée de balises et d'hôtes, assainisseur établi |
+| 25 | `avoid-paying-twice-for-the-same-ai-question` | O | écrite | e59ab17 | N0, clé exacte sur la demande entière, par utilisateur |
 | 26 | `route-a-request-to-the-smallest-model-that-can-handle-it` | O | à faire |  |  |
 | 27 | `detect-ai-generated-text` | O | à faire |  |  |
-| 28 | `find-where-a-quoted-passage-comes-from` | S | à faire |  |  |
-| 29 | `check-dependencies-for-known-vulnerabilities` | S | à faire |  |  |
+| 28 | `find-where-a-quoted-passage-comes-from` | S | écrite | c037102 | N0, recherche exacte puis alignement mot à mot |
+| 29 | `check-dependencies-for-known-vulnerabilities` | S | écrite | e817f7d | N0, interrogation d'OSV par nom et version |
 | 30 | `check-you-are-allowed-to-use-a-library` | S | à faire |  |  |
 | 31 | `keep-dated-proof-of-your-work` | O | à faire |  |  |
 | 32 | `check-a-configuration-before-deployment` | S | à faire |  |  |
@@ -75,3 +75,4 @@
 - Fiche 4 : deux refus, donc brouillon, non publiée. Le motif restant est étroit et l'avis en donne la correction : c'est la première à reprendre dans un prochain lot. La remplaçante prévue, `detect-copied-text-between-documents`, est écrite à sa place.
 - Dépendances ajoutées pour la fiche 24 : `nh3` 0.3.8 (MIT), `dompurify` 3.5.2 (MPL-2.0 ou Apache-2.0) et `jsdom` 28.1.0 (MIT), dernière série qui accepte le Node 22.12 déclaré dans `package.json`.
 - Fiche 17 : deux refus, donc brouillon, non publiée. Les deux motifs du premier avis sont levés ; le second porte sur une fausse alerte créée par la correction. Reprise courte dans un prochain lot.
+- Fiche 24 : `check-egress` prenait un motif `https://(…` pour une adresse appelée. Le contrôle n'a pas été touché : l'extrait Python sépare le protocole du reste avant de comparer, à comportement égal (tests rejoués).
