@@ -1,0 +1,100 @@
+---
+id: block-disposable-email-addresses
+family: detect-filter
+status: published
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Écarter les adresses e-mail jetables"
+  en: "Turn away disposable email addresses"
+
+need:
+  fr: "Refuser à l'inscription les adresses temporaires qui rendront le compte injoignable quelques heures plus tard."
+  en: "Refuse throwaway addresses at sign-up, since the account becomes unreachable within hours."
+
+scenario:
+  fr: "Certains services prêtent une adresse le temps de recevoir un message de confirmation, puis l'oublient : le compte est créé, et plus rien ne lui parvient. On peut être tenté de demander à un modèle généraliste si l'adresse a l'air jetable. Or ce n'est pas une affaire d'apparence : c'est le fait, connu ou non, qu'un domaine appartient à un tel service, et des listes publiques le consignent."
+  en: "Some services lend an address for as long as it takes to receive a confirmation message, then forget it: the account exists, and nothing reaches it again. It is tempting to ask a general-purpose model whether an address looks disposable. Looks have nothing to do with it: what matters is whether a domain is known to belong to such a service, and public lists record that."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "La liste publique des domaines jetables, datée, avec exceptions pour les alias"
+      en: "The public list of disposable domains, dated, with exceptions for aliases"
+    cost: nul
+    latency: "<1 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr:
+          - "Aucun périmètre spécifique ajouté : l'adresse est comparée dans votre processus et n'est transmise à personne"
+          - "Refuser une inscription d'après une liste tenue par des tiers reste votre décision : la liste peut contenir une erreur"
+        en:
+          - "No specific scope added: the address is compared inside your own process and is sent to nobody"
+          - "Refusing a sign-up on the strength of a list kept by others remains your decision: the list can be wrong"
+    code:
+      python: snippets/block-disposable-email-addresses/n0.py
+      javascript: snippets/block-disposable-email-addresses/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Un domaine absent de votre liste passe : « essai@boite-neuve.example » ressort « not_listed », que le service ait ouvert hier ou n'ait jamais été signalé. Le témoin « essai@yopmail.com » est refusé."
+      en: "A domain missing from your list gets through: essai@boite-neuve.example comes back not_listed, whether the service opened yesterday or was never reported. The witness, essai@yopmail.com, is refused."
+    escalate_when:
+      fr: "Des comptes injoignables s'accumulent sur des domaines que la liste à jour ne contient pas : regardez alors vers quel serveur de courrier ils pointent (enregistrements MX) et ajoutez-les à votre propre liste."
+      en: "Unreachable accounts pile up on domains that an up-to-date list does not hold: look at which mail server they point to (MX records) and add them to a list of your own."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Un domaine est jetable à cause de ce que fait son exploitant, pas de la façon dont il s'écrit : « jetable.org » et « example.org » ont la même forme. Un classifieur sur le nom devinerait, et refuserait des personnes d'après une devinette."
+      en: "A domain is disposable because of what its operator does, not how it is spelled: jetable.org and example.org have the same shape. A classifier reading the name would be guessing, and would turn people away on a guess."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Un petit modèle hébergé chez vous ne lit que le texte de l'adresse, comme le niveau précédent : le fait qui manque n'y est pas écrit. Il faudrait le servir et le réentraîner sur les mêmes listes que l'on peut consulter directement."
+      en: "A small self-hosted model reads only the text of the address, like the level below: the missing fact is not written there. You would have to serve it and retrain it on the very lists you can look up directly."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Un modèle généraliste ne connaît que ce qui existait dans ses données d'entraînement, sans dire de quand date son savoir sur un domaine, et l'appel envoie l'adresse de la personne à un tiers. Une liste que vous chargez porte une date que vous connaissez."
+      en: "A general-purpose model knows only what was in its training data, cannot say how old its knowledge of a domain is, and the call sends the person’s address to a third party. A list you load carries a date you know."
+
+verdict_rationale:
+  fr: "N0, parce que la question est une appartenance à une liste, et que cette liste est publique. Le code rend l'âge de la liste, couvre les sous-domaines, épargne les alias et dit quand il n'a rien contrôlé. Un paquet épinglé à une version fige la liste au jour de sa publication : téléchargez plutôt le fichier du dépôt à intervalle régulier, et gardez la dernière copie valide si le téléchargement échoue. Une adresse hors liste n'est pas pour autant une adresse vivante : seul un message de confirmation montre que la boîte reçoit, et une adresse jetable le reçoit aussi."
+  en: "N0, because the question is whether a domain is on a list, and that list is public. The code reports the age of the list, covers subdomains, spares aliases and says when it checked nothing. A package pinned to a version freezes the list on the day it was published: download the repository file at regular intervals instead, and keep the last valid copy when a download fails. An address that is not listed is not necessarily a live one: only a confirmation message shows that the mailbox receives, and a throwaway address receives it too."
+
+further_reading:
+  - label: "disposable-email-domains — la liste publique et sa règle sur les sous-domaines"
+    url: "https://github.com/disposable-email-domains/disposable-email-domains"
+  - label: "RFC 5233 — la partie « +étiquette » d’une adresse"
+    url: "https://www.rfc-editor.org/rfc/rfc5233"
+
+sources:
+  - label: "disposable-email-domains, README (consulté) : licence CC0 ; « We cannot guarantee all of these can still be considered disposable » ; les domaines parents sont à essayer"
+    url: "https://github.com/disposable-email-domains/disposable-email-domains"
+  - label: "Fichier disposable_email_blocklist.conf du dépôt, relevé le 2026-12-22 : il contenait plusieurs centaines de domaines absents des paquets 0.0.304 et 2.9.0 publiés le 2026-12-15"
+    url: "https://github.com/disposable-email-domains/disposable-email-domains/blob/main/disposable_email_blocklist.conf"
+  - label: "disposable-email-domains sur PyPI (consulté) : version 0.0.304, publiée le 2026-12-15, licence MIT ; exécutée dans les tests"
+    url: "https://pypi.org/project/disposable-email-domains/0.0.304/"
+  - label: "disposable-email-domains-js sur npm (consulté) : version 2.9.0, licence CC0-1.0 ; son isDisposableEmail est exécuté dans les tests"
+    url: "https://www.npmjs.com/package/disposable-email-domains-js/v/2.9.0"
+  - label: "ivolo/disposable-email-domains, paquet npm 1.0.62 : wildcard.json (domaines refusés avec leurs sous-domaines) lu, non exécuté ; anonaddy.me et anonaddy.com y figurent"
+    url: "https://github.com/ivolo/disposable-email-domains"
+  - label: "Apple (consulté) : Hide My Email utilise @private.icloud.com ou @privaterelay.appleid.com"
+    url: "https://support.apple.com/en-us/105078"
+  - label: "Firefox Relay, FAQ (consultée) : les masques utilisent mozmail.com, avec des sous-domaines pour l'offre payante"
+    url: "https://relay.firefox.com/faq/"
+  - label: "DuckDuckGo (consulté) : les adresses sont en @duck.com"
+    url: "https://spreadprivacy.com/protect-your-inbox-with-duckduckgo-email-protection/"
+  - label: "addy.io, FAQ (consultée) : les domaines d'alias de l'offre gratuite sont anonaddy.me et anonaddy.com"
+    url: "https://addy.io/faq/"
+---

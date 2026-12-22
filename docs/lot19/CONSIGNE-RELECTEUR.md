@@ -24,3 +24,8 @@ obtenue et la sortie attendue. Le goût n'est pas un motif de refus.
   gravité se note à part, sous « Remarques », sans refuser.
 - La première ligne de l'avis est `ACCEPTÉE` ou `REFUSÉE`. Dis ce que tu as exécuté.
 - **Retour** : une ligne par fiche, avec le motif en quelques mots si elle est refusée.
+
+## Le corps du `.mdx` ne s'affiche pas
+
+Le site ne montre que les champs de l'en-tête, les extraits et la zone d'essai. Une limite
+écrite sous le second `---` est invisible : compte-la comme non dite.

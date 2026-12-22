@@ -1,0 +1,97 @@
+---
+id: limit-the-addresses-an-ai-agent-can-call
+family: decide-validate
+status: published
+verdict: N0
+
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Limiter les adresses qu’un agent IA peut appeler"
+  en: "Limit the addresses an AI agent can call"
+
+need:
+  fr: "Empêcher un assistant autonome de joindre un service interne ou une adresse que personne n’a autorisée."
+  en: "Keep an autonomous assistant from reaching an internal service or an address nobody approved."
+
+scenario:
+  fr: "Le premier réflexe est de vérifier que l’adresse commence par celle d’un site autorisé, puis de laisser le client web faire l’appel. Or « https://api.meteo.example.collecte.example » commence bien ainsi et mène ailleurs. Une redirection, ou un nom de domaine qui pointe vers le réseau interne, contourne aussi ce contrôle."
+  en: "The first reflex is to check that the address starts with an approved site, then let the web client make the call. Yet “https://api.meteo.example.collecte.example” does start that way and leads elsewhere. A redirect, or a domain name pointing into the internal network, gets around that check too."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Liste d’hôtes autorisés, et connexion à l’adresse contrôlée"
+      en: "A list of approved hosts, and a connection to the checked address"
+    cost: nul
+    latency: "~1 s"
+    risks:
+      data_egress: third-party
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr: ["L’adresse demandée, avec ce que l’agent y a écrit, est transmise au site appelé"]
+        en: ["The requested address, with whatever the agent wrote in it, is passed to the site called"]
+    code:
+      python: snippets/limit-the-addresses-an-ai-agent-can-call/n0.py
+      javascript: snippets/limit-the-addresses-an-ai-agent-can-call/n0.js
+      verification: stubbed
+    breaking_point:
+      fr: "Une adresse autorisée emporte ce que l’agent y écrit : « https://api.meteo.example/v1?ville=contrat-4417 » part, avec un numéro de contrat à la place de la ville. Le témoin : la même demande vers « collecte.example », absent de la liste, est refusée."
+      en: "An approved address carries away whatever the agent writes into it: “https://api.meteo.example/v1?ville=contrat-4417” is sent, with a contract number where the city should be. The witness: the same request to “collecte.example”, which is not on the list, is refused."
+    escalate_when:
+      fr: "L’agent peut lancer des commandes ou du code : un simple « curl » ne passe pas par cette fonction. Aucun modèle ne règle ce cas : il faut couper le réseau de l’agent et ne laisser sortir le trafic que par un relais qui filtre, tel que Smokescreen."
+      en: "The agent can run commands or code: a plain “curl” does not go through this function. No model settles that case; what it takes is cutting the agent’s network and letting traffic out only through a filtering proxy such as Smokescreen."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Un classifieur lirait le texte de l’adresse, qui ne dit pas où elle mène : dans les tests, la même adresse est autorisée quand son nom désigne un serveur public, puis refusée quand il désigne « 10.0.0.5 ». La réponse est dans le DNS, au moment de l’appel."
+      en: "A classifier would read the text of the address, which does not say where it leads: in the tests, the same address is allowed when its name points to a public server, then refused when it points to “10.0.0.5”. The answer lies in DNS, at the time of the call."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Un petit modèle hébergé chez vous recevrait le même texte, sans savoir vers quel serveur le nom mène. Il ajouterait un service à exploiter pour estimer ce que votre liste dit exactement."
+      en: "A small self-hosted model would receive the same text, without knowing which server the name leads to. It would add a service to run in order to estimate what your list states exactly."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Un modèle généraliste jugerait une adresse écrite par l’agent lui-même, sans voir ni le DNS ni la redirection que le site renverra. Savoir quels hôtes sont autorisés est votre décision : elle s’écrit dans une liste."
+      en: "A general-purpose model would judge an address written by the agent itself, seeing neither DNS nor the redirect the site will send back. Which hosts are approved is your decision, and a list is where it gets written down."
+
+verdict_rationale:
+  fr: "N0, avec un relais filtrant dès que l’agent lance des commandes. Dans les tests, comparer le début du texte laisse passer deux adresses que le nom entier arrête, et un nom contrôlé puis rappelé mène à une adresse interne. Le prix : chaque sous-domaine et chaque hôte de redirection doit être inscrit, sinon l’appel est refusé."
+  en: "N0, with a filtering proxy as soon as the agent runs commands. In the tests, comparing the start of the text lets through two addresses that the whole name stops, and a name checked then looked up again leads to an internal address. The price: every subdomain and every redirect host has to be listed, or the call is refused."
+
+further_reading:
+  - label: "OWASP — prévenir les appels détournés vers le réseau interne (SSRF)"
+    url: "https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html"
+  - label: "Smokescreen — un relais de sortie qui filtre par nom d’hôte"
+    url: "https://github.com/stripe/smokescreen"
+  - label: "request-filtering-agent — le contrôle des adresses internes pour Node, sans liste d’hôtes"
+    url: "https://github.com/azu/request-filtering-agent"
+
+sources:
+  - label: "OWASP, SSRF Prevention (consultée) : « Domain allowlisting alone does not prevent DNS rebinding. » ; « A second, unchecked DNS lookup between validation and connection can bypass these checks »"
+    url: "https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html"
+  - label: "IANA, registre des adresses IPv4 à usage spécial (consulté) : les plages refusées"
+    url: "https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry.xhtml"
+  - label: "IANA, registre des adresses IPv6 à usage spécial (consulté) : 64:ff9b::/96 y est joignable, l’extrait la refuse par prudence"
+    url: "https://www.iana.org/assignments/iana-ipv6-special-registry/iana-ipv6-special-registry.xhtml"
+  - label: "Microsoft, 168.63.129.16 (consultée) : « a virtual IP of the host node », une adresse publique qui sert les machines Azure"
+    url: "https://learn.microsoft.com/en-us/azure/virtual-network/what-is-ip-address-168-63-129-16"
+  - label: "Node 22, net (consultée) : BlockList, et les options lookup et autoSelectFamily"
+    url: "https://nodejs.org/docs/latest-v22.x/api/net.html"
+  - label: "Python, ipaddress (consultée) : is_global suit les registres de l’IANA ; sert de témoin dans les tests"
+    url: "https://docs.python.org/3/library/ipaddress.html"
+  - label: "Smokescreen (consultée) : « It uses a pre-configured hostname ACL to only allow requests addressed to certain allow-listed hostnames », licence MIT"
+    url: "https://github.com/stripe/smokescreen"
+  - label: "request-filtering-agent (consultée) : version 3.3.2 au registre npm, licence MIT ; « Node.js's built-in `fetch` does not support `http.Agent` »"
+    url: "https://github.com/azu/request-filtering-agent"
+---

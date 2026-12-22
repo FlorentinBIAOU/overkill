@@ -109,8 +109,8 @@
     fr: "Contrôler les fichiers déposés par les utilisateurs"
     en: "Screen the files users upload"
   need:
-    fr: "Vérifier qu'un fichier reçu est bien du type annoncé et ne transporte rien de dangereux avant de le stocker."
-    en: "Check that an uploaded file really is what it claims to be and carries nothing harmful."
+    fr: "Écarter les fichiers reçus reconnus comme dangereux, et mettre de côté ceux qui n'ont pas pu être examinés."
+    en: "Reject uploaded files recognised as harmful, and set aside those that could not be examined."
 - id: detect-fraudulent-payment-attempts
   family: detect-filter
   title:

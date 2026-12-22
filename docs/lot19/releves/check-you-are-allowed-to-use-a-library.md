@@ -20,6 +20,12 @@ Métadonnées réellement installées dans `.venv-tools`, lues par `read_install
 | python-dateutil 2.9.0.post0 | Dual License | not-an-spdx-expression |
 | pillow 12.3.0 | MIT-CMU | acceptée (point de rupture) |
 
+Lecture des 73 paquets : 45 à 60 ms, calcul 2 ms ; `package-lock.json` du dépôt (575 entrées) en
+JavaScript : 3 à 7 ms. D'où la classe « ~100 ms », celle du plus lent des deux.
+
+numpy, pandas et scipy déclarent un texte de 47 000 à 53 000 caractères. Avec `numpy@2.3.4`,
+`pandas@3.0.5` et `scipy@1.18.1` dans la table, les trois passent et les 16 autres refus restent.
+
 Sur ce même environnement et sur le `package-lock.json` du dépôt, les refus
 viennent d'identifiants hors de la liste d'essai et, côté Python, de licences
 écrites en toutes lettres. Aucune acceptation d'un texte libre.
@@ -44,11 +50,16 @@ viennent d'identifiants hors de la liste d'essai et, côté Python, de licences
 | breaking_point | pillow passe, son LICENSE porte FreeType ; témoin FTL | démontrée | test_point_de_rupture_… (les deux langages ; la lecture du fichier en Python) |
 | docstring | OR, AND, priorité, casse | démontrée | test_et_avant_ou_…, entrées ordinaires |
 | docstring | WITH et « + » exigent la ligne exacte | démontrée | test_exception_et_version_… |
-| docstring | alias écrits par l'équipe | démontrée | test_alias_… |
+| scenario | OR laisse un choix, AND réunit | démontrée | test_scenario_… |
+| docstring, verdict | alias d'une formule | démontrée | test_alias_ecrit_par_l_equipe |
+| docstring, verdict | alias d'une version (numpy et scipy installés, texte long pour pandas) ; la suivante revient | démontrée | test_alias_d_une_version_verifiee |
+| docstring | cette clé ne couvre ni expression lisible ni licence absente | démontrée | test_alias_de_version_… |
+| docstring | texte sur une ligne, coupé après 80 caractères | démontrée | test_texte_coupe_dans_le_rapport |
+| docstring | « MIT Or ISC » refusé | démontrée | test_production_grand_volume_… |
 | docstring | champ License lu avant les classifieurs | démontrée | test_lecture_de_l_environnement |
 | docstring | plus de 200 caractères non lus | démontrée | test_production_valeurs_aux_limites |
 | verdict_rationale | licensee, pip-licenses | non testable : outils absents du dépôt | — |
-| N3 unavailable_reason | comportement d'un modèle | non testable : aucun modèle appelé | — |
+| N3 unavailable_reason | un nom seul ne contient pas la déclaration | non testable : aucun modèle appelé | — |
 
 ## Non testable, et pourquoi
 

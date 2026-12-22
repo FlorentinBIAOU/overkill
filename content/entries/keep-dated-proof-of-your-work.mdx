@@ -1,0 +1,102 @@
+---
+id: keep-dated-proof-of-your-work
+family: decide-validate
+status: published
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Garder une preuve datée de son travail"
+  en: "Keep dated proof of your work"
+
+need:
+  fr: "Pouvoir montrer plus tard qu'un fichier existait à une date donnée et n'a pas changé depuis."
+  en: "Be able to show later that a file existed on a given date and has not changed since."
+
+scenario:
+  fr: "Pour dater un travail, on montre la date du fichier, celle d’un commit git, ou un message envoyé à soi-même. Les deux premières se choisissent : une commande suffit à faire dire 2001 à un fichier ou à un commit créé aujourd’hui. Une date ne se vérifie que si quelqu’un d’autre que vous l’a posée, et si elle est liée au contenu exact du fichier."
+  en: "To date a piece of work, people point to the file’s date, a git commit, or a message they sent themselves. The first two are yours to pick: one command makes a file or a commit created today say 2001. A date can only be checked when someone other than you set it, and when it is tied to the exact content of the file."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "L’empreinte du fichier, datée et signée par une autorité d’horodatage"
+      en: "The file’s fingerprint, dated and signed by a time-stamping authority"
+    cost: nul
+    latency: "~1 s"
+    risks:
+      data_egress: third-party
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr:
+          - "Seule l’empreinte du fichier part vers l’autorité, ni son contenu ni son nom"
+          - "Le code ne dit pas si l’autorité choisie est « qualifiée » au sens du règlement européen eIDAS"
+        en:
+          - "Only the file’s fingerprint goes to the authority, neither its content nor its name"
+          - "The code does not say whether the chosen authority is “qualified” under the European eIDAS regulation"
+    code:
+      python: snippets/keep-dated-proof-of-your-work/n0.py
+      javascript: snippets/keep-dated-proof-of-your-work/n0.js
+      verification: stubbed
+    breaking_point:
+      fr: "La preuve dit qu’un fichier existait, pas qui l’a fait ni depuis quand : un poème de Verlaine recopié puis horodaté revient « confirmed », comme votre propre texte. Le témoin est ce poème avec une virgule de plus, refusé en « other-content »."
+      en: "The proof says a file existed, not who made it or since when: a poem by Verlaine, copied then timestamped, comes back “confirmed”, just like your own text. The witness is that poem with one extra comma, refused as “other-content”."
+    escalate_when:
+      fr: "On vous conteste d’être l’auteur, et non la date. Aucun niveau au-dessus n’y répond : gardez aussi vos brouillons, ou passez par un dépôt officiel fait à votre nom, comme e-Soleau de l’INPI en France."
+      en: "Someone disputes that you are the author, not the date. No level above answers that: keep your drafts too, or use an official deposit made in your name, such as e-Soleau from the INPI in France."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Il n’y a rien à estimer : l’empreinte du fichier est celle qui a été signée, ou elle ne l’est pas. Une probabilité que le fichier soit inchangé serait plus faible que cette réponse."
+      en: "There is nothing to estimate: the file’s fingerprint is the one that was signed, or it is not. A probability that the file is unchanged would be weaker than that answer."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Un petit modèle spécialisé peut comparer des styles d’écriture, ce qui est une autre question : qui a écrit, et non quand. Il ne pose aucune date, et son score ne lie rien au contenu exact du fichier."
+      en: "A small specialised model can compare writing styles, which is a different question: who wrote it, not when. It sets no date, and its score ties nothing to the exact content of the file."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Un modèle généraliste peut commenter un document, pas attester l’heure à laquelle il l’a reçu. Sa réponse est un texte sans signature, que n’importe qui peut écrire après coup, et il faudrait lui envoyer le fichier entier."
+      en: "A general model can comment on a document, not attest when it received it. Its answer is unsigned text that anyone could write afterwards, and it would need the whole file."
+
+verdict_rationale:
+  fr: "N0, parce qu’une date qui tient demande un tiers et une signature, pas un jugement. La commande « openssl ts » et une autorité gratuite suffisent, et la vérification se fait ensuite hors ligne. OpenTimestamps évite de se fier à une autorité, mais sa preuve attend quelques heures et sa vérification demande un nœud Bitcoin. Archivez le fichier exact : réenregistré, il n’est souvent plus couvert."
+  en: "N0, because a date that holds needs a third party and a signature, not a judgement. The “openssl ts” command and a free authority are enough, and checking then works offline. OpenTimestamps avoids trusting an authority, but its proof takes a few hours to settle and checking it needs a Bitcoin node. Archive the exact file: once saved again, it is often no longer covered."
+
+further_reading:
+  - label: "openssl ts — la commande qui demande, lit et vérifie un horodatage"
+    url: "https://docs.openssl.org/3.4/man1/openssl-ts/"
+  - label: "OpenTimestamps — la même preuve, ancrée dans Bitcoin plutôt que signée par une autorité"
+    url: "https://github.com/opentimestamps/opentimestamps-client"
+  - label: "INPI — se préparer au dépôt d’une e-Soleau"
+    url: "https://www.inpi.fr/realiser-demarches/propriete-intellectuelle/se-preparer-au-depot-dune-e-soleau"
+
+sources:
+  - label: "RFC 3161 (consultée le 22 décembre 2026) : « A time-stamping service supports assertions of proof that a datum existed before a particular time » ; l’autorité est tenue « not to include any identification of the requesting entity in the time-stamp tokens » ; « any token signed by the TSA SHOULD be time-stamped again […] at a later date to renew the trust »"
+    url: "https://www.rfc-editor.org/rfc/rfc3161"
+  - label: "Documentation d’OpenSSL 3.4 (consultée) : « By creating this token the TSA certifies the existence of the original data file at the time of response generation »"
+    url: "https://docs.openssl.org/3.4/man1/openssl-ts/"
+  - label: "DigiCert (consulté) : adresse du serveur d’horodatage RFC 3161 employé par défaut ; ses certificats sont renouvelés au moins tous les 15 mois. Interrogé le 22 décembre 2026 avec des fichiers d’essai, réponses vérifiées"
+    url: "https://knowledge.digicert.com/general-information/rfc3161-compliant-time-stamp-authority-server"
+  - label: "FreeTSA (consulté) : autorité gratuite, empreintes SHA-1 à SHA-512 acceptées, ancien certificat « no longer valid as of March 2026 ». Interrogée le 22 décembre 2026 avec des fichiers d’essai, réponses vérifiées"
+    url: "https://freetsa.org/index_en.php"
+  - label: "Client OpenTimestamps (consulté) : « to verify timestamps you need a local Bitcoin Core node (a pruned node is fine) », et la confirmation prend quelques heures. Version 0.8.0 essayée le 22 décembre 2026 : preuve rendue « Pending confirmation in Bitcoin blockchain »"
+    url: "https://github.com/opentimestamps/opentimestamps-client"
+  - label: "PyPI, opentimestamps-client (consulté) : version 0.8.0, licence LGPL-3.0-or-later"
+    url: "https://pypi.org/project/opentimestamps-client/"
+  - label: "INPI (consulté) : e-Soleau « vous permet d’établir la preuve de l’existence de votre création à une date donnée » ; « Les durées de conservation sont de 5, 10, 15 et 20 ans »"
+    url: "https://www.inpi.fr/realiser-demarches/propriete-intellectuelle/se-preparer-au-depot-dune-e-soleau"
+  - label: "INPI (consulté) : « Ce service vous identifie comme l’auteur de votre création »"
+    url: "https://www.inpi.fr/realiser-demarches/propriete-intellectuelle/deposer-une-e-soleau-ou-un-entiercement"
+  - label: "Documentation de git (consultée) : l’option « --date » et les variables GIT_AUTHOR_DATE et GIT_COMMITTER_DATE fixent les dates d’un commit"
+    url: "https://git-scm.com/docs/git-commit"
+---

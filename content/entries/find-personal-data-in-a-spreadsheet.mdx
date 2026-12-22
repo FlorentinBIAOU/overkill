@@ -1,0 +1,117 @@
+---
+id: find-personal-data-in-a-spreadsheet
+family: detect-filter
+status: published
+verdict: N2
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Repérer les données personnelles dans un tableur"
+  en: "Find personal data in a spreadsheet"
+
+need:
+  fr: "Savoir quelles colonnes d’un fichier contiennent des données personnelles avant de le partager ou de l’archiver."
+  en: "Know which columns of a file hold personal data before sharing or archiving it."
+
+scenario:
+  fr: "Un export part chez un prestataire ou dans une archive, et quelqu’un l’a parcouru à l’œil, ou l’a collé dans un assistant en demandant quelles colonnes sont sensibles. Les adresses électroniques, les IBAN et les numéros de sécurité sociale ont une forme, et les deux derniers une clé de contrôle : une règle les reconnaît. Les noms rangés sous « Suivi par » ou « Contact » n’en ont pas."
+  en: "An export goes to a contractor or into an archive, after somebody skimmed it, or pasted it into an assistant to ask which columns are sensitive. Email addresses, IBANs and French social security numbers have a shape, and the last two a check digit: a rule recognises them. Names filed under “Handled by” or “Contact” have neither."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "En-têtes connus, motifs et clés de contrôle, colonne par colonne"
+      en: "Known headers, patterns and check digits, column by column"
+    cost: nul
+    latency: "~100 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr:
+          - "Le fichier est lu chez vous"
+          - "Ce que le rapport ne signale pas peut tout de même être une donnée personnelle"
+        en:
+          - "The file is read on your side"
+          - "What the report does not flag can still be personal data"
+    code:
+      python: snippets/find-personal-data-in-a-spreadsheet/n0.py
+      javascript: snippets/find-personal-data-in-a-spreadsheet/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Des noms rangés sous un en-tête que la liste ignore ne sont pas signalés : une colonne « Suivi par » contenant « Claire Fontaine » sort vide. Les mêmes valeurs sous « Nom » sont signalées."
+      en: "Names filed under a header the list does not know are not flagged: a “Handled by” column holding “Claire Fontaine” comes out empty. The same values under “Name” are flagged."
+    escalate_when:
+      fr: "Vos fichiers viennent d’autres personnes, qui nomment leurs colonnes à leur façon ou écrivent des noms dans des commentaires."
+      en: "Your files come from other people, who name their columns their own way or write names in comments."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Une liste de prénoms confond le produit et la personne : dès qu’elle contient « Louis » et « Victoria », elle signale « Chaise Louis » et « Lampe Victoria ». Elle manque un nom de famille seul, comme « Ramel ». Un classifieur de colonnes entraîné chez vous demanderait des colonnes déjà étiquetées, quand un modèle de noms se télécharge au niveau N2."
+      en: "A list of first names cannot tell a product from a person: once it holds “Louis” and “Victoria”, it flags “Chaise Louis” (a chair) and “Lampe Victoria” (a lamp). It misses a surname on its own, such as “Ramel”. A column classifier trained in-house would need columns already labelled, when a name model can be downloaded at level N2."
+
+  - level: N2
+    available: true
+    name:
+      fr: "Les mêmes règles, plus Presidio auto-hébergé pour les noms"
+      en: "The same rules, plus self-hosted Presidio for names"
+    cost: faible
+    latency: ">1 s"
+    risks:
+      data_egress: own-infra
+      deterministic: true
+      testability: statistical
+      vendor_lock: library
+      footprint: moderate
+      regulatory:
+        fr:
+          - "Les valeurs des colonnes sont envoyées en HTTP au service que vous hébergez"
+          - "Les journaux et les accès de ce service entrent dans le périmètre du fichier"
+        en:
+          - "Column values are sent over HTTP to the service you host"
+          - "That service’s logs and access rights fall within the scope of the file"
+    code:
+      python: snippets/find-personal-data-in-a-spreadsheet/n2.py
+      javascript: snippets/find-personal-data-in-a-spreadsheet/n2.js
+      verification: stubbed
+    breaking_point:
+      fr: "Un prénom seul dans une case passe souvent inaperçu : une colonne « Suivi par » contenant « Léa » et « Karim » ne donne rien. La même colonne avec « Claire Fontaine » et « Karim Benali » est signalée."
+      en: "A first name alone in a cell often goes unseen: a “Handled by” column holding “Léa” and “Karim” yields nothing. The same column with “Claire Fontaine” and “Karim Benali” is flagged."
+    escalate_when:
+      fr: "Une colonne de personnes oubliée est inacceptable : aucun niveau ne le garantit, faites relire chaque colonne par quelqu’un qui connaît le fichier."
+      en: "A missed column of people is unacceptable: no level guarantees that, so have somebody who knows the file review every column."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Envoyer les valeurs à un modèle hébergé ailleurs transmet les données avant de savoir qu’elles sont personnelles, ce que le besoin cherche à contrôler. N’envoyer que les en-têtes ne dit rien de ce qu’une colonne « Suivi par » contient."
+      en: "Sending the values to a model hosted elsewhere hands the data over before knowing they are personal, which is what the need sets out to control. Sending the headers alone says nothing about what a “Handled by” column holds."
+
+verdict_rationale:
+  fr: "N2, parce qu’une colonne de noms oubliée coûte plus cher qu’une fausse alerte à relire. Sur les colonnes d’essai écrites pour cette fiche, N0 ne signale aucune des six colonnes de personnes ; N2 signale les six, et aussi deux des cinq autres en français (modèle « fr_core_news_md »), trois en anglais (« en_core_web_md » ; celui que le service charge d’origine, « en_core_web_lg », n’a pas été mesuré). Restez à N0 si vous choisissez vous-même les en-têtes et que personne n’écrit de nom ailleurs."
+  en: "N2, because a missed column of names costs more than a false alert to review. On the trial columns written for this page, N0 flags none of the six columns of people; N2 flags all six, and also two of the five others in French (model “fr_core_news_md”), three in English (“en_core_web_md”; the one the service loads out of the box, “en_core_web_lg”, was not measured). Stay at N0 if you choose the headers yourself and nobody writes names anywhere else."
+
+further_reading:
+  - label: "Presidio — installer le service d’analyse (images Docker)"
+    url: "https://github.com/data-privacy-stack/presidio/blob/main/docs/installation.md"
+  - label: "Presidio — ajouter une langue et son modèle"
+    url: "https://github.com/data-privacy-stack/presidio/blob/main/docs/analyzer/languages.md"
+
+sources:
+  - label: "presidio-analyzer 2.2.366, métadonnées du paquet — licence MIT"
+    url: "https://pypi.org/project/presidio-analyzer/2.2.366/"
+  - label: "Presidio, langues — « In its default configuration, it contains recognizers and models for English. »"
+    url: "https://github.com/data-privacy-stack/presidio/blob/main/docs/analyzer/languages.md"
+  - label: "Configuration par défaut du service — modèle en_core_web_lg"
+    url: "https://github.com/data-privacy-stack/presidio/blob/main/presidio-analyzer/presidio_analyzer/conf/default.yaml"
+  - label: "Service d’analyse, route /analyze — « text » peut être une liste, la réponse en est une par texte"
+    url: "https://github.com/data-privacy-stack/presidio/blob/main/presidio-analyzer/app.py"
+  - label: "Presidio structured, analysis_builder — écarté : Python et pandas, et une colonne reçoit le type le plus fréquent sans le nombre de cases"
+    url: "https://github.com/data-privacy-stack/presidio/blob/main/presidio-structured/presidio_structured/analysis_builder.py"
+---

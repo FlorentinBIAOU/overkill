@@ -5,7 +5,7 @@
 | # | Fiche | M | État | Commit | Note |
 |---|---|---|---|---|---|
 | 1 | `check-a-package-suggested-by-an-ai` | O | en ligne | e9bfb53 | N0, lecture du registre : âge, versions, nom proche |
-| 2 | `find-hidden-text-in-a-document` | O | acceptée | 008262e | N0, page dessinée puis comparée à son texte |
+| 2 | `find-hidden-text-in-a-document` | O | en ligne | 008262e | N0, page dessinée puis comparée à son texte |
 | 3 | `stop-an-ai-agent-running-a-destructive-command` | O | en ligne | 7ba42bf | N0, liste d'autorisés, options comprises, sans shell |
 | 4 | `replace-personal-data-before-a-model-call` | O | brouillon | 7ced3c9 | N2, jetons stables, noms repérés par un petit modèle hébergé ; deux refus : de deux téléphones séparés par « / » ou « - », le second part à moitié en clair |
 | 5 | `cap-what-a-user-can-cost-in-ai-calls` | S | en ligne | 6aebffa | N0, réservation conditionnelle dans SQLite |
@@ -14,35 +14,35 @@
 | 8 | `check-whether-a-repository-reused-your-code` | O | en ligne | acacd60 | N0, empreintes de jetons, noms neutralisés |
 | 9 | `spot-a-visitor-scraping-a-whole-catalogue` | O | en ligne | 4b7fd6f | N0, couverture, répartition et ordre des pages par visiteur |
 | 10 | `set-a-decoy-page-to-spot-rogue-bots` | S | en ligne | c2acd63 | N0, page interdite dans robots.txt, lecture du journal |
-| 11 | `redact-a-pdf-so-it-cannot-be-read-back` | O | acceptée | b78bff7 | N0, noircir puis remplacer la page par son image, avec relecture |
-| 12 | `find-a-database-table-open-to-everyone` | O | acceptée | 246df84 | N0, lecture de l'export du schéma |
+| 11 | `redact-a-pdf-so-it-cannot-be-read-back` | O | en ligne | b78bff7 | N0, noircir puis remplacer la page par son image, avec relecture |
+| 12 | `find-a-database-table-open-to-everyone` | O | en ligne | 246df84 | N0, lecture de l'export du schéma |
 | 13 | `remove-location-from-a-photo-before-posting` | S | en ligne | 7629c85 | N0, JPEG : ne garder que l'image et l'orientation |
 | 14 | `spot-a-domain-name-imitating-yours` | S | en ligne | 62afbd0 | N0, comparaison après rabattement des sosies |
-| 15 | `know-which-ai-bots-your-site-lets-in` | S | acceptée | cf80f2f | N0, RFC 9309 et table datée de vingt robots |
-| 16 | `spot-an-instruction-trying-to-hijack-an-ai` | O | refusée | b9c6d87 | N2, petit classifieur hébergé, français et anglais |
+| 15 | `know-which-ai-bots-your-site-lets-in` | S | en ligne | cf80f2f | N0, RFC 9309 et table datée de vingt robots |
+| 16 | `spot-an-instruction-trying-to-hijack-an-ai` | O | acceptée | 033efd3 | N2, petit classifieur hébergé, français et anglais |
 | 17 | `detect-scam-links-in-messages` | S | brouillon | 1555e3c | N0, liste de blocage et signaux lus dans le lien ; deux refus : la correction signale à tort un lien honnête dont le texte affiché est une adresse avec chemin, sans `https://` |
-| 18 | `find-personal-data-in-a-spreadsheet` | S | écrite | 789a35d | N2, règles par colonne, puis Presidio hébergé pour les noms |
-| 19 | `block-abusive-login-attempts` | S | acceptée | b4a0173 | N0, trois compteurs, vérification sans blocage du compte |
-| 20 | `check-a-bot-is-who-it-claims-to-be` | S | acceptée | 6d65b92 | N0, DNS inverse puis direct, listes d'adresses publiées |
-| 21 | `limit-the-files-an-ai-agent-can-read` | S | acceptée | 031113a | N0, chemin résolu puis comparé au dossier autorisé |
-| 22 | `limit-the-addresses-an-ai-agent-can-call` | O | écrite | 98def21 | N0, liste d'hôtes, adresses publiques, connexion à l'adresse contrôlée |
-| 23 | `stop-an-ai-agent-going-in-circles` | S | écrite | d8b56ff | N0, appels et résultats répétés, cycles courts, plafond |
-| 24 | `display-an-ai-answer-without-running-it` | S | acceptée | 2d3eb70 | N0, liste fermée de balises et d'hôtes, assainisseur établi |
-| 25 | `avoid-paying-twice-for-the-same-ai-question` | O | acceptée | 4b02890 | N0, clé exacte sur la demande entière, par utilisateur |
-| 26 | `route-a-request-to-the-smallest-model-that-can-handle-it` | O | écrite | d62d5d0 | N0, table tâche → modèle mesurée sur des réponses notées |
-| 27 | `detect-ai-generated-text` | O | écrite | 5e227d0 | N0, traces laissées par un assistant, sans accuser personne |
+| 18 | `find-personal-data-in-a-spreadsheet` | S | acceptée | 4e7ed0b | N2, règles par colonne, puis Presidio hébergé pour les noms |
+| 19 | `block-abusive-login-attempts` | S | en ligne | b4a0173 | N0, trois compteurs, vérification sans blocage du compte |
+| 20 | `check-a-bot-is-who-it-claims-to-be` | S | en ligne | 6d65b92 | N0, DNS inverse puis direct, listes d'adresses publiées |
+| 21 | `limit-the-files-an-ai-agent-can-read` | S | en ligne | 031113a | N0, chemin résolu puis comparé au dossier autorisé |
+| 22 | `limit-the-addresses-an-ai-agent-can-call` | O | acceptée | 98def21 | N0, liste d'hôtes, adresses publiques, connexion à l'adresse contrôlée |
+| 23 | `stop-an-ai-agent-going-in-circles` | S | brouillon | d8b56ff | N0, appels et résultats répétés, cycles courts, plafond ; deux refus : latence annoncée fausse en Python sur de longues sorties, boucle manquée en Python quand les lignes finissent par \r\n |
+| 24 | `display-an-ai-answer-without-running-it` | S | en ligne | 2d3eb70 | N0, liste fermée de balises et d'hôtes, assainisseur établi |
+| 25 | `avoid-paying-twice-for-the-same-ai-question` | O | en ligne | 4b02890 | N0, clé exacte sur la demande entière, par utilisateur |
+| 26 | `route-a-request-to-the-smallest-model-that-can-handle-it` | O | écrite | 7ba7855 | N0, table tâche → modèle mesurée sur des réponses notées |
+| 27 | `detect-ai-generated-text` | O | acceptée | 267529c | N0, traces laissées par un assistant, sans accuser personne |
 | 28 | `find-where-a-quoted-passage-comes-from` | S | acceptée | f08c497 | N0, recherche exacte puis alignement mot à mot |
-| 29 | `check-dependencies-for-known-vulnerabilities` | S | acceptée | 2ced28a | N0, interrogation d'OSV par nom et version |
-| 30 | `check-you-are-allowed-to-use-a-library` | S | écrite | 5c301fc | N0, expression SPDX confrontée à la liste de l'équipe |
-| 31 | `keep-dated-proof-of-your-work` | O | écrite | 21b493c | N0, horodatage RFC 3161 de l'empreinte |
-| 32 | `check-a-configuration-before-deployment` | S | à faire |  |  |
-| 33 | `decide-whether-a-change-needs-human-review` | S | écrite | f047c76 | N0, relire par défaut, ne dispenser que des documents listés |
-| 34 | `turn-a-question-into-a-database-query` | O | écrite | 2ca04e2 | N3, questions prévues, puis requête écrite par un modèle et contrôlée |
-| 35 | `screen-uploaded-files-for-malware` | S | à faire |  |  |
-| 36 | `block-disposable-email-addresses` | S | à faire |  |  |
-| 37 | `detect-fraudulent-payment-attempts` | O | à faire |  |  |
-| 38 | `blur-faces-in-photos` | O | à faire |  |  |
-| 39 | `filter-out-bot-traffic-from-logs` | S | à faire |  |  |
+| 29 | `check-dependencies-for-known-vulnerabilities` | S | en ligne | 2ced28a | N0, interrogation d'OSV par nom et version |
+| 30 | `check-you-are-allowed-to-use-a-library` | S | acceptée | 580e579 | N0, expression SPDX confrontée à la liste de l'équipe |
+| 31 | `keep-dated-proof-of-your-work` | O | acceptée | 21b493c | N0, horodatage RFC 3161 de l'empreinte |
+| 32 | `check-a-configuration-before-deployment` | S | acceptée | 0437175 | N0, règles sur .env, INI, YAML et JSON, sans recopier de valeur |
+| 33 | `decide-whether-a-change-needs-human-review` | S | acceptée | 3692596 | N0, relire par défaut, ne dispenser que des documents listés |
+| 34 | `turn-a-question-into-a-database-query` | O | acceptée | 4586941 | N3, questions prévues, puis requête écrite par un modèle et contrôlée |
+| 35 | `screen-uploaded-files-for-malware` | S | acceptée | 8b55ec0 | N0, macros et archives piégées refusées, puis ClamAV |
+| 36 | `block-disposable-email-addresses` | S | acceptée | b5882f4 | N0, liste publique datée, sous-domaines, alias épargnés |
+| 37 | `detect-fraudulent-payment-attempts` | O | refusée | 1595fa0 | N0, quatre comptes sur la dernière heure, qui demandent une vérification |
+| 38 | `blur-faces-in-photos` | O | écrite | 13d78e0 | N2, YuNet hébergé, puis aplat noir |
+| 39 | `filter-out-bot-traffic-from-logs` | S | refusée | d3c5712 | N0, noms déclarés puis conduites, pour une statistique juste |
 | 40 | `transcribe-a-meeting-recording` | O | à faire |  |  |
 | 41 | `answer-questions-from-an-internal-knowledge-base` | O | à faire |  |  |
 | 42 | `extract-structured-data-from-a-resume` | O | à faire |  |  |
@@ -79,3 +79,14 @@
 - Fiche 30 : `pillow` arrivait déjà par `pdfplumber`, sans version fixée, et un test lit sa licence. Version installée épinglée (12.3.0), aucun paquet nouveau.
 - Relectures E, F et G lancées avec quatre, trois et trois fiches au lieu de cinq : une place d'agent était libre et rien d'autre ne pouvait l'occuper. L'exigence de relecture est la même.
 - Fiche 32 : `pyyaml` 6.0.3 (MIT, aucune faille signalée au registre) déclaré pour lire le YAML avec un vrai analyseur ; il était déjà installé sur la machine, mais pas déclaré.
+- Fiche 23 : second refus, donc brouillon, comme le veut la règle. Motifs : latence annoncée « <1 ms » fausse en Python (jusqu'à 203 ms sur de longues sorties) et boucle manquée en Python quand les lignes finissent par \r\n. Le relecteur juge les deux corrigibles en peu de lignes : bonne candidate à une reprise hors du lot.
+- Fiche 24 : un chevron nu dans le texte cassait la construction du site, et aucun contrôle par fiche ne l'avait vu. Corrigé ; chaque fiche est désormais compilée avant enregistrement.
+- Fiche 36 : `disposable-email-domains` 0.0.304 (MIT) et `disposable-email-domains-js` 2.9.0 (CC0) ajoutés en version exacte, scripts d'installation coupés ; ce sont les listes que la fiche recommande. `mailchecker` refusé : une dépendance permanente pour un seul test qui critique un autre outil.
+- Fiche 36 : le mode de permission a refusé à l'agent l'exécution de `mailchecker` ; ni lui ni moi ne l'avons exécuté ensuite. S'il est cité, c'est d'après son code lu, et la fiche le dit.
+- Fiche 35 : le besoin promettait qu'un fichier « ne transporte rien de dangereux », ce que rien ne garantit, et recoupait la fiche sur le type. Reformulé dans la feuille de route et dans la fiche.
+- Contrôle complet de la deuxième dizaine : un échec sur un test de durée ancien (`mask-personal-data-in-chat`, `n0.test.js` ligne 237), qui compare deux durées très courtes. Rejoué seul, il passe quatre fois sur cinq machine chargée. Test non modifié, contrôle relancé en entier ; à rendre plus robuste hors du lot.
+- Fiche 16 : le mode de permission a refusé à l'agent de passer la fiche en `published` pour les contrôles. Je ne l'ai pas fait à sa place : contrôles lancés en brouillon. Le statut ne change que dans la branche de publication, après acceptation.
+- Fiche 24, zone d'essai sur mobile : une longue adresse sans espace dépasse de sa carte (`https://docs.example.com@collect.example/`). La page elle-même ne déborde pas. La coupure des mots relève du gabarit, hors du lot : signalé, non corrigé.
+- Le corps des `.mdx` (sous le second `---`) n'est affiché nulle part par le site, alors que le gabarit invite à y écrire. Gabarit et site non modifiés : les limites utiles des fiches 16, 27 et 36 sont remontées dans les champs visibles, et la consigne le dit. À trancher hors du lot : afficher ce texte ou retirer l'invitation.
+- Fiche 39 : le mode de permission a refusé à l'agent l'extraction et l'exécution d'`isbot` et de `crawler-user-agents`. Ni lui ni moi ne l'avons contourné : ces outils sont cités d'après leur documentation, et la fiche dit qu'ils n'ont pas été exécutés. Essai à faire par Florentin s'il le souhaite.
+- Fiche 38 : `sharp` 0.35.4 (Apache 2.0) déclaré ; il était déjà installé par Astro, aucun paquet nouveau.
