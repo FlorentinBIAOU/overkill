@@ -2,15 +2,22 @@
  * Ask OSV whether the versions a project pins have a published vulnerability.
  *
  * Rung N0. The list is read from the file that fixes the versions, a
- * requirements.txt written with `==` or an npm package-lock.json, and sent to
- * OSV.dev, which gathers the advisories of GitHub, PyPA and others. No version is
- * compared here: each ecosystem orders them its own way, 4.2.9 comes before 4.2.28
- * although text sorts it after, and OSV applies the right order on its side.
+ * requirements.txt written with `==` or an npm package-lock.json (lockfileVersion 2
+ * or 3), and sent to OSV.dev, which gathers the advisories of GitHub, PyPA and
+ * others. No version is compared here: each ecosystem orders them its own way, 4.2.9
+ * comes before 4.2.28 although text sorts it after, and OSV applies the right order.
  *
  * "Nothing found" and "not looked at" are kept apart. A line that does not pin one
- * version, a package installed from git or a folder, a file that cannot be read,
- * a service that does not answer: each is listed in `skipped`, and the decision is
- * then never "none-reported". An advisory already found is kept.
+ * version with `==`, a local folder, a file that cannot be read, a service that does
+ * not answer: each is listed in `skipped`, and the decision is then never
+ * "none-reported". An advisory already found is kept. For a requirements.txt,
+ * `skipped` gives the number of the line where the requirement starts.
+ *
+ * In a package-lock.json, an npm registry is recognised by the shape of the address,
+ * ending in name/-/name-version.tgz, whatever the host. Any other address is listed as
+ * "address-not-recognised": that covers git, an archive from GitLab or GitHub, and also
+ * a registry with addresses of its own, such as GitHub Packages. Look those up by hand.
+ * An entry with no address at all is checked under its name.
  *
  * An empty answer from OSV is not proof of anything. It is the same for a version
  * without a published flaw, for a name OSV has no record of, and for a fork
@@ -31,6 +38,8 @@ export const BATCH = 1000; // OSV refuses a larger request
 export const MAX_PAGES = 10;
 
 const PIN = /^([A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[[^\]]*\]\s*)?==\s*([A-Za-z0-9.+!_-]+)(?:\s*;.*|(?:\s+--hash=\S+)+)?$/;
+// The address of an npm registry archive: .../name/-/name-1.2.3.tgz, the name with or without its @scope.
+const TARBALL = /^https?:\/\/[^?#]*?\/((?:@[^/?#]+\/)?[^/?#]+)\/-\/(?:@[^/?#]+\/)?([^/?#]+)\.tgz(?:[?#].*)?$/;
 // A version OSV can order. Anything else would be compared as who knows what.
 const VERSION = {
   PyPI: /^v?(\d+!)?\d+(\.\d+)*([._-]?(a|b|c|rc|alpha|beta|pre|preview|post|dev)[._-]?\d*)*(\+[a-z0-9.]+)?$/i,
@@ -46,14 +55,16 @@ async function postJson(queries) {
 
 function readRequirements(text) {
   const [packages, skipped] = [[], []];
-  const joined = text.replace(/\\\r?\n/g, ' '); // pip-compile puts hashes on the next lines
-  joined.split('\n').forEach((raw, index) => {
-    const line = raw.replace(/(^|\s)#.*/, '').trim();
+  let following = 1;
+  // A backslash carries on to the next line (pip-compile hashes), except in a comment line, as in pip.
+  for (const block of text.replace(/^[ \t]*#.*/gm, '').split(/(?<!\\)(?<!\\\r)\n/)) {
+    const [number, line] = [following, block.replace(/\\\r?\n/g, ' ').replace(/(^|\s)#.*/, '').trim()];
+    following += block.split('\n').length;
     const pin = PIN.exec(line);
     if (pin) packages.push(['PyPI', pin[1], pin[2]]);
     // the line itself may hold a password in a URL: only its number
-    else if (line) skipped.push({ entry: `entry ${index + 1}`, reason: 'not-an-exact-pin' });
-  });
+    else if (line) skipped.push({ entry: `line ${number}`, reason: 'not-an-exact-pin' });
+  }
   return [packages, skipped];
 }
 
@@ -62,25 +73,23 @@ function readPackageLock(text) {
   let entries;
   try { entries = JSON.parse(text).packages; } catch { entries = null; }
   if (!entries || typeof entries !== 'object') return [[], [{ entry: 'file', reason: 'file-not-read' }]];
-  for (const [path, entry] of Object.entries(entries)) {
-    const source = String(entry?.resolved || '');
-    // A registry tarball has "/-/" in its address; git and folders do not. "" is the project.
-    if (path && (!path.includes('node_modules/') || entry?.link || (source && !source.includes('/-/')))) {
-      skipped.push({ entry: path, reason: 'not-from-a-registry' });
-    } else if (path) {
-      const name = String(entry?.name || path.split('node_modules/').at(-1));
-      packages.push(['npm', name, String(entry?.version || '')]);
-    }
+  for (const [path, entry] of Object.entries(entries).filter(([key]) => key)) { // "" is the project itself
+    const [name, version] = [entry?.name || path.split('node_modules/').at(-1), entry?.version || ''].map(String);
+    const address = String(entry?.resolved || '').replace(/%2f/gi, '/').replaceAll('%40', '@');
+    const [, owner, archive] = TARBALL.exec(address) ?? [];
+    const recognised = owner === name && archive === `${name.split('/').at(-1)}-${version}`;
+    if (!path.includes('node_modules/') || entry?.link) skipped.push({ entry: path, reason: 'local-folder' });
+    else if (address && !recognised) skipped.push({ entry: path, reason: 'address-not-recognised' });
+    else packages.push(['npm', name, version]);
   }
   return [packages, skipped];
 }
 
 export async function checkDependencies(input, fetchBatch = postJson) {
-  const text = String(input).replace(/^[\u{feff} \t\r\n]+/u, '');
-  const [packages, skipped] = (text.startsWith('{') ? readPackageLock : readRequirements)(text);
+  const text = String(input).replace(/^\u{feff}/u, '');
+  const [packages, skipped] = (/^[ \t\r\n]*\{/.test(text) ? readPackageLock : readRequirements)(text);
   const skip = ([, name, version], reason) => skipped.push({ entry: `${name} ${version}`.trim(), reason });
-  const [queue, found] = [[], new Map()];
-  let checked = 0;
+  let [queue, found, checked] = [[], new Map(), 0];
   for (const key of new Map(packages.map((p) => [p.join(' '), p])).values()) {
     if (VERSION[key[0]].test(key[2])) queue.push([key, { package: { ecosystem: key[0], name: key[1] }, version: key[2] }, 1]);
     else skip(key, 'version-not-readable');

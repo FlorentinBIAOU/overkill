@@ -43,7 +43,61 @@ test('cas nominal : package-lock', async () => {
   const report = await check(LOCK);
   assert.deepEqual(report.affected.map((a) => [a.name, a.version]), [['express', '4.17.1'], ['@babel/traverse', '7.23.0']]);
   assert.equal(report.checked, 2);
-  assert.deepEqual(reasons(report), [['node_modules/ma-lib', 'not-from-a-registry'], ['node_modules/atelier', 'not-from-a-registry']]);
+  assert.deepEqual(reasons(report), [['node_modules/ma-lib', 'address-not-recognised'], ['node_modules/atelier', 'local-folder']]);
+});
+
+const REGISTRY = [
+  ['lodash', '4.17.20', null, 'https://registry.npmjs.org/lodash/-/lodash-4.17.20.tgz'],
+  ['lodash', '4.17.20', null, 'https://registry.yarnpkg.com/lodash/-/lodash-4.17.20.tgz#b44a9b6297bcb698f1c51a3545a2b3b368d59c52'],
+  ['@babel/traverse', '7.23.0', null, 'https://registry.npmjs.org/@babel/traverse/-/traverse-7.23.0.tgz'],
+  ['@babel/traverse', '7.23.0', null, 'https://registry.npmjs.org/@babel%2ftraverse/-/traverse-7.23.0.tgz'],
+  ['@babel/traverse', '7.23.0', null, 'https://depot.example/artifactory/api/npm/npm/@babel/traverse/-/@babel/traverse-7.23.0.tgz'],
+  ['lodash', '4.17.20', null, 'http://localhost:4873/lodash/-/lodash-4.17.20.tgz?a=1'],
+  ['ancien-lodash', '4.17.20', 'lodash', 'https://registry.npmjs.org/lodash/-/lodash-4.17.20.tgz'],
+  ['lodash', '4.17.20', null, null],
+];
+const OTHER = [
+  ['ma-lib', '1.0.0', 'https://gitlab.com/groupe/ma-lib/-/archive/v1.0.0/ma-lib-v1.0.0.tar.gz'],
+  ['lodash', '4.17.20', 'https://npm.pkg.github.com/download/lodash/4.17.20/abc'],
+  ['ma-lib', '1.0.0', 'https://codeload.github.com/groupe/ma-lib/tar.gz/abc'],
+  ['ma-lib', '1.0.0', 'git+https://gitlab.com/x/ma-lib/-/ma-lib-1.0.0.tgz'],
+  ['ma-lib', '1.0.0', 'file:../ma-lib/-/ma-lib-1.0.0.tgz'],
+  ['ma-lib', '1.0.0', 'https://exemple.test/a.tgz?x=/ma-lib/-/ma-lib-1.0.0.tgz'],
+  ['ma-lib', '1.0.0', 'https://registry.npmjs.org/ma-lib/-/ma-lib-2.0.0.tgz'],
+  ['utils', '1.0.0', 'https://registry.npmjs.org/@autre/utils/-/utils-1.0.0.tgz'],
+];
+
+test('ordinaire : une archive de registre est vérifiée', async () => {
+  for (const [folder, version, name, address] of REGISTRY) {
+    const sent = [];
+    const text = JSON.stringify({ packages: { [`node_modules/${folder}`]: { version, name, resolved: address } } });
+    const report = await check(text, spy(sent));
+    assert.deepEqual([report.checked, report.skipped], [1, []], address);
+    assert.deepEqual([sent[0].package.name, sent[0].version], [name ?? folder, version]);
+  }
+});
+
+test('une autre adresse n’est jamais dite vérifiée', async () => {
+  for (const [folder, version, resolved] of OTHER) {
+    const entry = `node_modules/${folder}`;
+    assert.deepEqual(await check(JSON.stringify({ packages: { [entry]: { version, resolved } } })),
+      { decision: 'incomplete', checked: 0, affected: [], skipped: [{ entry, reason: 'address-not-recognised' }] });
+  }
+});
+
+test('le numéro est celui de la ligne du fichier', async () => {
+  const text = '\nurllib3==1.26.4 \\\n    --hash=sha256:aaaa \\\n    --hash=sha256:bbbb\n    # via requests\n'
+    + 'flask>=2\nrequests>=2 \\\n    --hash=sha256:cccc\ndjango===4.2.9\n';
+  for (const source of [text, text.replaceAll('\n', '\r\n'), String.fromCharCode(0xfeff) + text]) {
+    const report = await check(source);
+    assert.equal(report.checked, 1);
+    assert.deepEqual(reasons(report), [6, 7, 9].map((n) => [`line ${n}`, 'not-an-exact-pin']));
+  }
+});
+
+test('un commentaire fini par une barre n’avale pas la ligne suivante', async () => {
+  const report = await check('# chemin C:\\outils\\\npillow==9.0.0\n');
+  assert.deepEqual([report.decision, report.checked], ['affected', 1]);
 });
 
 test('point de rupture : un fork publié sous un autre nom revient vide', async () => {
@@ -69,7 +123,7 @@ test('une ligne sans version exacte n’est pas dite saine', async () => {
   const report = await check('-r base.txt\nrequests>=2.0\nflask\ndjango==4.2.*\ngit+https://jeton:secret@exemple.test/x.git\n');
   assert.equal(report.decision, 'incomplete');
   assert.equal(report.checked, 0);
-  assert.deepEqual(reasons(report), [1, 2, 3, 4, 5].map((n) => [`entry ${n}`, 'not-an-exact-pin']));
+  assert.deepEqual(reasons(report), [1, 2, 3, 4, 5].map((n) => [`line ${n}`, 'not-an-exact-pin']));
   assert.ok(!JSON.stringify(report).includes('secret'));
 });
 

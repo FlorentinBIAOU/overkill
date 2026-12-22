@@ -1,7 +1,7 @@
 # check-dependencies-for-known-vulnerabilities — relevé du rédacteur
 
-Tests : `content/snippets/check-dependencies-for-known-vulnerabilities/n0.test.{py,js}`, 19 en Python
-(dont la parité), 18 en JavaScript. Le service est un double ; le client par défaut est testé avec un
+Tests : `content/snippets/check-dependencies-for-known-vulnerabilities/n0.test.{py,js}`, 23 en Python
+(dont la parité), 22 en JavaScript. Le service est un double ; le client par défaut est testé avec un
 transport remplacé. Verdict N0, `data_egress: third-party`. Aucune dépendance ajoutée.
 
 | # | Où | Affirmation | Statut | Test |
@@ -14,12 +14,15 @@ transport remplacé. Verdict N0, `data_egress: third-party`. Aucune dépendance 
 | 6 | docstring | nom inconnu : réponse vide | démontrée (ligne 10) | un nom inconnu d'OSV |
 | 7 | regulatory | noms et versions seuls partent | démontrée | le client par défaut |
 | 8 | verdict | « npm audit », « pip-audit », « osv-scanner » font ce contrôle | non exécutés ici : lus dans leur documentation | — |
-| 9 | N1 à N3 | raisons de fermeture | non testables : raisonnement et date d'un avis, cité dans `sources` | — |
+| 9 | docstring | un registre se reconnaît à « nom/-/nom-version.tgz », toute autre adresse est `address-not-recognised` | démontrée | une archive de registre est vérifiée ; une autre adresse n'est jamais dite vérifiée |
+| 10 | docstring | `skipped` donne la ligne du fichier | démontrée | le numéro est celui de la ligne du fichier |
+| 11 | N1 à N3 | raisons de fermeture | non testables : raisonnement et date d'un avis, cité dans `sources` | — |
 
 ## Dix entrées ordinaires
 
 Exécutées avec l'extrait Python sur le vrai OSV.dev le 22 décembre 2026 (entrée tronquée à
-160 caractères, trois identifiants au plus affichés).
+160 caractères, trois identifiants au plus affichés). Sorties d'avant la correction : `entry N` se dit
+maintenant `line N`, et `not-from-a-registry` se dit `address-not-recognised` ou `local-folder`.
 
 ```
 1 | "Django==4.2.9\nrequests==2.31.0\nasgiref==3.8.1\n" | {"decision": "affected", "checked": 3, "affected": [{"name": "Django", "version": "4.2.9", "ids": ["GHSA-2mcm-79hx-8fxw", "GHSA-33mw-q7rj-mjwj", "GHSA-3h9f-r86x-qvjx", "... 92 au total"]}, {"name": "requests", "version": "2.31.0", "ids": ["GHSA-9hjg-9r4m-mvj7", "GHSA-9wx4-h78v-vm56", "GHSA-gc5v-m9x4-r6x2", "... 6 au total"]}], "skipped": []}
@@ -36,10 +39,37 @@ Exécutées avec l'extrait Python sur le vrai OSV.dev le 22 décembre 2026 (entr
 
 La ligne 6 donne le point de rupture : réponse identique à celle d'une version saine.
 
+## Correction après la relecture E
+
+Rejoué sur le vrai OSV.dev le 22 décembre 2026, dans les deux langages, sorties identiques :
+
+| Entrée | Décision | Non vérifié |
+|---|---|---|
+| archive de GitLab, « /-/archive/ » (motif 1) | incomplete | address-not-recognised |
+| lodash sur GitHub Packages (motif 2) | incomplete | address-not-recognised |
+| git+ssh | incomplete | address-not-recognised |
+| lien vers `packages/atelier` | incomplete | local-folder, deux fois |
+| lodash 4.17.20 : npmjs, yarnpkg avec `#`, sans adresse, sous un alias | affected | rien |
+| @babel/traverse 7.23.0 : adresse simple, puis en `%2f` | affected | rien |
+| next 15.0.0-rc.0 | affected | rien |
+| is-odd 3.0.1 | none-reported | rien |
+| `package-lock.json` de ce dépôt | affected, 574 versions vérifiées | rien |
+| pip-compile replié, `flask>=2` à la ligne 8 | affected | line 8 |
+| commentaire fini par « \\ », puis jinja2 3.1.2 | affected | rien |
+| django 4.2.9 et requests, uvicorn et flask_cors, pillow, torch +cu118 en CRLF | affected | rien |
+| `--index-url` puis idna 3.7 | affected | line 1 |
+| `-r`, `>=`, sans version, `==4.2.*` | incomplete | chaque ligne |
+| pillow-simd 9.0.0.post1 | none-reported | rien |
+
+Trouvé en rejouant : une ligne de commentaire finie par « \\ » avalait la ligne suivante, sans rien
+dire. Le découpage suit maintenant celui de pip (`preprocess`, comparé sur quatre cas).
+
 ## Limites connues
 
 - `ids` compte des identifiants, pas des failles (doublons GHSA et PYSEC) ; les versions corrigées
   ne sont pas rendues.
 - Un `package-lock.json` de version 1 est refusé (`file-not-read`).
-- Une archive de registre dont l'adresse ne contient pas « /-/ » est dite `not-from-a-registry`.
+- Un registre dont l'adresse a une autre forme (GitHub Packages) sort en `address-not-recognised` :
+  dit dans la docstring. L'hôte n'est pas contrôlé, seule la forme de l'adresse l'est.
+- `===` et `==2.0.1,<3` sortent en `not-an-exact-pin` : signalés, non vérifiés.
 - yarn, pnpm, Poetry, uv : non lus. Leurs lignes sortent en `not-an-exact-pin` ou `file-not-read`.

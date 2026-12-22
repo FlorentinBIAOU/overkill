@@ -2,15 +2,22 @@
 Ask OSV whether the versions a project pins have a published vulnerability.
 
 Rung N0. The list is read from the file that fixes the versions, a
-requirements.txt written with `==` or an npm package-lock.json, and sent to
-OSV.dev, which gathers the advisories of GitHub, PyPA and others. No version is
-compared here: each ecosystem orders them its own way, 4.2.9 comes before 4.2.28
-although text sorts it after, and OSV applies the right order on its side.
+requirements.txt written with `==` or an npm package-lock.json (lockfileVersion 2
+or 3), and sent to OSV.dev, which gathers the advisories of GitHub, PyPA and
+others. No version is compared here: each ecosystem orders them its own way, 4.2.9
+comes before 4.2.28 although text sorts it after, and OSV applies the right order.
 
 "Nothing found" and "not looked at" are kept apart. A line that does not pin one
-version, a package installed from git or a folder, a file that cannot be read,
-a service that does not answer: each is listed in `skipped`, and the decision is
-then never "none-reported". An advisory already found is kept.
+version with `==`, a local folder, a file that cannot be read, a service that does
+not answer: each is listed in `skipped`, and the decision is then never
+"none-reported". An advisory already found is kept. For a requirements.txt,
+`skipped` gives the number of the line where the requirement starts.
+
+In a package-lock.json, an npm registry is recognised by the shape of the address,
+ending in name/-/name-version.tgz, whatever the host. Any other address is listed as
+"address-not-recognised": that covers git, an archive from GitLab or GitHub, and also
+a registry with addresses of its own, such as GitHub Packages. Look those up by hand.
+An entry with no address at all is checked under its name.
 
 An empty answer from OSV is not proof of anything. It is the same for a version
 without a published flaw, for a name OSV has no record of, and for a fork
@@ -34,9 +41,10 @@ BATCH, MAX_PAGES = 1000, 10  # OSV refuses a request of more than a thousand
 
 PIN = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[[^\]]*\]\s*)?==\s*([A-Za-z0-9.+!_-]+)"
                  r"(?:\s*;.*|(?:\s+--hash=\S+)+)?$")
+# The address of an npm registry archive: .../name/-/name-1.2.3.tgz, the name with or without its @scope.
+TARBALL = re.compile(r"https?://[^?#]*?/((?:@[^/?#]+/)?[^/?#]+)/-/(?:@[^/?#]+/)?([^/?#]+)\.tgz(?:[?#].*)?")
 # A version OSV can order. Anything else would be compared as who knows what.
-VERSION = {"PyPI": re.compile(r"^v?(\d+!)?\d+(\.\d+)*([._-]?(a|b|c|rc|alpha|beta|pre|preview|post|dev)"
-                              r"[._-]?\d*)*(\+[a-z0-9.]+)?$", re.I),
+VERSION = {"PyPI": re.compile(r"^v?(\d+!)?\d+(\.\d+)*([._-]?([abc]|rc|alpha|beta|pre(view)?|post|dev)[._-]?\d*)*(\+[a-z0-9.]+)?$", re.I),
            "npm": re.compile(r"^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$")}
 
 
@@ -48,39 +56,41 @@ def post_json(queries):
 
 
 def read_requirements(text):
-    packages, skipped = [], []
-    joined = re.sub(r"\\\r?\n", " ", text)  # pip-compile puts hashes on the next lines
-    for number, line in enumerate(joined.split("\n"), 1):
-        line = re.sub(r"(^|\s)#.*", "", line).strip()
+    packages, skipped, following = [], [], 1
+    # A backslash carries on to the next line (pip-compile hashes), except in a comment line, as in pip.
+    for block in re.split(r"(?<!\\)(?<!\\\r)\n", re.sub(r"(?m)^[ \t]*#.*", "", text)):
+        number, following = following, following + block.count("\n") + 1
+        line = re.sub(r"(^|\s)#.*", "", re.sub(r"\\\r?\n", " ", block)).strip()
         pin = PIN.match(line)
         if pin:
             packages.append(("PyPI", pin[1], pin[2]))
         elif line:  # the line itself may hold a password in a URL: only its number
-            skipped.append({"entry": f"entry {number}", "reason": "not-an-exact-pin"})
+            skipped.append({"entry": f"line {number}", "reason": "not-an-exact-pin"})
     return packages, skipped
 
 
 def read_package_lock(text):
     packages, skipped = [], []
     try:
-        entries = json.loads(text)["packages"].items()
+        entries = [(p, e if isinstance(e, dict) else {}) for p, e in json.loads(text)["packages"].items() if p]
     except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
         return [], [{"entry": "file", "reason": "file-not-read"}]
-    for path, entry in entries:
-        entry = entry if isinstance(entry, dict) else {}
-        source = str(entry.get("resolved") or "")
-        # A registry tarball has "/-/" in its address; git and folders do not. "" is the project.
-        if path and ("node_modules/" not in path or entry.get("link") or (source and "/-/" not in source)):
-            skipped.append({"entry": path, "reason": "not-from-a-registry"})
-        elif path:
-            name = str(entry.get("name") or path.rsplit("node_modules/", 1)[1])
-            packages.append(("npm", name, str(entry.get("version") or "")))
+    for path, entry in entries:  # the project itself, under the path "", is left out above
+        name, version = str(entry.get("name") or path.rsplit("node_modules/", 1)[-1]), str(entry.get("version") or "")
+        address = re.sub("%2f", "/", str(entry.get("resolved") or ""), flags=re.I).replace("%40", "@")
+        tarball = TARBALL.fullmatch(address)
+        if "node_modules/" not in path or entry.get("link"):
+            skipped.append({"entry": path, "reason": "local-folder"})
+        elif address and not (tarball and tarball.groups() == (name, f"{name.rsplit('/', 1)[-1]}-{version}")):
+            skipped.append({"entry": path, "reason": "address-not-recognised"})
+        else:
+            packages.append(("npm", name, version))
     return packages, skipped
 
 
 def check_dependencies(text, fetch=post_json):
-    text = str(text).lstrip(chr(0xFEFF) + " \t\r\n")
-    packages, skipped = (read_package_lock if text.startswith("{") else read_requirements)(text)
+    text = str(text).removeprefix(chr(0xFEFF))
+    packages, skipped = (read_package_lock if re.match(r"[ \t\r\n]*\{", text) else read_requirements)(text)
     queue, found, checked = [], {}, 0
 
     def skip(key, reason):
@@ -96,14 +106,13 @@ def check_dependencies(text, fetch=post_json):
         chunk, queue = queue[:BATCH], queue[BATCH:]
         try:
             results = fetch([query for _, query, _ in chunk])["results"]
-            if len(results) != len(chunk):
-                raise ValueError("one answer per question expected")
-            pages = [([v["id"] for v in r.get("vulns", [])], r.get("next_page_token")) for r in results]
+            pages = [(*asked, [v["id"] for v in r.get("vulns", [])], r.get("next_page_token"))
+                     for asked, r in zip(chunk, results, strict=True)]  # one answer per question, or it fails
         except Exception:  # an outage is never a clean result
             for key, _, _ in chunk:
                 skip(key, "service-not-read")
             continue
-        for (key, query, page), (ids, token) in zip(chunk, pages):
+        for key, query, page, ids, token in pages:
             found.setdefault(key, []).extend(ids)
             if not token:
                 checked += 1
@@ -113,7 +122,6 @@ def check_dependencies(text, fetch=post_json):
                 skip(key, "answer-incomplete")
 
     affected = [{"name": key[1], "version": key[2], "ids": ids} for key, ids in found.items() if ids]
-    if not packages and not skipped:
-        skipped.append({"entry": "file", "reason": "no-package-read"})
+    skipped = skipped or ([] if packages else [{"entry": "file", "reason": "no-package-read"}])
     decision = "affected" if affected else "incomplete" if skipped else "none-reported"
     return {"decision": decision, "checked": checked, "affected": affected, "skipped": skipped}

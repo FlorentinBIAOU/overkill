@@ -60,8 +60,62 @@ def test_cas_nominal_package_lock():
     assert [(a["name"], a["version"]) for a in report["affected"]] == [
         ("express", "4.17.1"), ("@babel/traverse", "7.23.0")]
     assert report["checked"] == 2
-    assert reasons(report) == [("node_modules/ma-lib", "not-from-a-registry"),
-                               ("node_modules/atelier", "not-from-a-registry")]
+    assert reasons(report) == [("node_modules/ma-lib", "address-not-recognised"),
+                               ("node_modules/atelier", "local-folder")]
+
+
+REGISTRY = [
+    ("lodash", "4.17.20", None, "https://registry.npmjs.org/lodash/-/lodash-4.17.20.tgz"),
+    ("lodash", "4.17.20", None, "https://registry.yarnpkg.com/lodash/-/lodash-4.17.20.tgz#b44a9b6297bcb698f1c51a3545a2b3b368d59c52"),
+    ("@babel/traverse", "7.23.0", None, "https://registry.npmjs.org/@babel/traverse/-/traverse-7.23.0.tgz"),
+    ("@babel/traverse", "7.23.0", None, "https://registry.npmjs.org/@babel%2ftraverse/-/traverse-7.23.0.tgz"),
+    ("@babel/traverse", "7.23.0", None, "https://depot.example/artifactory/api/npm/npm/@babel/traverse/-/@babel/traverse-7.23.0.tgz"),
+    ("lodash", "4.17.20", None, "http://localhost:4873/lodash/-/lodash-4.17.20.tgz?a=1"),
+    ("ancien-lodash", "4.17.20", "lodash", "https://registry.npmjs.org/lodash/-/lodash-4.17.20.tgz"),
+    ("lodash", "4.17.20", None, None),
+]
+OTHER = [
+    ("ma-lib", "1.0.0", "https://gitlab.com/groupe/ma-lib/-/archive/v1.0.0/ma-lib-v1.0.0.tar.gz"),
+    ("lodash", "4.17.20", "https://npm.pkg.github.com/download/lodash/4.17.20/abc"),
+    ("ma-lib", "1.0.0", "https://codeload.github.com/groupe/ma-lib/tar.gz/abc"),
+    ("ma-lib", "1.0.0", "git+https://gitlab.com/x/ma-lib/-/ma-lib-1.0.0.tgz"),
+    ("ma-lib", "1.0.0", "file:../ma-lib/-/ma-lib-1.0.0.tgz"),
+    ("ma-lib", "1.0.0", "https://exemple.test/a.tgz?x=/ma-lib/-/ma-lib-1.0.0.tgz"),
+    ("ma-lib", "1.0.0", "https://registry.npmjs.org/ma-lib/-/ma-lib-2.0.0.tgz"),
+    ("utils", "1.0.0", "https://registry.npmjs.org/@autre/utils/-/utils-1.0.0.tgz"),
+]
+
+
+def test_ordinaire_une_archive_de_registre_est_verifiee():
+    """La forme nom/-/nom-version.tgz, quel que soit l'hôte ; sans adresse, le nom suffit."""
+    for folder, version, name, address in REGISTRY:
+        entry = {"version": version, "name": name, "resolved": address}
+        sent = []
+        report = check(json.dumps({"packages": {f"node_modules/{folder}": entry}}), lambda q: sent.extend(q) or osv(q))
+        assert (report["checked"], report["skipped"]) == (1, []), address
+        assert (sent[0]["package"]["name"], sent[0]["version"]) == (name or folder, version)
+
+
+def test_une_autre_adresse_n_est_jamais_dite_verifiee():
+    """Archive de GitLab, qui contient aussi « /-/ », GitHub Packages, git, fichier local."""
+    for folder, version, address in OTHER:
+        report = check(json.dumps({"packages": {f"node_modules/{folder}": {"version": version, "resolved": address}}}))
+        assert report == {"decision": "incomplete", "checked": 0, "affected": [], "skipped": [
+            {"entry": f"node_modules/{folder}", "reason": "address-not-recognised"}]}
+
+
+def test_le_numero_est_celui_de_la_ligne_du_fichier():
+    text = ("\nurllib3==1.26.4 \\\n    --hash=sha256:aaaa \\\n    --hash=sha256:bbbb\n    # via requests\n"
+            "flask>=2\nrequests>=2 \\\n    --hash=sha256:cccc\ndjango===4.2.9\n")
+    for source in (text, text.replace("\n", "\r\n"), chr(0xFEFF) + text):
+        report = check(source)
+        assert report["checked"] == 1
+        assert reasons(report) == [(f"line {n}", "not-an-exact-pin") for n in (6, 7, 9)]
+
+
+def test_un_commentaire_fini_par_une_barre_n_avale_pas_la_ligne_suivante():
+    report = check("# chemin C:\\outils\\\npillow==9.0.0\n")
+    assert (report["decision"], report["checked"]) == ("affected", 1)
 
 
 def test_point_de_rupture_un_fork_publie_sous_un_autre_nom_revient_vide():
@@ -91,7 +145,7 @@ def test_une_ligne_sans_version_exacte_n_est_pas_dite_saine():
                    "git+https://jeton:secret@exemple.test/x.git\n")
     assert report["decision"] == "incomplete"
     assert report["checked"] == 0
-    assert reasons(report) == [(f"entry {n}", "not-an-exact-pin") for n in range(1, 6)]
+    assert reasons(report) == [(f"line {n}", "not-an-exact-pin") for n in range(1, 6)]
     assert "secret" not in json.dumps(report)
 
 
@@ -208,7 +262,9 @@ def test_le_client_par_defaut_envoie_noms_et_versions_et_rien_d_autre(monkeypatc
 
 
 def test_parite_avec_le_javascript():
-    cases = ["Django==4.2.9\nrequests>=2\npillow-simd==9.0.0.post1", LOCK, "", '{"a":1}', "requests==abc",
+    cases = ["# a \\\n\nurllib3==1.26.4 \\\r\n --hash=x\nflask>=2", *[json.dumps({"packages": {
+        f"node_modules/{f}": {"version": v, "resolved": a}}}) for f, v, a in OTHER],
+             "Django==4.2.9\nrequests>=2\npillow-simd==9.0.0.post1", LOCK, "", '{"a":1}', "requests==abc",
              chr(0xFEFF) + "pillow==9.0.0\r\n", "express==4.17.1 ; x\n-e .\n"]
     script = """
 import { checkDependencies } from './n0.js';
