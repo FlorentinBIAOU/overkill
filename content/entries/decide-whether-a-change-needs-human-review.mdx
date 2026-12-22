@@ -1,0 +1,92 @@
+---
+id: decide-whether-a-change-needs-human-review
+family: decide-validate
+status: draft
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Décider si une modification doit être relue"
+  en: "Decide whether a change needs human review"
+
+need:
+  fr: "Envoyer en relecture humaine les seules modifications qui le méritent, et laisser passer les autres automatiquement."
+  en: "Send for human review only the changes that deserve it, and let the rest through automatically."
+
+scenario:
+  fr: "Une équipe qui relit tout finit par approuver sans lire, et la tentation est de dispenser les petites modifications. Or une seule ligne peut suffire à ouvrir un accès à tout le monde : la taille ne dit pas la gravité, et un test touché non plus. La question à poser est inversée : qu’est-ce qui peut se passer d’un relecteur ? Tout le reste se relit."
+  en: "A team that reviews everything ends up approving without reading, and the temptation is to exempt small changes. Yet a single line can be enough to open an account to everyone: size does not tell how serious a change is, and neither does a touched test. Ask the question the other way round: what can do without a reviewer? Everything else gets one."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Une liste de ce qui peut passer, appliquée à la sortie de git"
+      en: "A list of what may pass, applied to git’s output"
+    cost: nul
+    latency: "<1 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr:
+          - "Aucune donnée ne sort de la machine qui lance le contrôle"
+          - "Dispenser une modification de relecture ne dispense pas des engagements de relecture que vous avez pris par ailleurs"
+        en:
+          - "No data leaves the machine that runs the check"
+          - "Exempting a change from review does not lift review commitments you have made elsewhere"
+    code:
+      python: snippets/decide-whether-a-change-needs-human-review/n0.py
+      javascript: snippets/decide-whether-a-change-needs-human-review/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Le texte n’est jamais lu : une adresse remplacée sur la ligne « curl … | sh » d’un README listé passe sans relecture. Le témoin : une modification d’une ligne dans « install.sh » part en relecture."
+      en: "The text is never read: a swapped address on the “curl … | sh” line of a listed README passes without review. The witness: a one-line change in “install.sh” is sent to review."
+    escalate_when:
+      fr: "Une modification qui a passé sans relecture a causé un problème par son contenu. Aucun niveau de cette fiche ne lit ce contenu de façon sûre : retirez le fichier des motifs."
+      en: "A change that passed without review caused a problem through its content. No level on this page reads that content reliably: take the file out of your patterns."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Sur la taille et le nombre de fichiers, une ligne changée dans un contrôle d’accès et une ligne changée dans un guide sont identiques : un fichier, deux lignes comptées. Un classifieur nourri de ces mesures leur donnerait le même score."
+      en: "By size and file count, one line changed in an access check and one line changed in a guide are identical: one file, two counted lines. A classifier fed those measures would give both the same score."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Un petit modèle de code pourrait signaler des passages à regarder, et aucun n’a été essayé ici. Il rendrait un score, pas la garantie qu’une modification est sans danger, et c’est cette garantie qu’il faudrait pour supprimer une relecture."
+      en: "A small code model could point at passages worth a look, and none was tried here. It would return a score, not a guarantee that a change is harmless, and that guarantee is what removing a review would take."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Un modèle généraliste lit un texte écrit par l’auteur de la modification, qui peut y glisser de quoi orienter la réponse, et celle-ci peut varier d’un appel à l’autre. Il peut ajouter une remarque à une relecture ; aucun n’a été essayé ici pour en supprimer une."
+      en: "A general model reads text written by the author of the change, who can put in it what steers the answer, and that answer may differ from one call to the next. It can add a comment to a review; none was tried here for removing one."
+
+verdict_rationale:
+  fr: "N0, parce qu’on ne demande pas au code de juger le danger : il applique une liste courte de ce qui peut passer, et renvoie le reste à une personne. Sur GitHub, commencez par la protection de branche et « CODEOWNERS », qui désigne qui relit quels chemins ; pour dispenser certaines modifications, « policy-bot » a une règle « only_changed_files » du même esprit, lue dans sa documentation et non essayée ici. L’extrait sert quand vous voulez cette décision dans votre propre chaîne d’intégration."
+  en: "N0, because the code is not asked to judge danger: it applies a short list of what may pass and hands the rest to a person. On GitHub, start with branch protection and “CODEOWNERS”, which sets who reviews which paths; to exempt some changes, “policy-bot” has an “only_changed_files” rule in the same spirit, read in its documentation and not tried here. The snippet is for when you want that decision inside your own pipeline."
+
+further_reading:
+  - label: "GitHub — CODEOWNERS, qui relit quels chemins"
+    url: "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners"
+  - label: "GitHub — les branches protégées et la relecture obligatoire"
+    url: "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches"
+  - label: "policy-bot — des règles d’approbation selon les fichiers touchés"
+    url: "https://github.com/palantir/policy-bot"
+
+sources:
+  - label: "Documentation de CODEOWNERS (consultée le 22 décembre 2026) : « the last matching pattern takes the most precedence » ; une ligne à la syntaxe invalide est ignorée ; il faut aussi donner un propriétaire au fichier CODEOWNERS"
+    url: "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners"
+  - label: "Documentation des branches protégées (consultée le 22 décembre 2026) : relectures approbatrices exigées, et au choix celle des propriétaires du code ; par défaut ces règles ne s’appliquent pas aux administrateurs"
+    url: "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches"
+  - label: "policy-bot, version 1.43.1, licence Apache 2.0 (documentation consultée, non essayé) : « only_changed_files » est satisfaite quand tous les fichiers modifiés correspondent à un motif"
+    url: "https://github.com/palantir/policy-bot"
+  - label: "Documentation de git diff (consultée le 22 décembre 2026) : avec « -z », les noms de fichiers sont rendus tels quels, séparés par des octets nuls"
+    url: "https://git-scm.com/docs/git-diff"
+---
