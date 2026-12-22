@@ -35,11 +35,11 @@
 | 29 | `check-dependencies-for-known-vulnerabilities` | S | acceptée | 2ced28a | N0, interrogation d'OSV par nom et version |
 | 30 | `check-you-are-allowed-to-use-a-library` | S | refusée | 5c301fc | N0, expression SPDX confrontée à la liste de l'équipe |
 | 31 | `keep-dated-proof-of-your-work` | O | acceptée | 21b493c | N0, horodatage RFC 3161 de l'empreinte |
-| 32 | `check-a-configuration-before-deployment` | S | écrite | 301d8e6 | N0, règles sur .env, INI, YAML et JSON, sans recopier de valeur |
+| 32 | `check-a-configuration-before-deployment` | S | refusée | 301d8e6 | N0, règles sur .env, INI, YAML et JSON, sans recopier de valeur |
 | 33 | `decide-whether-a-change-needs-human-review` | S | refusée | f047c76 | N0, relire par défaut, ne dispenser que des documents listés |
-| 34 | `turn-a-question-into-a-database-query` | O | écrite | 7f27e31 | N3, questions prévues, puis requête écrite par un modèle et contrôlée |
-| 35 | `screen-uploaded-files-for-malware` | S | à faire |  |  |
-| 36 | `block-disposable-email-addresses` | S | à faire |  |  |
+| 34 | `turn-a-question-into-a-database-query` | O | refusée | 7f27e31 | N3, questions prévues, puis requête écrite par un modèle et contrôlée |
+| 35 | `screen-uploaded-files-for-malware` | S | écrite | ee946a5 | N0, macros et archives piégées refusées, puis ClamAV |
+| 36 | `block-disposable-email-addresses` | S | écrite | d9d01bd | N0, liste publique datée, sous-domaines, alias épargnés |
 | 37 | `detect-fraudulent-payment-attempts` | O | à faire |  |  |
 | 38 | `blur-faces-in-photos` | O | à faire |  |  |
 | 39 | `filter-out-bot-traffic-from-logs` | S | à faire |  |  |
@@ -83,3 +83,5 @@
 - Fiche 24 : un chevron nu dans le texte cassait la construction du site, et aucun contrôle par fiche ne l'avait vu. Corrigé ; chaque fiche est désormais compilée avant enregistrement.
 - Fiche 36 : `disposable-email-domains` 0.0.304 (MIT) et `disposable-email-domains-js` 2.9.0 (CC0) ajoutés en version exacte, scripts d'installation coupés ; ce sont les listes que la fiche recommande. `mailchecker` refusé : une dépendance permanente pour un seul test qui critique un autre outil.
 - Fiche 36 : le mode de permission a refusé à l'agent l'exécution de `mailchecker` ; ni lui ni moi ne l'avons exécuté ensuite. S'il est cité, c'est d'après son code lu, et la fiche le dit.
+- Fiche 35 : le besoin promettait qu'un fichier « ne transporte rien de dangereux », ce que rien ne garantit, et recoupait la fiche sur le type. Reformulé dans la feuille de route et dans la fiche.
+- Contrôle complet de la deuxième dizaine : un échec sur un test de durée ancien (`mask-personal-data-in-chat`, `n0.test.js` ligne 237), qui compare deux durées très courtes. Rejoué seul, il passe quatre fois sur cinq machine chargée. Test non modifié, contrôle relancé en entier ; à rendre plus robuste hors du lot.
