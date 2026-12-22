@@ -1,9 +1,15 @@
 """
-Les notes de MMLU ci-dessous sont réelles : pour chaque matière de cet examen
-public, le nombre de questions distinctes, puis combien Mixtral 8x7B et GPT-4
-Turbo ont réussies, comptés dans les réponses publiées par RouteLLM (licence
-Apache 2.0, routellm/evals/mmlu/responses). Les textes de questions sont
-remplacés par un numéro. Les prix sont des rapports, pas des tarifs.
+Les notes de MMLU ci-dessous sont réelles : elles viennent des réponses de Mixtral
+8x7B et de GPT-4 Turbo publiées par RouteLLM (licence Apache 2.0,
+routellm/evals/mmlu/responses). Les questions distinctes de chaque matière, dans
+l'ordre du fichier, sont coupées en deux : une sur deux pour apprendre, l'autre pour
+juger. Par matière, huit nombres :
+  réussies par le petit puis le gros, sur les dix premières questions à apprendre ;
+  questions à apprendre, réussies par le petit, par le gros ;
+  questions à juger, réussies par le petit, par le gros.
+Les textes sont remplacés par un numéro : aucune question à juger ne dépassait la
+plus longue réussite, donc la garde de longueur ne changeait rien. La 57e matière,
+high_school_mathematics, est écartée, voir ANOMALIE. Les prix sont des rapports.
 """
 
 import json
@@ -15,36 +21,56 @@ from pathlib import Path
 
 import pytest
 
-from n0 import build_table, fold, route, wilson
+from n0 import build_table, fold, route
 
 ICI = Path(__file__).parent
 PRIX = {"small": 1, "large": 20}
 MOINS_CHER = {"to": "small", "reason": "cheaper than the largest model, its failures paid for"}
-PAS_PROUVE = {"to": "large", "reason": "no smaller model is proven cheaper once its failures are paid for"}
+PAS_MOINS_CHER = {"to": "large", "reason": "no smaller model is cheaper once its failures are paid for"}
+PEU_ESSAYEE = "a model has fewer than 20 examples here: judged mostly on its other tasks"
 
 MMLU = """
-abstract_algebra 99 31 45, anatomy 135 89 110, astronomy 152 119 140, business_ethics 100 70 79,
-clinical_knowledge 265 207 227, college_biology 144 115 135, college_chemistry 100 49 48,
-college_computer_science 100 38 67, college_mathematics 100 35 39, college_medicine 173 127 135,
-college_physics 90 38 44, computer_security 100 81 86, conceptual_physics 233 154 213,
-econometrics 114 65 73, electrical_engineering 145 91 112, elementary_mathematics 377 176 210,
-formal_logic 126 49 81, global_facts 100 42 57, high_school_biology 310 256 292,
-high_school_chemistry 203 109 135, high_school_computer_science 100 69 90,
-high_school_european_history 165 129 145, high_school_geography 198 171 187,
-high_school_government_and_politics 193 185 189, high_school_macroeconomics 390 269 334,
-high_school_mathematics 270 86 8, high_school_microeconomics 238 187 226,
-high_school_physics 151 73 84, high_school_psychology 534 471 506,
-high_school_statistics 216 114 147, high_school_us_history 204 170 189,
-high_school_world_history 237 199 228, human_aging 223 165 192, human_sexuality 131 105 121,
-international_law 121 102 112, jurisprudence 108 86 96, logical_fallacies 163 126 143,
-machine_learning 111 57 85, management 103 87 93, marketing 234 216 217, medical_genetics 100 77 94,
-miscellaneous 783 679 736, moral_disputes 346 267 296, moral_scenarios 895 385 724,
-nutrition 306 244 268, philosophy 311 245 266, prehistory 324 267 303,
-professional_accounting 282 152 194, professional_law 1534 776 1075,
-professional_medicine 272 212 256, professional_psychology 609 459 541, public_relations 108 77 87,
-security_studies 245 183 210, sociology 201 177 183, us_foreign_policy 99 88 94, virology 166 85 95,
-world_religions 171 154 147,
+abstract_algebra 3 6 50 16 25 49 15 20, anatomy 7 8 68 56 60 67 33 50, astronomy 9 9 76 60 71 76 59 69,
+business_ethics 9 6 50 35 36 50 35 43, clinical_knowledge 7 8 133 110 120 132 97 107,
+college_biology 8 10 72 56 67 72 59 68, college_chemistry 6 3 50 26 26 50 23 22,
+college_computer_science 3 6 50 20 33 50 18 34, college_mathematics 3 3 50 16 20 50 19 19,
+college_medicine 5 8 87 57 65 86 70 70, college_physics 7 7 45 22 23 45 16 21,
+computer_security 7 8 50 42 40 50 39 46, conceptual_physics 6 9 117 82 108 116 72 105,
+econometrics 5 6 57 33 37 57 32 36, electrical_engineering 6 8 73 48 58 72 43 54,
+elementary_mathematics 6 8 189 86 106 188 90 104, formal_logic 2 7 63 22 44 63 27 37,
+global_facts 3 7 50 18 29 50 24 28, high_school_biology 9 10 155 130 146 155 126 146,
+high_school_chemistry 5 8 102 56 73 101 53 62, high_school_computer_science 9 8 50 35 44 50 34 46,
+high_school_european_history 8 9 83 65 72 82 64 73, high_school_geography 9 10 99 89 94 99 82 93,
+high_school_government_and_politics 9 10 97 91 93 96 94 96,
+high_school_macroeconomics 8 9 195 131 167 195 138 167,
+high_school_microeconomics 9 10 119 95 114 119 92 112, high_school_physics 5 6 76 41 46 75 32 38,
+high_school_psychology 9 10 267 237 258 267 234 248, high_school_statistics 6 7 108 52 71 108 62 76,
+high_school_us_history 6 9 102 87 96 102 83 93, high_school_world_history 9 10 119 104 115 118 95 113,
+human_aging 8 8 112 80 96 111 85 96, human_sexuality 8 9 66 51 60 65 54 61,
+international_law 8 9 61 53 58 60 49 54, jurisprudence 7 8 54 41 46 54 45 50,
+logical_fallacies 8 8 82 61 72 81 65 71, machine_learning 5 9 56 32 46 55 25 39,
+management 7 10 52 44 48 51 43 45, marketing 9 9 117 107 107 117 109 110,
+medical_genetics 7 10 50 35 47 50 42 47, miscellaneous 10 10 392 344 372 391 335 364,
+moral_disputes 6 8 173 126 149 173 141 147, moral_scenarios 7 10 448 197 364 447 188 360,
+nutrition 8 10 153 120 135 153 124 133, philosophy 8 10 156 124 132 155 121 134,
+prehistory 8 9 162 129 151 162 138 152, professional_accounting 5 7 141 80 98 141 72 96,
+professional_law 4 9 767 388 534 767 388 541, professional_medicine 7 9 136 104 128 136 108 128,
+professional_psychology 9 10 305 225 275 304 234 266, public_relations 5 8 54 42 48 54 35 39,
+security_studies 7 10 123 93 107 122 90 103, sociology 8 9 101 91 91 100 86 92,
+us_foreign_policy 10 10 50 46 50 49 42 44, virology 6 6 83 42 50 83 43 45,
+world_religions 9 9 86 80 76 85 74 71,
 """
+
+# 270 questions, 86 réussies par le petit modèle, 8 par le gros : quatre choix par
+# question, donc le hasard en réussirait le quart. La notation est en cause.
+ANOMALIE = ("high_school_mathematics", 270, 86, 8)
+
+# N1 (n1.py, puis n1.js : mêmes nombres) appris sur les mêmes questions et jugé sur
+# les mêmes, textes complets. Trop lourds pour ce dossier (7 Mo), ils n'y sont pas :
+# relevé du 22 décembre 2026, refait par le script donné dans le relevé de la fiche.
+# Pour chaque prix d'une erreur : questions envoyées au petit modèle, réponses fausses.
+N1_MOITIE = {20: (6854, 2160), 50: (6630, 2071), 100: (5305, 1798), 200: (2554, 1466), 500: (560, 1302)}
+N1_DIX = {20: (6803, 2151), 50: (6801, 2150), 100: (5802, 1972), 200: (430, 1293), 500: (5, 1272)}
 
 
 def essais(tache, total, petit, grand):
@@ -55,9 +81,41 @@ def essais(tache, total, petit, grand):
     ]
 
 
+LIGNES = {nom: tuple(map(int, n)) for nom, *n in (ligne.split() for ligne in MMLU.split(",") if ligne.strip())}
+
+
 def mmlu():
-    lignes = [ligne.split() for ligne in MMLU.split(",") if ligne.strip()]
-    return [e for nom, *n in lignes for e in essais(nom, *map(int, n))]
+    """Toutes les questions de 56 matières, les deux moitiés réunies."""
+    return [e for nom, (_, _, n, s, g, m, u, h) in LIGNES.items() for e in essais(nom, n + m, s + u, g + h)]
+
+
+def bilan(choix):
+    """Sur les questions à juger : (envoyées au petit, réponses fausses), selon le modèle de chaque matière."""
+    au_petit = fausses = 0
+    for nom, (*_, n, petit, gros) in LIGNES.items():
+        au_petit += n if choix[nom] == "small" else 0
+        fausses += n - (petit if choix[nom] == "small" else gros)
+    return au_petit, fausses
+
+
+def cout_total(mesure, erreur):
+    au_petit, fausses = mesure
+    return au_petit * PRIX["small"] + (A_JUGER - au_petit) * PRIX["large"] + fausses * erreur
+
+
+A_JUGER = sum(ligne[5] for ligne in LIGNES.values())
+TOUT_AU_PETIT, TOUT_AU_GROS = (bilan(dict.fromkeys(LIGNES, m)) for m in ("small", "large"))
+
+
+def compares(moitie):
+    """Pour chaque prix d'erreur, le coût de la table, apprise sur la moitié ou sur dix questions par matière."""
+    trials = [e for nom, (s, g, n, ns, ng, *_) in LIGNES.items()
+              for e in (essais(nom, n, ns, ng) if moitie else essais(nom, 10, s, g))]
+    couts = {}
+    for erreur in (20, 50, 100, 200, 500):
+        tasks = build_table(trials, PRIX, erreur)["tasks"]
+        couts[erreur] = cout_total(bilan({nom: ligne["to"] for nom, ligne in tasks.items()}), erreur)
+    return couts
 
 
 def en_javascript(corps, donnees):
@@ -93,53 +151,95 @@ def test_point_de_rupture_temoin_le_droit_professionnel_va_au_gros_modele():
     trials = mmlu()
     petit = [e["passed"] for e in trials if e["task"] == "professional_law" and e["model"] == "small"]
     assert (len(petit), sum(petit)) == (1534, 776)
-    assert route("professional_law question 0003", "professional_law", build_table(trials, PRIX, 100)) == PAS_PROUVE
+    assert route("professional_law question 0003", "professional_law", build_table(trials, PRIX, 100)) == PAS_MOINS_CHER
 
 
-# --- Le coût d'une erreur --------------------------------------------------
+# --- Le verdict : la table, N1, « tout au petit », « tout au gros » ---------
+
+
+def test_verdict_la_table_ne_coute_jamais_plus_que_tout_au_petit_ni_tout_au_gros():
+    """Apprise sur une moitié des questions, jugée sur l'autre, 56 matières."""
+    assert (len(LIGNES), A_JUGER) == (56, 6856)
+    assert (TOUT_AU_PETIT, TOUT_AU_GROS) == ((6856, 2160), (0, 1272))
+    table = compares(moitie=True)
+    assert table == {20: 50_056, 50: 114_856, 100: 213_245, 200: 382_109, 500: 771_932}
+    for erreur, cout in table.items():
+        assert cout <= min(cout_total(TOUT_AU_PETIT, erreur), cout_total(TOUT_AU_GROS, erreur))
+    # À vingt et à cinquante, c'est « tout au petit » exactement : il n'y a rien à aiguiller.
+    assert [e for e in table if table[e] == cout_total(TOUT_AU_PETIT, e)] == [20, 50]
+
+
+def test_verdict_n1_finit_a_moins_de_deux_pour_cent_de_la_table():
+    """« N1 est un peu moins cher à cinquante et à deux cents, la table à vingt, cent et cinq cents »."""
+    table = compares(moitie=True)
+    n1 = {erreur: cout_total(mesure, erreur) for erreur, mesure in N1_MOITIE.items()}
+    assert all(abs(n1[e] - table[e]) < 0.02 * table[e] for e in table)
+    assert [e for e in table if n1[e] < table[e]] == [50, 200]
+
+
+def test_verdict_avec_dix_exemples_par_matiere_tout_au_gros_bat_la_table_a_cinq_cents():
+    table = compares(moitie=False)
+    assert [e for e in table if table[e] > cout_total(TOUT_AU_GROS, e)] == [500]
+    assert [e for e in table if table[e] > cout_total(TOUT_AU_PETIT, e)] == []
+    assert table[500] < 1.01 * cout_total(TOUT_AU_GROS, 500)
+    # N1, avec les mêmes 560 réponses par modèle, n'est moins cher qu'à cinq cents aussi.
+    assert [e for e in table if cout_total(N1_DIX[e], e) < table[e]] == [500]
 
 
 def test_le_cout_dune_erreur_decide_combien_de_taches_partent_au_petit_modele():
-    """« sur 57 matières, 20 […] 4 […] » quand une erreur coûte 100 puis 200 petits appels."""
-    trials = mmlu()
-    assert len({e["task"] for e in trials}) == 57
+    """« 49 […] quand une mauvaise réponse coûte cent petits appels, 23 […] deux cents »."""
     partis = {}
-    for cout in (100, 200, 500):
-        tasks = build_table(trials, PRIX, cout)["tasks"]
-        partis[cout] = [t for t, ligne in tasks.items() if ligne["to"] == "small"]
-    assert {c: len(p) for c, p in partis.items()} == {100: 20, 200: 4, 500: 1}
-    # La dernière est une anomalie : le gros modèle n'y aurait que 8 bonnes réponses sur 270.
-    assert partis[500] == ["high_school_mathematics"]
+    for cout in (1, 20, 50, 100, 200, 500):
+        tasks = build_table(mmlu(), PRIX, cout)["tasks"]
+        partis[cout] = sum(ligne["to"] == "small" for ligne in tasks.values())
+    assert partis == {1: 56, 20: 56, 50: 56, 100: 49, 200: 23, 500: 4}
 
 
 def test_la_table_croit_celui_qui_note():
     """Docstring : « The table is as good as the people who accepted the answers »."""
-    ligne = build_table(mmlu(), PRIX, 100)["tasks"]["high_school_mathematics"]
-    assert (ligne["to"], ligne["passed"], ligne["examples"]) == ("small", 86, 270)
+    nom, total, petit, gros = ANOMALIE
+    assert nom not in LIGNES and gros < total / 4  # quatre choix : le hasard ferait mieux
+    for cout in (100, 200, 500, 100_000):
+        ligne = build_table(mmlu() + essais(*ANOMALIE), PRIX, cout)["tasks"][nom]
+        assert (ligne["to"], ligne["passed"], ligne["examples"]) == ("small", petit, total)
 
 
-def test_plus_lerreur_coute_plus_il_faut_dexemples():
-    """Docstring : « the dearer a mistake, the more examples it takes », même sans un seul échec."""
-    def il_faut(cout):
-        return next(n for n in range(1, 2000)
-                    if build_table(essais("t", n, n, n), PRIX, cout)["tasks"]["t"]["to"] == "small")
-
-    assert [il_faut(c) for c in (20, 100, 500)] == [1, 17, 98]
+# --- Peu d'exemples --------------------------------------------------------
 
 
-def test_un_petit_echantillon_ne_suffit_pas():
-    """Docstring : « a handful of examples is not enough »."""
-    ligne = build_table(essais("t", 5, 5, 5), PRIX, 100)["tasks"]["t"]
-    assert ligne["to"] == "large" and ligne["examples"] == 5
+def test_une_tache_peu_essayee_est_jugee_surtout_sur_les_autres():
+    """Cinq réussites sur cinq pour les deux modèles : seule, l'égalité désignerait le petit."""
+    autres = essais("comparer", 120, 71, 112)
+    ligne = build_table(autres + essais("avis", 5, 5, 5), PRIX, 300)["tasks"]["avis"]
+    assert (ligne["to"], ligne["examples"], ligne["reason"]) == ("large", 5, PEU_ESSAYEE)
+    # Témoin : la même égalité sur cent vingt exemples suffit au petit modèle.
+    ligne = build_table(autres + essais("avis", 120, 120, 120), PRIX, 300)["tasks"]["avis"]
+    assert (ligne["to"], ligne["reason"]) == ("small", MOINS_CHER["reason"])
+
+
+def test_vingt_exemples_est_la_limite():
+    autres = essais("autre", 200, 190, 195)
+    raisons = [build_table(autres + essais("t", n, n, n), PRIX, 100)["tasks"]["t"]["reason"] for n in (19, 20)]
+    assert raisons == [PEU_ESSAYEE, MOINS_CHER["reason"]]
+
+
+def test_moins_de_cent_exemples_par_modele_est_refuse():
+    with pytest.raises(ValueError, match="small: 99 examples, 100 needed"):
+        build_table(essais("t", 99, 99, 99), PRIX, 100)
+    assert build_table(essais("t", 100, 100, 100), PRIX, 100)["tasks"]["t"]["to"] == "small"
+    with pytest.raises(ValueError, match="small: 0 examples, 100 needed"):
+        build_table([], PRIX, 100)
 
 
 def test_la_meme_demande_essayee_vingt_fois_est_un_seul_exemple():
-    trials = [{"task": "t", "model": m, "request": r, "passed": True}
-              for m in PRIX for r in ("Traduis la note", "traduis  la note !") * 20]
+    trials = essais("autre", 100, 90, 95)
+    trials += [{"task": "t", "model": m, "request": r, "passed": True}
+               for m in PRIX for r in ("Traduis la note", "traduis  la note !") * 20]
     ligne = build_table(trials, PRIX, 100)["tasks"]["t"]
-    assert (ligne["to"], ligne["examples"], ligne["passed"]) == ("large", 1, 1)
+    assert (ligne["to"], ligne["examples"], ligne["passed"]) == ("small", 1, 1)
     # Un seul échec parmi les répétitions la fait compter comme ratée.
-    trials[-1] = {**trials[-1], "passed": False}
+    for e in (100 + 100, len(trials) - 1):
+        trials[e] = {**trials[e], "passed": False}
     assert build_table(trials, PRIX, 100)["tasks"]["t"]["passed"] == 0
 
 
@@ -150,21 +250,14 @@ def test_le_plus_petit_de_trois_modeles_qui_suffit():
     assert build_table(trials, prix, 100)["tasks"]["t"]["to"] == "medium"
 
 
-def test_un_modele_jamais_mesure():
+def test_un_modele_jamais_essaye_sur_la_tache():
+    """Le petit modèle n'y est pas choisi ; le gros y est jugé sur ses autres tâches."""
+    trials = essais("autre", 200, 190, 195)
     gros = [e for e in essais("t", 200, 200, 200) if e["model"] == "large"]
-    assert build_table(gros, PRIX, 100)["tasks"]["t"]["to"] == "large"
-    # Le gros modèle jamais mesuré est supposé parfait : le petit doit faire ses preuves contre lui.
+    assert build_table(trials + gros, PRIX, 100)["tasks"]["t"]["to"] == "large"
     petit = [e for e in essais("t", 200, 200, 200) if e["model"] == "small"]
-    assert build_table(petit, PRIX, 100)["tasks"]["t"]["to"] == "small"
-    assert build_table(petit, PRIX, 5000)["tasks"]["t"]["to"] == "large"
-
-
-def test_lintervalle_de_wilson_encadre_le_taux_observe():
-    bas, haut = wilson(216, 234)
-    assert bas < 216 / 234 < haut
-    # Valeurs de référence : la formule de Wilson à 95 %, 8 sur 10.
-    assert wilson(8, 10) == pytest.approx((0.4902, 0.9433), abs=1e-4)
-    assert wilson(0, 10)[0] == pytest.approx(0) and wilson(10, 10)[1] == pytest.approx(1)
+    ligne = build_table(trials + petit, PRIX, 100)["tasks"]["t"]
+    assert (ligne["to"], ligne["reason"]) == ("small", PEU_ESSAYEE)
 
 
 # --- L'aiguillage ----------------------------------------------------------
@@ -189,6 +282,12 @@ def test_une_phrase_connue_ne_demande_aucun_modele(table):
     assert route(suite, "chat", table, REGLES) == {"to": "large", "reason": "this task was never measured"}
 
 
+def test_une_phrase_connue_tient_en_mille_caracteres(table):
+    phrase = "Où est ma commande"
+    assert route(phrase.ljust(1000, "?"), "chat", table, REGLES)["to"] == "rule"
+    assert route(phrase.ljust(1001, "?"), "chat", table, REGLES)["to"] == "large"
+
+
 def test_une_tache_mesuree_part_au_petit_modele(table):
     assert route("Traduis cette note", "traduire", table) == MOINS_CHER
 
@@ -196,13 +295,15 @@ def test_une_tache_mesuree_part_au_petit_modele(table):
 def test_production_une_demande_vide_nappelle_personne(table):
     for vide in ("", "  \n", "\u200b", "\ufeff", "?!"):
         assert route(vide, "traduire", table) == {"to": None, "reason": "the request holds no text"}
-    assert build_table([], PRIX, 100) == {"largest": "large", "tasks": {}}
+    # Mille blancs avant le premier mot ne la rendent pas vide.
+    assert route(" " * 1000 + "Traduis", "traduire", table)["to"] == "large"
 
 
 def test_production_au_dela_de_la_plus_longue_reussite_le_gros_modele(table):
     """Témoins de chaque côté ; l'essai de 900 caractères, raté, ne repousse pas la limite."""
     assert table["tasks"]["traduire"]["longest"] == 500
     assert route("z" * 500, "traduire", table)["to"] == "small"
+    assert route("z" * 501, "autre tâche", table)["reason"] == "this task was never measured"
     assert route("z" * 501, "traduire", table) == {
         "to": "large", "reason": "longer than any request this model succeeded on"}
 
@@ -244,7 +345,7 @@ def test_python_et_javascript_rendent_la_meme_table_et_la_meme_route(table):
             {"t": trials, "p": PRIX, "c": cout})
         assert rendu == build_table(trials, PRIX, cout)
     demandes = ["Où est ma commande", "où est ma commande et mon colis", "", "👍👍", "Straße", "İstanbul",
-                "é" * 500, "🙂" * 500, "🙂" * 501]
+                "é" * 500, "Où est ma commande 👍".ljust(1000, "?"), " " * 1000 + "Traduis", "🙂" * 500, "🙂" * 501]
     rendu = en_javascript(
         "(m,x)=>x.d.map(q=>m.route(q,'traduire',{largest:'large',tasks:new Map(Object.entries(x.t))},x.r))",
         {"d": demandes, "t": table["tasks"], "r": REGLES})

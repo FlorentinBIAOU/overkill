@@ -7,17 +7,22 @@ choice is made per task, ahead of time, and nothing guesses the difficulty of a
 request from its words.
 
 build_table() takes trials: the same requests given to each model, and for each
-answer whether you accepted it. A smaller model gets the task when it costs less
-than the largest one with its failures paid for. `error_cost` is what one bad
-answer costs you, in the unit of `prices`. The estimate is pessimistic for the
-smaller model and optimistic for the largest (95% Wilson interval), so a handful
-of examples is not enough, and the dearer a mistake, the more examples it takes.
+answer whether you accepted it. Each task gets the model that costs least with its
+failures paid for. `error_cost` is what one bad answer costs you, in the unit of
+`prices`. When it is low, every task may go to the smallest model: then you need
+no routing at all.
+
+A task tried only a few times proves little, so each one borrows twenty examples
+at the model's success rate over all tasks. A model with fewer than a hundred
+examples in total is refused. With few examples and a high `error_cost`, the table
+can still cost more than sending everything to the largest model: keep some trials
+aside and compare.
 
 route() then reads the table. Before it, `rules` catches the phrases that need no
-model at all, and only when the phrase is the whole request. Keep there only what
-means the same thing outside its conversation: "yes" does not. An unmeasured task,
-or a request longer than anything the chosen model succeeded on, goes to the
-largest model.
+model at all, and only when the phrase is the whole request, up to a thousand
+characters. Keep there only what means the same thing outside its conversation:
+"yes" does not. An unmeasured task, or a request longer than anything the chosen
+model succeeded on in any task, goes to the largest model.
 
 Pass as `request` all the text the model will read, conversation and attachments
 included. The table is as good as the people who accepted the answers, and it
@@ -26,6 +31,10 @@ expires when a model, a prompt or the kind of request changes.
 
 import math
 import unicodedata
+
+NEEDED = 100  # examples per model, all tasks together
+BORROWED = 20  # examples each task borrows, at the model's rate over all tasks
+PHRASE = 1000  # characters; a longer request is never a known phrase
 
 
 def fold(text: str) -> str:
@@ -36,14 +45,6 @@ def fold(text: str) -> str:
         if kind[0] != "M" and kind != "Cf":  # accents and zero-width characters vanish
             kept.append(" " if kind[0] in "PZC" else char)
     return " ".join("".join(kept).split())
-
-
-def wilson(passed: int, total: int) -> tuple[float, float]:
-    """The range the true pass rate plausibly lies in, given this many examples."""
-    z = 1.96
-    centre = passed + z * z / 2
-    spread = z * math.sqrt(passed * (total - passed) / total + z * z / 4)
-    return (centre - spread) / (total + z * z), (centre + spread) / (total + z * z)
 
 
 def build_table(trials: list[dict], prices: dict[str, float], error_cost: float) -> dict:
@@ -59,38 +60,46 @@ def build_table(trials: list[dict], prices: dict[str, float], error_cost: float)
         key = fold(trial["request"])
         length, passed = answers.get(key, (0, True))
         answers[key] = (max(length, len(trial["request"])), passed and trial["passed"])
+    overall = {}
+    for model in prices:
+        answers = [a for models in seen.values() for a in models.get(model, {}).values()]
+        if len(answers) < NEEDED:
+            raise ValueError(f"{model}: {len(answers)} examples, {NEEDED} needed")
+        overall[model] = {"rate": (sum(ok for _, ok in answers) + 1) / (len(answers) + 2),
+                          "longest": max((length for length, ok in answers if ok), default=0)}
     largest = max(prices, key=prices.get)
-    tasks = {task: _decide(models, prices, error_cost, largest) for task, models in seen.items()}
+    tasks = {task: _decide(models, prices, error_cost, largest, overall) for task, models in seen.items()}
     return {"largest": largest, "tasks": tasks}
 
 
-def _decide(models: dict, prices: dict, error_cost: float, largest: str) -> dict:
-    def rate(model, side):
+def _decide(models: dict, prices: dict, error_cost: float, largest: str, overall: dict) -> dict:
+    def count(model):
         answers = models.get(model, {}).values()
-        return wilson(sum(ok for _, ok in answers), len(answers))[side] if answers else 1.0
+        return len(answers), sum(ok for _, ok in answers)
 
-    best, best_cost = largest, prices[largest] + (1 - rate(largest, 1)) * error_cost
-    for model in models:
-        cost = prices[model] + (1 - rate(model, 0)) * error_cost
-        if model != largest and cost < best_cost:
-            best, best_cost = model, cost
-    answers = models.get(best, {}).values()
-    return {
-        "to": best,
-        "examples": len(answers),
-        "passed": sum(ok for _, ok in answers),
-        "longest": max((length for length, ok in answers if ok), default=0),
-        "reason": "no smaller model is proven cheaper once its failures are paid for"
-        if best == largest else "cheaper than the largest model, its failures paid for",
-    }
+    def cost(model):
+        total, passed = count(model)
+        rate = (passed + BORROWED * overall[model]["rate"]) / (total + BORROWED)
+        return prices[model] + (1 - rate) * error_cost
+
+    # Only a model tried on this task can be chosen instead of the largest.
+    best = min((largest, *(m for m in models if m != largest)), key=cost)
+    if any(count(model)[0] < BORROWED for model in (largest, *models)):
+        reason = "a model has fewer than 20 examples here: judged mostly on its other tasks"
+    elif best == largest:
+        reason = "no smaller model is cheaper once its failures are paid for"
+    else:
+        reason = "cheaper than the largest model, its failures paid for"
+    return {"to": best, "examples": count(best)[0], "passed": count(best)[1],
+            "longest": overall[best]["longest"], "reason": reason}
 
 
 def route(request: str, task: str, table: dict, rules: dict | None = None) -> dict:
     """{"to": "rule" | a model | None, "reason"}, and "rule" when one matched."""
-    asked = fold(request)
+    asked = fold(request[:PHRASE]) or fold(request)
     if not asked:
         return {"to": None, "reason": "the request holds no text"}
-    for phrase, name in (rules or {}).items():
+    for phrase, name in (rules or {}).items() if len(request) <= PHRASE else ():
         if fold(phrase) == asked:
             return {"to": "rule", "rule": name, "reason": "the whole request is a known phrase"}
     row, largest = table["tasks"].get(task), table["largest"]

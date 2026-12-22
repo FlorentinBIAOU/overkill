@@ -7,14 +7,15 @@ from your trials which requests it answered acceptably, then estimates its chanc
 on the new one. The request goes where the price plus the expected cost of a bad
 answer is lowest, `error_cost` being in the unit of `prices`.
 
-It needs many more trials than the table of N0: train() refuses fewer than
+It needs graded trials, as the table of N0 does: train() refuses fewer than
 `min_trials` distinct requests per model, because below a few hundred the words
 teach little that the length of the request did not already say. A request made
 mostly of words absent from the trials goes to the largest model: there the
 estimate would be the average success rate, not an opinion on the request.
 
 Pass as `request` all the text the model will read. A smaller model is set aside
-when that text is longer than anything it succeeded on.
+when that text is longer than anything it succeeded on. Reading takes longer as
+the request grows.
 
 What it reads is words, not difficulty. Two requests with the same words get the
 same model, whatever their order says. And whoever writes the request can steer
@@ -68,11 +69,11 @@ def route(trained: dict, request: str, prices: dict[str, float], error_cost: flo
     if not all(0 < p < math.inf for p in (*prices.values(), error_cost)):
         raise ValueError("every amount must be positive")
     largest = max(prices, key=prices.get)
-    if unknown_share(trained[largest], request) > 0.5:
-        return {"to": largest, "chances": {}, "reason": "more than half of its words appear in no trial"}
     able = [m for m in prices if m == largest or len(request) <= trained[m]["longest"]]
     if able == [largest]:
         return {"to": largest, "chances": {}, "reason": "longer than any request a smaller model succeeded on"}
+    if unknown_share(trained[largest], request) > 0.5:
+        return {"to": largest, "chances": {}, "reason": "more than half of its words appear in no trial"}
     chances = {model: chance(trained[model], request) for model in able}
     best = min(able, key=lambda model: prices[model] + (1 - chances[model]) * error_cost)
     return {"to": best, "chances": chances, "reason": "lowest price once the expected failures are paid for"}

@@ -8,13 +8,13 @@ const T = {
     colonnes: ['Tâche', 'Réussies par le petit', 'Réussies par le gros', 'Modèle retenu'],
     modele: { small: 'petit', large: 'gros' },
     note: (cout) => `Une mauvaise réponse coûte ici ${cout} appels au petit modèle ; un appel au gros en coûte ${PRIX.large}.`,
-    erreur: 'Une ligne par tâche : nom | exemples | réussis par le petit | réussis par le gros. Jusqu’à 5000 exemples.',
+    erreur: 'Une ligne par tâche : nom | exemples | réussis par le petit | réussis par le gros. De 100 exemples en tout à 5000 par ligne.',
   },
   en: {
     colonnes: ['Task', 'Passed by the small one', 'Passed by the large one', 'Model chosen'],
     modele: { small: 'small', large: 'large' },
     note: (cout) => `Here one bad answer costs ${cout} calls to the small model; one call to the large one costs ${PRIX.large}.`,
-    erreur: 'One line per task: name | examples | passed by the small one | passed by the large one. Up to 5000 examples.',
+    erreur: 'One line per task: name | examples | passed by the small one | passed by the large one. From 100 examples in all to 5000 a line.',
   },
 };
 
@@ -41,14 +41,14 @@ export default {
   level: 'N0',
 
   note: {
-    fr: 'Une ligne par tâche : nom | exemples | réussis par le petit | réussis par le gros. La ligne « erreur = 500 » change le coût d’une mauvaise réponse. Aucun modèle n’est appelé. Les comptes des trois premiers cas sont inventés, ceux du dernier sont publics.',
-    en: 'One line per task: name | examples | passed by the small one | passed by the large one. The line “mistake = 500” changes what a bad answer costs. No model is called. The counts in the first three cases are made up, those in the last one are public.',
+    fr: 'Une ligne par tâche : nom | exemples | réussis par le petit | réussis par le gros. La ligne « erreur = 500 » change le coût d’une mauvaise réponse. Une tâche qui a peu d’exemples est jugée surtout sur les autres. Aucun modèle n’est appelé. Les comptes des trois premiers cas sont inventés, ceux du dernier sont publics.',
+    en: 'One line per task: name | examples | passed by the small one | passed by the large one. The line “mistake = 500” changes what a bad answer costs. A task with few examples is judged mostly on the others. No model is called. The counts in the first three cases are made up, those in the last one are public.',
   },
 
   run(input, lang) {
     const t = T[lang];
     const lu = lire(input);
-    if (!lu) return { error: t.erreur };
+    if (!lu || lu.taches.reduce((somme, tache) => somme + tache.total, 0) < 100) return { error: t.erreur };
     const trials = lu.taches.flatMap((tache, rang) => ['small', 'large'].flatMap((model) =>
       Array.from({ length: tache.total }, (_, i) => ({ task: rang, model, request: `${i}`, passed: i < tache[model] }))));
     const { tasks } = buildTable(trials, PRIX, lu.cout);
@@ -67,15 +67,15 @@ export default {
   cases: [
     {
       label: { fr: 'Une tâche facile, une tâche difficile', en: 'An easy task, a hard one' },
-      input: { fr: 'traduire une note | 120 | 118 | 119\ncomparer deux contrats | 120 | 71 | 112', en: 'translate a note | 120 | 118 | 119\ncompare two contracts | 120 | 71 | 112' },
+      input: { fr: 'traduire une note | 120 | 114 | 119\ncomparer deux contrats | 120 | 71 | 112', en: 'translate a note | 120 | 114 | 119\ncompare two contracts | 120 | 71 | 112' },
     },
     {
       label: { fr: 'Sans un échec, mais sur cinq exemples', en: 'Not one failure, but on five examples' },
-      input: { fr: 'traduire une note | 120 | 118 | 119\nrépondre à un avis | 5 | 5 | 5', en: 'translate a note | 120 | 118 | 119\nanswer a review | 5 | 5 | 5' },
+      input: { fr: 'erreur = 300\ntraduire une note | 120 | 114 | 119\ncomparer deux contrats | 120 | 71 | 112\nrépondre à un avis | 5 | 5 | 5', en: 'mistake = 300\ntranslate a note | 120 | 114 | 119\ncompare two contracts | 120 | 71 | 112\nanswer a review | 5 | 5 | 5' },
     },
     {
       label: { fr: 'La même tâche facile, mais une erreur coûte cher', en: 'The same easy task, but a mistake is dear' },
-      input: { fr: 'erreur = 1000\ntraduire une note | 120 | 118 | 119', en: 'mistake = 1000\ntranslate a note | 120 | 118 | 119' },
+      input: { fr: 'erreur = 1000\ntraduire une note | 120 | 114 | 119', en: 'mistake = 1000\ntranslate a note | 120 | 114 | 119' },
     },
     {
       label: { fr: 'Une tâche qui mélange facile et difficile', en: 'One task mixing easy and hard' },

@@ -7,14 +7,15 @@
  * chance on the new one. The request goes where the price plus the expected cost
  * of a bad answer is lowest, `errorCost` being in the unit of `prices`.
  *
- * It needs many more trials than the table of N0: train() refuses fewer than
+ * It needs graded trials, as the table of N0 does: train() refuses fewer than
  * `minTrials` distinct requests per model, because below a few hundred the words
  * teach little that the length of the request did not already say. A request made
  * mostly of words absent from the trials goes to the largest model: there the
  * estimate would be the average success rate, not an opinion on the request.
  *
  * Pass as `request` all the text the model will read. A smaller model is set
- * aside when that text is longer than anything it succeeded on.
+ * aside when that text is longer than anything it succeeded on. Reading takes
+ * longer as the request grows.
  *
  * What it reads is words, not difficulty. Two requests with the same words get
  * the same model, whatever their order says. And whoever writes the request can
@@ -105,9 +106,9 @@ export function route(trained, request, prices, errorCost) {
   const models = Object.keys(prices);
   const largest = models.reduce((a, b) => (prices[b] > prices[a] ? b : a));
   const instead = (reason) => ({ to: largest, chances: {}, reason });
-  if (unknownShare(trained.get(largest), request) > 0.5) return instead('more than half of its words appear in no trial');
   const able = models.filter((m) => m === largest || length(request) <= trained.get(m).longest);
   if (able.length === 1) return instead('longer than any request a smaller model succeeded on');
+  if (unknownShare(trained.get(largest), request) > 0.5) return instead('more than half of its words appear in no trial');
   const chances = Object.fromEntries(able.map((model) => [model, chance(trained.get(model), request)]));
   const cost = (model) => prices[model] + (1 - chances[model]) * errorCost;
   const best = able.reduce((a, b) => (cost(b) < cost(a) ? b : a));

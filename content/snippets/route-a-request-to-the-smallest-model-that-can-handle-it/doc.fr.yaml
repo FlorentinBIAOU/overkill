@@ -10,18 +10,23 @@ n0: |
   d'une demande à ses mots.
 
   build_table() reçoit des essais : les mêmes demandes données à chaque modèle et,
-  pour chaque réponse, si vous l'avez acceptée. Un modèle plus petit obtient la
-  tâche quand il coûte moins que le plus gros, ses échecs payés. « error_cost » est
-  ce que vous coûte une mauvaise réponse, dans l'unité de « prices ». L'estimation
-  est pessimiste pour le petit modèle et optimiste pour le plus gros (intervalle de
-  Wilson à 95 %) : une poignée d'exemples ne suffit pas, et plus une erreur coûte
-  cher, plus il en faut.
+  pour chaque réponse, si vous l'avez acceptée. Chaque tâche reçoit le modèle qui
+  coûte le moins, ses échecs payés. « error_cost » est ce que vous coûte une mauvaise
+  réponse, dans l'unité de « prices ». Quand il est bas, toutes les tâches peuvent
+  aller au plus petit modèle : vous n'avez alors rien à aiguiller.
+
+  Une tâche essayée quelques fois ne prouve pas grand-chose : chacune emprunte donc
+  vingt exemples, au taux de réussite du modèle sur toutes les tâches. Un modèle qui
+  a moins de cent exemples en tout est refusé. Avec peu d'exemples et une erreur qui
+  coûte cher, la table peut encore revenir plus cher que de tout envoyer au plus gros
+  modèle : gardez des essais de côté et comparez.
 
   route() lit ensuite la table. Avant elle, « rules » attrape les phrases qui n'ont
-  besoin d'aucun modèle, et seulement quand la phrase est toute la demande. N'y
-  mettez que ce qui garde le même sens hors de sa conversation : ce n'est pas le cas
-  de « oui ». Une tâche jamais mesurée, ou une demande plus longue que tout ce que
-  le modèle choisi a réussi, va au plus gros modèle.
+  besoin d'aucun modèle, et seulement quand la phrase est toute la demande, jusqu'à
+  mille caractères. N'y mettez que ce qui garde le même sens hors de sa
+  conversation : ce n'est pas le cas de « oui ». Une tâche jamais mesurée, ou une
+  demande plus longue que tout ce que le modèle choisi a réussi, toutes tâches
+  confondues, va au plus gros modèle.
 
   Passez dans « request » tout le texte que le modèle lira, conversation et pièces
   jointes comprises. La table vaut ce que valent les personnes qui ont accepté les
@@ -38,14 +43,15 @@ n1: |
   plus le coût attendu d'une mauvaise réponse, est le plus bas ; « error_cost » est
   dans l'unité de « prices ».
 
-  Il lui faut bien plus d'essais qu'à la table de N0 : train() refuse moins de
+  Il lui faut des essais notés, comme à la table de N0 : train() refuse moins de
   « min_trials » demandes distinctes par modèle, parce qu'en dessous de quelques
   centaines les mots n'apprennent guère plus que la longueur de la demande. Une
   demande faite surtout de mots absents des essais va au plus gros modèle :
   l'estimation y serait le taux de réussite moyen, pas un avis sur la demande.
 
   Passez dans « request » tout le texte que le modèle lira. Un modèle plus petit est
-  écarté quand ce texte est plus long que tout ce qu'il a réussi.
+  écarté quand ce texte est plus long que tout ce qu'il a réussi. La lecture dure
+  plus longtemps quand la demande s'allonge.
 
   Il lit des mots, pas une difficulté. Deux demandes faites des mêmes mots reçoivent
   le même modèle, quoi que dise leur ordre. Et celui qui écrit la demande peut la
