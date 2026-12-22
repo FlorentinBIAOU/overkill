@@ -11,7 +11,7 @@
 | 5 | `cap-what-a-user-can-cost-in-ai-calls` | S | acceptée | 6aebffa | N0, réservation conditionnelle dans SQLite |
 | 6 | `detect-secrets-in-source-code` | S | acceptée | df8e9d6 | N0, formats publiés et noms de variables, tout l'historique |
 | 7 | `check-a-release-does-not-expose-source-code` | S | acceptée | 2900038 | N0, lecture de ce qui part vraiment, cartes de source ouvertes |
-| 8 | `check-whether-a-repository-reused-your-code` | O | écrite | acacd60 | N0, empreintes de jetons, noms neutralisés |
+| 8 | `check-whether-a-repository-reused-your-code` | O | acceptée | acacd60 | N0, empreintes de jetons, noms neutralisés |
 | 9 | `spot-a-visitor-scraping-a-whole-catalogue` | O | refusée | 127be35 | N0, couverture, répartition et ordre des pages par visiteur |
 | 10 | `set-a-decoy-page-to-spot-rogue-bots` | S | acceptée | c2acd63 | N0, page interdite dans robots.txt, lecture du journal |
 | 11 | `redact-a-pdf-so-it-cannot-be-read-back` | O | écrite | 3c7a7a6 | N0, noircir puis remplacer la page par son image, avec relecture |
@@ -20,9 +20,9 @@
 | 14 | `spot-a-domain-name-imitating-yours` | S | refusée | a390ab3 | N0, comparaison après rabattement des sosies |
 | 15 | `know-which-ai-bots-your-site-lets-in` | S | écrite | 0ff7e66 | N0, RFC 9309 et table datée de vingt robots |
 | 16 | `spot-an-instruction-trying-to-hijack-an-ai` | O | à faire |  |  |
-| 17 | `detect-scam-links-in-messages` | S | à faire |  |  |
+| 17 | `detect-scam-links-in-messages` | S | écrite | 449785c | N0, liste de blocage et signaux lus dans le lien |
 | 18 | `find-personal-data-in-a-spreadsheet` | S | à faire |  |  |
-| 19 | `block-abusive-login-attempts` | S | à faire |  |  |
+| 19 | `block-abusive-login-attempts` | S | écrite | b4a0173 | N0, trois compteurs, vérification sans blocage du compte |
 | 20 | `check-a-bot-is-who-it-claims-to-be` | S | à faire |  |  |
 | 21 | `limit-the-files-an-ai-agent-can-read` | S | à faire |  |  |
 | 22 | `limit-the-addresses-an-ai-agent-can-call` | O | à faire |  |  |

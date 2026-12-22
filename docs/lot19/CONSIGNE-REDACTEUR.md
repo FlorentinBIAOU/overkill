@@ -78,3 +78,18 @@ n'a pas tourné reste en `status: draft`.
 - **Retour en dix lignes** : identifiant, verdict, outil retenu, chiffres publiés,
   dépendance ou mot à ajouter, doute restant. Pas le contenu. Dis franchement ce qui
   n'est pas vert.
+
+## Ce qui a fait refuser des fiches de ce lot
+
+À chercher dans la tienne avant de rendre :
+
+- **Une variante ordinaire d'une entrée déjà traitée passe en silence** : la même ligne
+  dans un docker-compose, un chemin accentué puis encodé, un nom de deux lettres, un
+  nom affiché dans un champ « expéditeur », une liste séparée par des virgules.
+- **Un seuil par défaut rend le contrôle muet sur un petit cas** (catalogue de quarante
+  produits), et rien ne le dit.
+- **La fiche annonce un seul angle mort alors qu'il y en a d'autres** : dis la famille
+  entière, ou fais signaler le cas par le code.
+- **« Rien trouvé » se confond avec « pas regardé »** : le rapport doit les distinguer.
+- **La source citée dit le contraire d'un détail du code** : relis-la ligne à ligne.
+- **Un essai qui contredit la fiche est tu** : publie les deux résultats.
