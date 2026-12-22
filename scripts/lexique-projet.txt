@@ -619,3 +619,4 @@ Database
 auth
 uid
 Advisor
+django

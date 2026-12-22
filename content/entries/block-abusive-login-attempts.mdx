@@ -1,0 +1,96 @@
+---
+id: block-abusive-login-attempts
+family: detect-filter
+status: draft
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Bloquer les tentatives de connexion abusives"
+  en: "Block abusive login attempts"
+
+need:
+  fr: "Repérer les vagues d’essais de mots de passe sur un formulaire de connexion sans gêner les utilisateurs distraits."
+  en: "Spot waves of password guessing against a login form without punishing forgetful users."
+
+scenario:
+  fr: "La première défense qui vient à l’esprit verrouille un compte après quelques échecs. N’importe qui connaissant votre adresse de courriel peut alors vous enfermer dehors, en se trompant exprès. L’autre réflexe, ne compter que par adresse, laisse passer celui qui change d’adresse à chaque essai. Il faut compter plusieurs choses à la fois, et ne pas répondre de la même façon à chacune."
+  en: "The first defence that comes to mind locks an account after a few failures. Anyone who knows your e-mail address can then shut you out by getting it wrong on purpose. The other reflex, counting by address only, lets through whoever changes address at every try. Several things have to be counted at once, and they should not all get the same answer."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Trois compteurs sur une fenêtre glissante : le couple, l’adresse, le compte"
+      en: "Three counters over a sliding window: the pair, the address, the account"
+    cost: négligeable
+    latency: "<1 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr:
+          - "Garde en mémoire des identifiants de compte et des adresses IP, qui sont des données personnelles"
+          - "NIST SP 800-63B borne les échecs consécutifs sur un compte et désactive alors l’authentifiant : ce code compte sur une fenêtre et ne désactive rien"
+        en:
+          - "Holds account identifiers and IP addresses in memory, which are personal data"
+          - "NIST SP 800-63B caps consecutive failures on an account and then disables the authenticator: this code counts over a window and disables nothing"
+    code:
+      python: snippets/block-abusive-login-attempts/n0.py
+      javascript: snippets/block-abusive-login-attempts/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Des mots de passe volés, essayés une fois par compte et chaque fois depuis une autre adresse : sur 1 000 essais, 1 000 passent. Témoin : depuis une seule adresse, 20 passent puis les suivants sont bloqués."
+      en: "Stolen passwords tried once per account, each time from a different address: out of 1,000 attempts, 1,000 get through. Witness: from a single address, 20 get through and the rest are blocked."
+    escalate_when:
+      fr: "Il n’y a pas de niveau au-dessus. Quand les échecs montent sur l’ensemble du site sans qu’aucun compteur se déclenche, ajoutez un second facteur et refusez les mots de passe déjà divulgués."
+      en: "There is no level above this one. When failures rise across the whole site without any counter firing, add a second factor and reject passwords already leaked."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Sur l’essai qui échappe aux compteurs, un classifieur n’aurait rien de plus à lire : un mot de passe volé essayé une fois depuis une adresse neuve rend le même compte qu’une faute de frappe. Il lui faudrait d’autres signaux et des connexions étiquetées, pour un score qu’on ne sait pas expliquer à la personne refusée."
+      en: "On the attempt that slips past the counters, a classifier would have nothing more to read: a stolen password tried once from a new address gives the same count as a typo. It would need other signals and labelled logins, for a score nobody can explain to the person turned away."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Il n’y a ni texte à comprendre ni image à lire : la décision porte sur des comptes et des heures."
+      en: "There is no text to understand and no image to read: the decision is about counts and times."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Appeler un modèle à chaque essai laisse l’attaquant fixer votre facture, puisque c’est lui qui décide du nombre d’essais, et envoie à un tiers les identifiants et les adresses de vos utilisateurs."
+      en: "Calling a model on every attempt lets the attacker set your bill, since they decide how many attempts there are, and sends your users’ identifiers and addresses to a third party."
+
+verdict_rationale:
+  fr: "Des compteurs suffisent contre l’acharnement sur un compte et contre l’essai d’une adresse sur beaucoup de comptes, et chaque refus s’explique. En production, partez d’une bibliothèque : rate-limiter-flexible en Node, django-axes avec Django, qui savent garder les compteurs hors du processus. Vérifiez ce qu’elles comptent : la recette de connexion de la première borne le couple et l’adresse, pas le compte, et la seconde ne bloque par défaut que l’adresse."
+  en: "Counters are enough against someone hammering one account and against one address trying many, and every refusal can be explained. In production, start from a library: rate-limiter-flexible in Node, django-axes with Django, which can keep the counters outside the process. Check what they count: the former’s login recipe limits the pair and the address, not the account, and the latter locks only the address by default."
+
+further_reading:
+  - label: "OWASP — les cookies d’appareil contre les essais en ligne, sans verrouiller le titulaire"
+    url: "https://owasp.org/www-community/Slow_Down_Online_Guessing_Attacks_with_Device_Cookies"
+  - label: "OWASP — aide-mémoire sur l’authentification"
+    url: "https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html"
+  - label: "rate-limiter-flexible — protéger une page de connexion"
+    url: "https://github.com/animir/node-rate-limiter-flexible/wiki/Overall-example#login-endpoint-protection"
+  - label: "django-axes — configuration"
+    url: "https://django-axes.readthedocs.io/en/latest/4_configuration.html"
+
+sources:
+  - label: "OWASP, aide-mémoire sur l’authentification (consulté) : « care must be taken to prevent it from being used to cause a denial of service by locking out other users' accounts »"
+    url: "https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html"
+  - label: "OWASP, device cookies (consulté) : « Temporary account lockout after several failed attempts is too simple of a target for DoS attacks against legitimate users. »"
+    url: "https://owasp.org/www-community/Slow_Down_Online_Guessing_Attacks_with_Device_Cookies"
+  - label: "NIST SP 800-63B, limitation de débit (consulté) : « limit consecutive failed authentication attempts using a specific authenticator on a single subscriber account to no more than 100 by disabling that authenticator »"
+    url: "https://pages.nist.gov/800-63-4/sp800-63b.html"
+  - label: "rate-limiter-flexible 11.9.0, licence ISC (consulté) : la recette de connexion crée deux limiteurs, par couple identifiant et adresse, et par adresse ; recette lue, bibliothèque non exécutée"
+    url: "https://github.com/animir/node-rate-limiter-flexible/wiki/Overall-example#login-endpoint-protection"
+  - label: "django-axes 9.1.1, licence MIT (consulté) : conf.py indique l’adresse seule comme paramètre de blocage par défaut ; non exécuté"
+    url: "https://github.com/jazzband/django-axes/blob/master/axes/conf.py"
+---
