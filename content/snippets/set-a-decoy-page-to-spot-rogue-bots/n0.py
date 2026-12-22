@@ -21,11 +21,15 @@ The address is the one your server wrote first on the line. Behind a proxy,
 configure the server to log the client's address, and trust a forwarded header
 only when your own proxy set it: a client can write that header. A request line
 that carries a full URL instead of a path is not matched.
+
+An address with an accent can be written as it is or percent-encoded, in
+robots.txt, in the call and in the log: the three are brought to one spelling.
 """
 
 import ipaddress
 import re
-from urllib.parse import unquote
+from string import punctuation
+from urllib.parse import quote
 
 LINE = re.compile(
     r'^(\S+) \S+ \S+ \[([^\]]*)\] "([^"\\]*(?:\\.[^"\\]*)*)" \d{3} (?:\d+|-)'
@@ -49,17 +53,24 @@ def open_groups(robots_txt: str, decoy: str) -> list[str]:
         key, _, value = line.split("#")[0].partition(":")
         key, value = key.strip().lower(), value.strip()
         if key == "user-agent":
-            names = [] if in_rules else names
-            in_rules = False
+            names, in_rules = [] if in_rules else names, False
             names.append(value.lower())
             groups.setdefault(value.lower(), {"allow": 0, "disallow": 0})
         elif key in ("allow", "disallow"):
-            in_rules = True
-            if value and _matches(value, decoy):
+            in_rules, value = True, _one_spelling(value)
+            if value and _matches(value, _one_spelling(decoy)):
                 for name in names:
                     groups[name][key] = max(groups[name][key], len(value))
     # The longest rule wins, and Allow wins a tie (RFC 9309).
     return [name for name, rule in groups.items() if rule["disallow"] <= rule["allow"]]
+
+
+def _one_spelling(path: str) -> str:
+    # RFC 9309, 2.2.2: "é" and "%C3%A9" are the same address. nginx logs a raw "é" as "\xC3\xA9".
+    def spell(found):
+        char = chr(int(found[1], 16))
+        return char if "!" <= char <= "~" and char not in "/?#%*$" else "%" + found[1].upper()
+    return re.sub(r"(?:%|\\x)([0-9A-Fa-f]{2})", spell, quote(path, safe=punctuation, errors="replace"))
 
 
 def _matches(rule: str, path: str) -> bool:
@@ -73,12 +84,13 @@ def report(log_lines, robots_txt: str, decoy: str) -> dict:
     Who requested the decoy. Raises ValueError when the rules do not forbid it,
     because the report would then name crawlers that did nothing wrong.
     """
-    if not decoy.startswith("/") or decoy == "/":
+    if not decoy.startswith("/") or decoy == "/" or "?" in decoy or "#" in decoy:
         raise ValueError("the decoy must be a path below the root, such as /members-archive/")
     if unguarded := open_groups(robots_txt, decoy):
         raise ValueError("robots.txt does not forbid the decoy to: " + ", ".join(unguarded))
 
-    seen, readers, unreadable = {}, set(), 0
+    decoy, seen, readers = _one_spelling(decoy), {}, set()
+    visitors, skipped, unreadable = [], [], 0
     for line in log_lines:
         line = line.removeprefix(BOM)
         if not line.strip():
@@ -88,8 +100,7 @@ def report(log_lines, robots_txt: str, decoy: str) -> dict:
             unreadable += 1
             continue
         address, when, request, agent = found.groups()
-        words = request.split()
-        path = unquote(words[1].split("?")[0]) if len(words) > 1 else ""
+        path = _one_spelling((request.split() + ["", ""])[1].split("?")[0])
         if path == "/robots.txt":
             readers.add(address)
         if not path.startswith(decoy):
@@ -97,7 +108,6 @@ def report(log_lines, robots_txt: str, decoy: str) -> dict:
         visitor = seen.setdefault(address, {"address": address, "hits": 0, "first": when, "agent": agent})
         visitor["hits"] += 1
 
-    visitors, skipped = [], []
     for address, visitor in seen.items():
         if _is_internal(address):
             skipped.append(visitor | {"reason": "internal network address"})

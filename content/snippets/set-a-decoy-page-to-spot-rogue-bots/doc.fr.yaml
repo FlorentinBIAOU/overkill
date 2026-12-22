@@ -30,3 +30,7 @@ n0: |
   client, et ne croyez un en-tête transmis que si c'est votre propre relais qui
   l'a posé : un client peut l'écrire lui-même. Une ligne de requête qui porte
   une URL complète au lieu d'un chemin n'est pas reconnue.
+
+  Une adresse accentuée s'écrit telle quelle ou encodée (« %C3%A9 » pour « é »),
+  dans robots.txt, dans l'appel et dans le journal : le code ramène les trois à
+  la même écriture.

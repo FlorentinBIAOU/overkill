@@ -83,6 +83,35 @@ def test_ce_que_robots_txt_n_interdit_pas_n_est_pas_rapporte(cible):
     assert report([ligne("203.0.113.9", cible)], REGLES, LEURRE)["visitors"] == []
 
 
+BRUT, ENCODE = "/archives-privées/", "/archives-priv%C3%A9es/"
+
+
+@pytest.mark.parametrize("regle", [BRUT, ENCODE, "/archives-priv%c3%a9es/", "/archives-priv*es/$"])
+@pytest.mark.parametrize("leurre", [BRUT, ENCODE, "/archives-priv%c3%a9es/"])
+@pytest.mark.parametrize("cible", [BRUT, ENCODE, "/archives-priv%c3%a9es/", r"/archives-priv\xC3\xA9es/", r"/archives-priv\xc3\xa9es/?p=2"])
+def test_une_adresse_accentuee_se_reconnait_sous_toutes_ses_ecritures(regle, leurre, cible):
+    """Docstring : « the three are brought to one spelling » (RFC 9309, 2.2.2)."""
+    rapport = report([ligne("198.51.100.7", cible)], f"User-agent: *\nDisallow: {regle}\n", leurre)
+    assert (adresses(rapport), rapport["unreadable"]) == (["198.51.100.7"], 0)
+
+
+def test_une_autre_adresse_accentuee_n_est_ni_interdite_ni_rapportee():
+    regles = f"User-agent: *\nDisallow: {ENCODE}\n"
+    for cible in ("/archives-priv%C3%A8es/", "/archives-privees/", "/archives-priv%E9es/", "/archives-priv%C3%A9es%2F"):
+        assert report([ligne("198.51.100.7", cible)], regles, BRUT)["visitors"] == []
+    assert open_groups(regles, "/archives-privèes/") == ["*"]
+
+
+def test_la_longueur_d_une_regle_ne_depend_pas_de_son_ecriture():
+    for allow, disallow in ((BRUT, ENCODE), (ENCODE, BRUT)):
+        assert open_groups(f"User-agent: *\nAllow: {allow}\nDisallow: {disallow}", BRUT) == ["*"]
+
+
+def test_un_journal_sans_navigateur_rend_un_agent_nul():
+    brut = f'203.0.113.9 - - [22/Dec/2026:10:00:00 +0100] "GET {LEURRE} HTTP/1.1" 200 512'
+    assert report([brut], REGLES, LEURRE)["visitors"][0]["agent"] is None
+
+
 def test_un_groupe_nomme_sans_l_interdiction_fait_refuser_le_rapport():
     """« a crawler that finds its own name ignores the "*" group » (RFC 9309)."""
     regles = REGLES + "\nUser-agent: Googlebot\nAllow: /\n"
@@ -116,7 +145,7 @@ def test_sans_groupe_pour_tous_le_rapport_est_refuse(regles):
         report([], regles, LEURRE)
 
 
-@pytest.mark.parametrize("leurre", ["", "/", "members-archive/"])
+@pytest.mark.parametrize("leurre", ["", "/", "members-archive/", "/members-archive/?p=1", "/members-archive/#a"])
 def test_un_leurre_qui_n_est_pas_un_chemin_sous_la_racine_est_refuse(leurre):
     with pytest.raises(ValueError, match="the decoy must be a path below the root, such as /members-archive/"):
         report([], REGLES, leurre)

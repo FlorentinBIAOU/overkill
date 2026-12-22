@@ -74,6 +74,39 @@ test('ce que robots.txt n’interdit pas n’est pas rapporté', () => {
   }
 });
 
+const [BRUT, ENCODE] = ['/archives-privées/', '/archives-priv%C3%A9es/'];
+
+test('une adresse accentuée se reconnaît sous toutes ses écritures', () => {
+  const minuscules = '/archives-priv%c3%a9es/';
+  for (const regle of [BRUT, ENCODE, minuscules, '/archives-priv*es/$']) {
+    for (const leurre of [BRUT, ENCODE, minuscules]) {
+      for (const cible of [BRUT, ENCODE, minuscules, '/archives-priv\\xC3\\xA9es/', '/archives-priv\\xc3\\xa9es/?p=2']) {
+        const rapport = report([ligne('198.51.100.7', cible)], `User-agent: *\nDisallow: ${regle}\n`, leurre);
+        assert.deepEqual([adresses(rapport), rapport.unreadable], [['198.51.100.7'], 0], [regle, leurre, cible].join(' '));
+      }
+    }
+  }
+});
+
+test('une autre adresse accentuée n’est ni interdite ni rapportée', () => {
+  const regles = `User-agent: *\nDisallow: ${ENCODE}\n`;
+  for (const cible of ['/archives-priv%C3%A8es/', '/archives-privees/', '/archives-priv%E9es/', '/archives-priv%C3%A9es%2F']) {
+    assert.deepEqual(report([ligne('198.51.100.7', cible)], regles, BRUT).visitors, [], cible);
+  }
+  assert.deepEqual(openGroups(regles, '/archives-privèes/'), ['*']);
+});
+
+test('la longueur d’une règle ne dépend pas de son écriture', () => {
+  for (const [allow, disallow] of [[BRUT, ENCODE], [ENCODE, BRUT]]) {
+    assert.deepEqual(openGroups(`User-agent: *\nAllow: ${allow}\nDisallow: ${disallow}`, BRUT), ['*']);
+  }
+});
+
+test('un journal sans navigateur rend un agent nul', () => {
+  const brut = `203.0.113.9 - - [22/Dec/2026:10:00:00 +0100] "GET ${LEURRE} HTTP/1.1" 200 512`;
+  assert.equal(report([brut], REGLES, LEURRE).visitors[0].agent, null);
+});
+
 test('un groupe nommé sans l’interdiction fait refuser le rapport', () => {
   const regles = `${REGLES}\nUser-agent: Googlebot\nAllow: /\n`;
   assert.deepEqual(openGroups(regles, LEURRE), ['googlebot']);
@@ -105,7 +138,7 @@ test('sans groupe pour tous, le rapport est refusé', () => {
 });
 
 test('un leurre qui n’est pas un chemin sous la racine est refusé', () => {
-  for (const leurre of ['', '/', 'members-archive/']) {
+  for (const leurre of ['', '/', 'members-archive/', '/members-archive/?p=1', '/members-archive/#a']) {
     assert.throws(() => report([], REGLES, leurre), /the decoy must be a path below the root, such as \/members-archive\//);
   }
 });

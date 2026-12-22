@@ -21,6 +21,9 @@
  * configure the server to log the client's address, and trust a forwarded header
  * only when your own proxy set it: a client can write that header. A request line
  * that carries a full URL instead of a path is not matched.
+ *
+ * An address with an accent can be written as it is or percent-encoded, in
+ * robots.txt, in the call and in the log: the three are brought to one spelling.
  */
 import { BlockList, isIP } from 'node:net';
 
@@ -48,15 +51,14 @@ export function openGroups(robotsTxt, decoy) {
     const key = head.trim().toLowerCase();
     const value = rest.join(':').trim();
     if (key === 'user-agent') {
-      if (inRules) names = [];
-      inRules = false;
+      [names, inRules] = [inRules ? [] : names, false];
       names.push(value.toLowerCase());
       if (!groups.has(value.toLowerCase())) groups.set(value.toLowerCase(), { allow: 0, disallow: 0 });
     } else if (key === 'allow' || key === 'disallow') {
       inRules = true;
-      if (value && matches(value, decoy)) {
-        for (const name of names) groups.get(name)[key] = Math.max(groups.get(name)[key], value.length);
-      }
+      const rule = oneSpelling(value);
+      if (!rule || !matches(rule, oneSpelling(decoy))) continue;
+      for (const name of names) groups.get(name)[key] = Math.max(groups.get(name)[key], rule.length);
     }
   }
   // The longest rule wins, and Allow wins a tie (RFC 9309).
@@ -75,28 +77,27 @@ function matches(rule, path) {
  * report would then name crawlers that did nothing wrong.
  */
 export function report(logLines, robotsTxt, decoy) {
-  if (!decoy.startsWith('/') || decoy === '/') {
+  if (!decoy.startsWith('/') || decoy === '/' || /[?#]/.test(decoy)) {
     throw new RangeError('the decoy must be a path below the root, such as /members-archive/');
   }
   const unguarded = openGroups(robotsTxt, decoy);
   if (unguarded.length) throw new RangeError(`robots.txt does not forbid the decoy to: ${unguarded.join(', ')}`);
 
-  const [seen, readers] = [new Map(), new Set()];
-  let unreadable = 0;
+  const [seen, readers, visitors, skipped] = [new Map(), new Set(), [], []];
+  let [target, unreadable] = [oneSpelling(decoy), 0];
   for (const raw of logLines) {
     const line = stripBom(raw);
     if (!line.trim()) continue;
     const found = line.length <= MAXIMUM_LINE ? LINE.exec(line) : null;
     if (!found) { unreadable += 1; continue; }
     const [, address, when, request, agent] = found;
-    const path = decode((request.trim().split(/\s+/)[1] ?? '').split('?')[0]);
+    const path = oneSpelling((request.trim().split(/\s+/)[1] ?? '').split('?')[0]);
     if (path === '/robots.txt') readers.add(address);
-    if (!path.startsWith(decoy)) continue;
-    if (!seen.has(address)) seen.set(address, { address, hits: 0, first: when, agent });
+    if (!path.startsWith(target)) continue;
+    if (!seen.has(address)) seen.set(address, { address, hits: 0, first: when, agent: agent ?? null });
     seen.get(address).hits += 1;
   }
 
-  const [visitors, skipped] = [[], []];
   for (const [address, visitor] of seen) {
     if (isInternal(address)) skipped.push({ ...visitor, reason: 'internal network address' });
     else visitors.push({ ...visitor, read_rules: readers.has(address) });
@@ -104,9 +105,12 @@ export function report(logLines, robotsTxt, decoy) {
   return { visitors, skipped, unreadable };
 }
 
-const decode = (path) => path.replace(/(?:%[0-9a-f]{2})+/gi, (run) => {
-  try { return decodeURIComponent(run); } catch { return run; }
-});
+// RFC 9309, 2.2.2: "é" and "%C3%A9" are the same address. nginx logs a raw "é" as "\xC3\xA9".
+const oneSpelling = (path) => path.toWellFormed().replace(/[^!-~]+/g, encodeURIComponent)
+  .replace(/(?:%|\\x)([0-9a-f]{2})/gi, (_, hex) => {
+    const char = String.fromCharCode(Number.parseInt(hex, 16));
+    return /[!-~]/.test(char) && !'/?#%*$'.includes(char) ? char : `%${hex.toUpperCase()}`;
+  });
 
 function isInternal(address) {
   const bare = address.replace(/^::ffff:/i, '');

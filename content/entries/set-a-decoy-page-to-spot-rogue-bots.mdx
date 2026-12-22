@@ -81,8 +81,10 @@ further_reading:
     url: "https://github.com/fail2ban/fail2ban"
 
 sources:
-  - label: "RFC 9309 : « These rules are not a form of access authorization » ; un robot obéit au groupe qui porte son nom, sinon au groupe « * » ; la règle la plus longue l'emporte, Allow à égalité ; « Crawlers SHOULD NOT use the cached version for more than 24 hours »"
+  - label: "RFC 9309 : « These rules are not a form of access authorization » ; un robot obéit au groupe qui porte son nom, sinon au groupe « * » ; la règle la plus longue l'emporte, Allow à égalité ; un octet hors ASCII « MUST be percent-encoded […] prior to comparison » (2.2.2) ; « Crawlers SHOULD NOT use the cached version for more than 24 hours »"
     url: "https://www.rfc-editor.org/rfc/rfc9309.html"
+  - label: "nginx, format du journal : par défaut, les caractères « with values less than 32 […] or above 126 […] are escaped as \\xXX », donc un « é » envoyé brut s'y lit en deux octets"
+    url: "https://nginx.org/en/docs/http/ngx_http_log_module.html"
   - label: "Google, rel=nofollow : « Links marked with these rel attributes will generally not be followed » ; la page liée peut tout de même être explorée si elle est trouvée ailleurs"
     url: "https://developers.google.com/search/docs/crawling-indexing/qualify-outbound-links"
   - label: "MDN, hidden : masqué de toutes les présentations, lecteurs d'écran compris ; « changing the value of the CSS display property on a hidden element will override the hidden state »"
