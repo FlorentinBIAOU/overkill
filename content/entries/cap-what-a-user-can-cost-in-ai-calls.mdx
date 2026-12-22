@@ -1,0 +1,92 @@
+---
+id: cap-what-a-user-can-cost-in-ai-calls
+family: decide-validate
+status: draft
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Plafonner ce qu’un utilisateur peut coûter en appels d’IA"
+  en: "Cap what one user can cost in AI calls"
+
+need:
+  fr: "Arrêter les appels d’un utilisateur quand son budget est atteint, même s’il en lance plusieurs en même temps."
+  en: "Stop a user’s calls once their budget is reached, even when several are launched at the same time."
+
+scenario:
+  fr: "Le montage qui vient en premier lit la dépense déjà enregistrée, la compare au plafond, appelle le modèle, puis note la facture. Entre la lecture et l’écriture, il y a tout le temps de l’appel : des appels lancés ensemble lisent le même solde et passent tous. Il faut retenir la somme avant d’appeler, en une seule opération, puis la corriger quand la facture est connue."
+  en: "The first design that comes to mind reads the spend recorded so far, compares it with the cap, calls the model, then writes down the bill. Between the read and the write lies the whole duration of the call: calls launched together read the same balance and all get through. The amount has to be set aside before calling, in one operation, then corrected once the bill is known."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Réserver avant l’appel par une mise à jour conditionnelle, corriger après"
+      en: "Hold before the call with a conditional update, correct afterwards"
+    cost: négligeable
+    latency: "~10 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr:
+          - "Conserve chez vous un identifiant d’utilisateur et le détail de ses dépenses : si l’identifiant désigne une personne, ce sont des données personnelles"
+        en:
+          - "Keeps a user id and the detail of their spending on your side: if the id points to a person, this is personal data"
+    code:
+      python: snippets/cap-what-a-user-can-cost-in-ai-calls/n0.py
+      javascript: snippets/cap-what-a-user-can-cost-in-ai-calls/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Le plafond vaut ce que vaut la réservation : avec 10 réservés pour 40 facturés, dix appels lancés ensemble passent sous un plafond de 100 et le portent à 400. Témoin : réservés à 40, deux passent et la dépense reste à 80."
+      en: "The cap is only as good as the hold: with 10 held for calls billed 40, ten calls launched together pass under a cap of 100 and take it to 400. Witness: held at 40, two get through and spending stays at 80."
+    escalate_when:
+      fr: "Il n’y a pas de niveau au-dessus ; ce qui change, c’est l’endroit où vit le compteur. Quand vos appels partent de plusieurs serveurs qui ne partagent pas ce fichier, portez la même mise à jour conditionnelle dans la base qu’ils partagent."
+      en: "There is no level above this one; what changes is where the counter lives. When your calls leave from several servers that do not share this file, move the same conditional update into the database they do share."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Un modèle qui prédit le coût d’un appel rend un montant probable, alors qu’un plafond a besoin d’un maximum. Ce maximum est déjà dans la requête : ce que vous envoyez, et la limite de sortie que vous fixez. Réserver sous la facture est précisément ce qui fait dépasser le plafond."
+      en: "A model predicting what a call will cost returns a likely amount, whereas a cap needs a maximum. That maximum is already in the request: what you send, and the output limit you set. Holding less than the bill is precisely what lets the cap be overrun."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Même raison : il n’y a ni texte à comprendre ni valeur à deviner. La décision est une addition et une comparaison qui doivent se faire d’un seul tenant, ce qu’une base de données garantit et qu’un modèle ne fait pas."
+      en: "Same reason: there is no text to understand and no value to guess. The decision is an addition and a comparison that have to happen as one operation, which a database guarantees and a model does not do."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Demander à un modèle si un appel tient dans le budget, c’est payer un appel pour décider d’en payer un autre, et la réponse ne retient rien : deux demandes simultanées peuvent recevoir le même oui."
+      en: "Asking a model whether a call fits the budget means paying for a call to decide whether to pay for another, and the answer sets nothing aside: two simultaneous requests can both be told yes."
+
+verdict_rationale:
+  fr: "Une réservation écrite dans la même transaction que la vérification suffit, avec la bibliothèque standard et sans montant flottant. Si vos appels passent déjà par un proxy LiteLLM, ses budgets réservent aussi avant l’appel : servez-vous-en, en sachant que sa documentation ne les présente pas comme un plafond strict et que certaines portées en sont exclues."
+  en: "A hold written in the same transaction as the check is enough, with the standard library and no floating-point amount. If your calls already go through a LiteLLM proxy, its budgets hold before the call too: use them, knowing that its documentation does not present them as a hard ceiling and that some scopes are left out."
+
+further_reading:
+  - label: "LiteLLM — budgets et réservation dans un proxy d’appels de modèle"
+    url: "https://docs.litellm.ai/docs/proxy/budgets"
+  - label: "Redis — les scripts Lua, exécutés d’un seul tenant"
+    url: "https://redis.io/docs/latest/develop/programmability/eval-intro/"
+  - label: "Estimer le coût d’un appel de modèle — la fiche voisine"
+    url: "https://isitoverkill.dev/fr/fiches/estimate-the-cost-of-a-model-call"
+
+sources:
+  - label: "SQLite, transactions (consulté) : « only one simultaneous write transaction » ; BEGIN IMMEDIATE prend l’écriture sans attendre la première instruction d’écriture"
+    url: "https://www.sqlite.org/lang_transaction.html"
+  - label: "PostgreSQL, isolation des transactions (consulté) : « The search condition of the command (the WHERE clause) is re-evaluated to see if the updated version of the row still matches the search condition. »"
+    url: "https://www.postgresql.org/docs/current/transaction-iso.html"
+  - label: "Redis, scripts Lua (consulté) : « Redis guarantees the script's atomic execution. »"
+    url: "https://redis.io/docs/latest/develop/programmability/eval-intro/"
+  - label: "Documentation LiteLLM, budgets (consultée) : la réservation « reduces concurrent overspend without making the cap a hard ceiling » ; en sont exclus le proxy entier, les budgets par modèle, un max_budget de Customer Management et les sessions d’agent"
+    url: "https://docs.litellm.ai/docs/proxy/budgets"
+  - label: "LiteLLM version 1.114.2, licence MIT hors dossier enterprise, budget_reservation.py (consulté) : montants en flottant, et aucune réservation quand le modèle est absent de la table des coûts"
+    url: "https://github.com/BerriAI/litellm/blob/main/litellm/proxy/spend_tracking/budget_reservation.py"
+---
