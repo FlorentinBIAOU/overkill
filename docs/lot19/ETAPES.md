@@ -5,27 +5,27 @@
 | # | Fiche | M | État | Commit | Note |
 |---|---|---|---|---|---|
 | 1 | `check-a-package-suggested-by-an-ai` | O | acceptée | e9bfb53 | N0, lecture du registre : âge, versions, nom proche |
-| 2 | `find-hidden-text-in-a-document` | O | refusée | cbc30e0 | N0, page dessinée puis comparée à son texte |
+| 2 | `find-hidden-text-in-a-document` | O | refusée | cbc30e0 | N0, page dessinée puis comparée à son texte ; correction interrompue, travail partiel non commité sur le disque |
 | 3 | `stop-an-ai-agent-running-a-destructive-command` | O | acceptée | 7ba42bf | N0, liste d'autorisés, options comprises, sans shell |
-| 4 | `replace-personal-data-before-a-model-call` | O | refusée | 3698fa1 | N2, jetons stables, noms repérés par un petit modèle hébergé |
+| 4 | `replace-personal-data-before-a-model-call` | O | refusée | 3698fa1 | N2, jetons stables, noms repérés par un petit modèle hébergé ; correction interrompue, travail partiel non commité sur le disque |
 | 5 | `cap-what-a-user-can-cost-in-ai-calls` | S | acceptée | 6aebffa | N0, réservation conditionnelle dans SQLite |
 | 6 | `detect-secrets-in-source-code` | S | acceptée | df8e9d6 | N0, formats publiés et noms de variables, tout l'historique |
 | 7 | `check-a-release-does-not-expose-source-code` | S | acceptée | 2900038 | N0, lecture de ce qui part vraiment, cartes de source ouvertes |
 | 8 | `check-whether-a-repository-reused-your-code` | O | acceptée | acacd60 | N0, empreintes de jetons, noms neutralisés |
 | 9 | `spot-a-visitor-scraping-a-whole-catalogue` | O | acceptée | 4b7fd6f | N0, couverture, répartition et ordre des pages par visiteur |
 | 10 | `set-a-decoy-page-to-spot-rogue-bots` | S | acceptée | c2acd63 | N0, page interdite dans robots.txt, lecture du journal |
-| 11 | `redact-a-pdf-so-it-cannot-be-read-back` | O | refusée | 3c7a7a6 | N0, noircir puis remplacer la page par son image, avec relecture |
-| 12 | `find-a-database-table-open-to-everyone` | O | écrite | 246df84 | N0, lecture de l'export du schéma |
+| 11 | `redact-a-pdf-so-it-cannot-be-read-back` | O | écrite | b78bff7 | N0, noircir puis remplacer la page par son image, avec relecture ; corrigée, à revérifier par un relecteur |
+| 12 | `find-a-database-table-open-to-everyone` | O | écrite | 246df84 | N0, lecture de l'export du schéma ; relecture D interrompue, à relancer |
 | 13 | `remove-location-from-a-photo-before-posting` | S | acceptée | 7629c85 | N0, JPEG : ne garder que l'image et l'orientation |
 | 14 | `spot-a-domain-name-imitating-yours` | S | acceptée | 62afbd0 | N0, comparaison après rabattement des sosies |
-| 15 | `know-which-ai-bots-your-site-lets-in` | S | refusée | 0ff7e66 | N0, RFC 9309 et table datée de vingt robots |
-| 16 | `spot-an-instruction-trying-to-hijack-an-ai` | O | à faire |  |  |
-| 17 | `detect-scam-links-in-messages` | S | écrite | 449785c | N0, liste de blocage et signaux lus dans le lien |
-| 18 | `find-personal-data-in-a-spreadsheet` | S | à faire |  |  |
-| 19 | `block-abusive-login-attempts` | S | écrite | b4a0173 | N0, trois compteurs, vérification sans blocage du compte |
-| 20 | `check-a-bot-is-who-it-claims-to-be` | S | écrite | 6d65b92 | N0, DNS inverse puis direct, listes d'adresses publiées |
-| 21 | `limit-the-files-an-ai-agent-can-read` | S | écrite | 031113a | N0, chemin résolu puis comparé au dossier autorisé |
-| 22 | `limit-the-addresses-an-ai-agent-can-call` | O | à faire |  |  |
+| 15 | `know-which-ai-bots-your-site-lets-in` | S | écrite | cf80f2f | N0, RFC 9309 et table datée de vingt robots ; corrigée, à revérifier par un relecteur |
+| 16 | `spot-an-instruction-trying-to-hijack-an-ai` | O | à faire |  | rédaction interrompue, fichiers éventuels non commités et non vérifiés |
+| 17 | `detect-scam-links-in-messages` | S | écrite | 449785c | N0, liste de blocage et signaux lus dans le lien ; relecture D interrompue, à relancer |
+| 18 | `find-personal-data-in-a-spreadsheet` | S | à faire |  | rédaction interrompue, fichiers éventuels non commités et non vérifiés |
+| 19 | `block-abusive-login-attempts` | S | écrite | b4a0173 | N0, trois compteurs, vérification sans blocage du compte ; relecture D interrompue, à relancer |
+| 20 | `check-a-bot-is-who-it-claims-to-be` | S | écrite | 6d65b92 | N0, DNS inverse puis direct, listes d'adresses publiées ; relecture D interrompue, à relancer |
+| 21 | `limit-the-files-an-ai-agent-can-read` | S | écrite | 031113a | N0, chemin résolu puis comparé au dossier autorisé ; relecture D interrompue, à relancer |
+| 22 | `limit-the-addresses-an-ai-agent-can-call` | O | à faire |  | rédaction interrompue, fichiers éventuels non commités et non vérifiés |
 | 23 | `stop-an-ai-agent-going-in-circles` | S | à faire |  |  |
 | 24 | `display-an-ai-answer-without-running-it` | S | à faire |  |  |
 | 25 | `avoid-paying-twice-for-the-same-ai-question` | O | à faire |  |  |
@@ -68,3 +68,5 @@
 - Défaut vu sur une fiche déjà en ligne, hors du lot et non corrigé : `mask-personal-data-in-chat` N0 (JavaScript) rend « le 01/02/2026 14:30 » en « le [phone]:30 ».
 - Fiche 15 : le mode de permission a refusé à l'agent l'exécution du paquet npm `robots-parser` ; la fiche le dit « non essayé ».
 - Fiche 20 : le mode de permission a refusé à l'agent l'exécution du paquet `trustbot` et la lecture de `uaid`. L'essai n'a pas été refait ; la fiche ne prétend pas les avoir mesurés.
+- Images de partage périmées sur des fiches déjà en ligne, hors du lot et non commitées : `npm run share` change celles de `extract-fields-from-invoice`, `parse-address-into-fields` et `mask-personal-data-in-chat` (anglais). Vérifié à l'œil pour `parse-address-into-fields` : l'image en ligne annonce N1, la fiche dit N0. Un `npm run share` commité suffit à les corriger.
+- Arrêt sur limite d'usage le 22 décembre 2026. Reprise : la branche locale `lot19-publication-1` (dans `../overkill-verif`) porte les dix fiches acceptées, passées en `published`, avec le compteur à soixante et les images. Rien n'est poussé ni en ligne. Il reste à lire le résultat de `npm run check`, regarder deux fiches dans un navigateur, pousser, attendre la CI, fusionner dans `main`, vérifier en ligne, puis ramener `main` dans `lot19-cinquante-fiches`.
