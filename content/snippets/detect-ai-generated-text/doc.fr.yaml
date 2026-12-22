@@ -23,7 +23,9 @@ n0: |
 
   « trace » ne dit pas non plus qui a écrit le texte. Une personne qui cite un
   assistant sans aucune marque, plaisante, écrit une fiction, emploie une telle
-  phrase à propos d'un outil ou explique un de ces codes est relevée aussi. Les
+  phrase à propos d'un outil ou explique un de ces codes est relevée aussi, et peut
+  l'être une personne dont « IA » ou « AI » employé seul est le titre, comme une
+  inspectrice qui écrit « Je suis une IA et je ne peux pas venir ». Les
   traces autres que les liens sont marquées « quoted » sur une ligne qui commence
   par « > », ou quand un guillemet ou un accent grave est resté ouvert dans les
   2 000 caractères qui précèdent ; un guillemet droit isolé, comme dans 24", a le

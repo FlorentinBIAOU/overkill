@@ -19,7 +19,9 @@ clean copy or a light edit leaves nothing to find.
 
 "trace" does not say who wrote the text either. Someone who quotes an assistant
 without any mark, jokes, writes fiction, uses such a sentence about a tool or
-explains one of these codes is found too. Traces other than links are marked
+explains one of these codes is found too, and so can be a person whose own title is
+"AI" or "IA" alone, such as an inspector writing "Je suis une IA et je ne peux pas
+venir". Traces other than links are marked
 "quoted" on a line starting with ">", or when a quotation mark or backtick was
 left open in the 2,000 characters before; a lone straight quote, as in 24", has
 the same effect. Read the passage, then ask. Do not accuse anyone with this.
