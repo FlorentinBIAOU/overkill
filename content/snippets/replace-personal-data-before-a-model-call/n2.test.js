@@ -14,6 +14,10 @@ import * as n2 from './n2.js';
 const { MAX_CHARACTERS, MODEL, NameNotLocated, findNames, swapOutWithModel } = n2;
 
 const RECORDED = {
+  "Je M'Appelle Zoé Blanc Et Je Souhaite Changer Mon Adresse.": [],
+  "Je m'appelle Zoé Blanc et je souhaite changer mon adresse.": [["B-PER",5,"Zo"]],
+  "Salut C'Est Mehdi, Tu Peux Rappeler Lucie Stp": [["B-PER",14,"Lucie"],["I-PER",15,"St"],["I-PER",16,"##p"]],
+  "salut c'est mehdi, tu peux rappeler lucie stp": [],
   "Bonjour, Je Suis Claire Fontaine, Ma Commande N'Est Toujours Pas Arrivée. Vous Pouvez Me Joindre Au 06 12 34 56 78.": [],
   "Bonjour, je suis Claire Fontaine, ma commande n'est toujours pas arrivée. Vous pouvez me joindre au 06 12 34 56 78.": [["B-PER",7,"Claire"],["I-PER",8,"Fontaine"]],
   "Bonjour, Je Vous Écris Pour Ma Fille Léa, Qui N'A Pas Reçu Son Colis. Cordialement, Claire Fontaine": [["B-PER",14,"L"],["I-PER",15,"##éa"],["B-PER",32,"Claire"],["I-PER",33,"Fontaine"]],
@@ -120,6 +124,16 @@ test('verdict : n0 et n2 sur le point de rupture de n2', async () => {
   assert.equal(swapOut(text)[0], text);
   assert.equal(swapOut(text, known)[0], text.replace('Ramel', '[PERSON_1]'));
   assert.equal((await swapOutWithModel(text, { known, model: recorded }))[0], text.replace('Ramel', '[PERSON_1]'));
+});
+
+test('verdict : un nom courant peut aussi échapper au modèle', async () => {
+  // Trouvés à la relecture. Le modèle converti, quantifié, voit « Zoé » et pas « Blanc » ; l'original ne voit ni l'un ni l'autre.
+  const [zoe, mehdi] = ["Je m'appelle Zoé Blanc et je souhaite changer mon adresse.", "salut c'est mehdi, tu peux rappeler lucie stp"];
+  const [run, person] = [async (text, known) => (await swapOutWithModel(text, { known, model: recorded }))[0], 'PERSON'];
+  assert.equal(await run(zoe), "Je m'appelle [PERSON_1] Blanc et je souhaite changer mon adresse.");
+  assert.equal(await run(mehdi), "salut c'est mehdi, tu peux rappeler [PERSON_1]");
+  assert.equal(await run(zoe, { 'Zoé Blanc': person }), "Je m'appelle [PERSON_1] et je souhaite changer mon adresse.");
+  assert.equal(await run(mehdi, { Mehdi: person }), "salut c'est [PERSON_1], tu peux rappeler [PERSON_2]");
 });
 
 test('verdict : sur quatorze messages ordinaires', async () => {

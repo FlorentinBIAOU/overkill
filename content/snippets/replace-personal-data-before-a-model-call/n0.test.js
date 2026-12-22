@@ -17,7 +17,7 @@ test("point de rupture : un nom que vous n'avez pas fourni part en clair", () =>
 });
 
 test('point de rupture : ce que la docstring dit ne pas voir', () => {
-  const text = 'Née le 12 mars 1984, diabétique, au 3 rue du Port, pseudo cfontaine84';
+  const text = 'Née le 12 mars 1984, diabétique, au 3 rue du Port, pseudo clairefontaine84 ou claire_fontaine, Mme Fontayne';
   assert.deepEqual(swapOut(text, RECORD), [text, {}]);
 });
 
@@ -44,7 +44,7 @@ test('production : les écritures ordinaires sont reconnues', () => {
 });
 
 test("une date suivie d'une heure n'est pas un téléphone", () => {
-  for (const text of ['le 01/02/2026 14:30', 'le 01.02.2026 14:30', 'le 01-02-2026 à 9 h', 'facture 2026-0417 de 12,50 euros']) {
+  for (const text of ['le 01/02/2026 14:30', 'le 01.02.2026 14:30', 'le 01-02-2026 à 9 h', 'le 2026-02-01 14:30', 'le 2026-02-01 14 h', 'facture 2026-0417 de 12,50 euros']) {
     assert.deepEqual(swapOut(text), [text, {}]);
   }
 });
@@ -63,6 +63,54 @@ test('un nom connu est reconnu sous ses écritures et chacune a son jeton', () =
 
 test('une liste de prénoms remplace aussi les mots ordinaires', () => {
   assert.equal(swapOut('une pierre rose chez Ramel', { Pierre: 'PERSON', Rose: 'PERSON' })[0], 'une [PERSON_1] [PERSON_2] chez Ramel');
+});
+
+test('un nom court fourni est remplacé partout', () => {
+  for (const [text, name, expected] of [
+    ['Bonjour, ici M. Li, merci de rappeler Mme Li.', 'Wei Li', 'Bonjour, ici M. [PERSON_1], merci de rappeler Mme [PERSON_1].'],
+    ['Mme Ng a appelé. Jo Ng rappellera.', 'Jo Ng', 'Mme [PERSON_1] a appelé. [PERSON_2] rappellera.'],
+    ['Message de M. Van, à rappeler', 'Thi Van', 'Message de M. [PERSON_1], à rappeler'],
+    ['merci de rappeler mme li', 'Wei Li', 'merci de rappeler mme [PERSON_1]'],
+    ["MME VAN, Mr Li's order", 'Li Van', "MME [PERSON_1], Mr [PERSON_2]'s order"],
+    ['Mme Fontaine et Mme Petit', 'Mme Fontaine', '[PERSON_1] et Mme Petit'],
+  ]) {
+    const [safe, vault] = swapOut(text, { [name]: 'PERSON' });
+    assert.equal(safe, expected);
+    assert.equal(putBack(safe, vault).text, text);
+  }
+});
+
+test("les deux limites d'un mot cherché seul", () => {
+  const known = { 'K. Benali': 'PERSON', 'Thi Van': 'PERSON' };
+  assert.deepEqual(swapOut('K a appelé m. van ce matin', known), ['K a appelé m. van ce matin', {}]);
+  assert.equal(swapOut('K. Benali a appelé M. Van', known)[0], '[PERSON_1] a appelé M. [PERSON_2]');
+});
+
+test('neuf chiffres ou plus sont remplacés', () => {
+  for (const [text, expected] of [
+    ['My SSN is 123-45-6789, call me back.', 'My SSN is [NUMBER_1], call me back.'],
+    ['My SSN is 123 45 6789 or 123456789.', 'My SSN is [NUMBER_1] or [NUMBER_2].'],
+    ['Mon numéro de sécu : 1 85 05 2A 006 084 36', 'Mon numéro de sécu : [NUMBER_1]'],
+    ['Mon numéro de sécu : 185052b00608436', 'Mon numéro de sécu : [NUMBER_1]'],
+    ['Mon numéro de sécu : 1 85 05 78 006 084', 'Mon numéro de sécu : [NUMBER_1]'],
+    ['4155550123, 6 12 34 56 78, 612 345 678', '[NUMBER_1], [NUMBER_2], [NUMBER_3]'],
+    ['né le 01-02-1985 1 85 05 78 006 084', 'né le 01-[NUMBER_1]'],
+    ['facture 20260417, 69002 Lyon', 'facture 20260417, 69002 Lyon'],
+  ]) {
+    const [safe, vault] = swapOut(text);
+    assert.equal(safe, expected);
+    assert.equal(putBack(safe, vault).text, text);
+  }
+});
+
+test('production : une étiquette illisible est refusée', () => {
+  const [safe, vault] = swapOut('Client Acme', { Acme: 'company' });
+  assert.equal(safe, 'Client [COMPANY_1]');
+  assert.equal(putBack(safe, vault).text, 'Client Acme');
+  assert.equal(swapOut('Mme Fontaine', { 'Claire Fontaine': 'person' })[0], 'Mme [PERSON_1]');
+  for (const kind of ['CUSTOMER_ID', 'SOCIÉTÉ', 'FULL NAME', '']) {
+    assert.throws(() => swapOut('Client Acme', { Acme: kind }), { name: 'TypeError', message: `kind '${kind}': letters A to Z only` });
+  }
 });
 
 test('un faux positif revient exactement', () => {

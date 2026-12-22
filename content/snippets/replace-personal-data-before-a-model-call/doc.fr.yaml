@@ -10,10 +10,15 @@ n0.py: |
   rien ici n'ouvre de connexion.
 
   Sont remplacés ce qui a une forme (adresse électronique, numéro de téléphone,
-  IBAN, longue suite de chiffres comme une carte ou un numéro de sécurité
-  sociale) et ce que vous connaissez déjà : passez les noms et adresses de la
-  fiche client dans `known`. Ne sont pas vus un nom que vous n'avez pas passé,
-  une adresse postale, une date de naissance, un pseudonyme, ni ce que le texte
+  IBAN, toute suite de neuf chiffres ou plus, ce qui couvre les cartes et les
+  numéros de sécurité sociale français et américains) et ce que vous connaissez
+  déjà : passez les noms et adresses de la fiche client dans `known`.
+
+  Chaque mot du nom d'une personne est aussi cherché seul, avec deux limites :
+  une lettre isolée ne l'est jamais, et un mot comme « Van » ou « Le », qui est
+  aussi un mot courant, ne l'est qu'avec une majuscule. Ne sont pas vus un nom
+  que vous n'avez pas passé ou qui est mal orthographié, une adresse postale, une
+  date de naissance, un pseudonyme (« clairefontaine84 »), ni ce que le texte
   raconte de quelqu'un.
 
   Chaque écriture a son propre jeton, et c'est ce qui rend le retour exact :
@@ -36,10 +41,15 @@ n0.js: |
   rien ici n'ouvre de connexion.
 
   Sont remplacés ce qui a une forme (adresse électronique, numéro de téléphone,
-  IBAN, longue suite de chiffres comme une carte ou un numéro de sécurité
-  sociale) et ce que vous connaissez déjà : passez les noms et adresses de la
-  fiche client dans `known`. Ne sont pas vus un nom que vous n'avez pas passé,
-  une adresse postale, une date de naissance, un pseudonyme, ni ce que le texte
+  IBAN, toute suite de neuf chiffres ou plus, ce qui couvre les cartes et les
+  numéros de sécurité sociale français et américains) et ce que vous connaissez
+  déjà : passez les noms et adresses de la fiche client dans `known`.
+
+  Chaque mot du nom d'une personne est aussi cherché seul, avec deux limites :
+  une lettre isolée ne l'est jamais, et un mot comme « Van » ou « Le », qui est
+  aussi un mot courant, ne l'est qu'avec une majuscule. Ne sont pas vus un nom
+  que vous n'avez pas passé ou qui est mal orthographié, une adresse postale, une
+  date de naissance, un pseudonyme (« clairefontaine84 »), ni ce que le texte
   raconte de quelqu'un.
 
   Chaque écriture a son propre jeton, et c'est ce qui rend le retour exact :
@@ -83,8 +93,9 @@ n2.py: |
   lieu. Les trois étiquettes sont remplacées ; grâce au retour, cela ne coûte rien
   à votre lecteur, et coûte au modèle le nom d'une ville.
 
-  Il rate encore des noms. Ce que vous savez avec certitude va dans `known`,
-  toujours. En Python, Presidio met la même idée en paquet ; sa configuration par
+  Il rate encore des noms, même courants : « mehdi » sans majuscule, ou le nom de
+  famille de « Zoé Blanc ». Ce que vous savez avec certitude va dans
+  `known`, toujours. En Python, Presidio met la même idée en paquet ; sa configuration par
   défaut porte des détecteurs et des modèles pour l'anglais, et les autres langues
   sont à configurer.
 
@@ -118,7 +129,8 @@ n2.js: |
   lieu. Les trois étiquettes sont remplacées ; grâce au retour, cela ne coûte rien
   à votre lecteur, et coûte au modèle le nom d'une ville.
 
-  Il rate encore des noms. Ce que vous savez avec certitude va dans `known`,
-  toujours. En Python, Presidio met la même idée en paquet ; sa configuration par
+  Il rate encore des noms, même courants : « mehdi » sans majuscule, ou le nom de
+  famille de « Zoé Blanc ». Ce que vous savez avec certitude va dans
+  `known`, toujours. En Python, Presidio met la même idée en paquet ; sa configuration par
   défaut porte des détecteurs et des modèles pour l'anglais, et les autres langues
   sont à configurer.

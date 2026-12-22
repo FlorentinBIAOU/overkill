@@ -98,12 +98,12 @@ rungs:
       en: "Asking a model hosted elsewhere to find the personal data sends it the whole text, which is what the need sets out to avoid. A general-purpose model on your own machines would lift the objection, but it could then process the original text directly, and there would be nothing left to swap."
 
 verdict_rationale:
-  fr: "N2, parce que les noms sont le point dur et qu’une règle ne les voit pas. Sur quatorze messages ordinaires écrits pour cette fiche, N0 laisse un nom en clair dans dix, même en connaissant l’expéditeur ; N2 dans aucun. Ce n’est pas une garantie : un prénom rare lui échappe, à N0 aussi, et seuls les noms que vous fournissez sont sûrs d’être remplacés. Donnez donc toujours la fiche client, et restez à N0 si vos textes ne citent que des personnes que vous connaissez déjà."
-  en: "N2, because names are the hard part and a rule does not see them. On fourteen ordinary messages written for this page, N0 leaves a name in clear in ten, even knowing the sender; N2 in none. That is no guarantee: a rare first name escapes it, and N0 too, and only the names you supply are certain to be replaced. So always pass the customer record, and stay at N0 if your texts only mention people you already know."
+  fr: "N2, parce que les noms sont le point dur et qu’une règle ne les voit pas. Sur quatorze messages ordinaires écrits pour cette fiche, N0 laisse un nom en clair dans dix, même en connaissant l’expéditeur ; N2 dans aucun. Ce n’est pas une garantie : un nom courant peut aussi lui échapper, comme « mehdi » sans majuscule ou le nom de famille de « Zoé Blanc ». Seul un nom que vous fournissez est remplacé à coup sûr, s’il est écrit comme dans la fiche client : donnez-la toujours, et restez à N0 si vos textes ne citent que des personnes que vous connaissez déjà."
+  en: "N2, because names are the hard part and a rule does not see them. On fourteen ordinary messages written for this page, N0 leaves a name in clear in ten, even knowing the sender; N2 in none. That is no guarantee: a common name can escape it too, such as “mehdi” in lower case or the surname in “Zoé Blanc”. Only a name you supply is certain to be replaced, provided it is written as in the customer record: always pass that record, and stay at N0 if your texts only mention people you already know."
 
 further_reading:
   - label: "Presidio — pseudonymiser puis rétablir les valeurs, l’exemple officiel en Python"
-    url: "https://github.com/microsoft/presidio/blob/main/docs/samples/python/pseudonymization.ipynb"
+    url: "https://github.com/data-privacy-stack/presidio/blob/main/docs/samples/python/pseudonymization.ipynb"
   - label: "CNIL — L’anonymisation de données personnelles, et ce qui la sépare de la pseudonymisation"
     url: "https://www.cnil.fr/fr/technologies/lanonymisation-de-donnees-personnelles"
 
@@ -115,7 +115,7 @@ sources:
   - label: "Transformers, pipeline token-classification — l’entrée est tronquée à la longueur maximale du modèle"
     url: "https://github.com/huggingface/transformers/blob/main/src/transformers/pipelines/token_classification.py"
   - label: "Presidio, langues — « In its default configuration, it contains recognizers and models for English. »"
-    url: "https://github.com/microsoft/presidio/blob/main/docs/analyzer/languages.md"
+    url: "https://github.com/data-privacy-stack/presidio/blob/main/docs/analyzer/languages.md"
   - label: "CNIL — « les données concernées conservent donc un caractère personnel », à propos de la pseudonymisation"
     url: "https://www.cnil.fr/fr/technologies/lanonymisation-de-donnees-personnelles"
 ---

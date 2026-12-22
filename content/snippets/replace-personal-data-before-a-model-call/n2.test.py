@@ -17,6 +17,10 @@ from n0 import put_back, swap_out
 from n2 import MAX_CHARACTERS, MODEL, STEP, WINDOW, NameNotLocated, find_names, swap_out_with_model
 
 RECORDED = json.loads(r"""{
+  "Je M'Appelle Zoé Blanc Et Je Souhaite Changer Mon Adresse.": [],
+  "Je m'appelle Zoé Blanc et je souhaite changer mon adresse.": [],
+  "Salut C'Est Mehdi, Tu Peux Rappeler Lucie Stp": [["B-PER",14,"Lucie"],["I-PER",15,"St"],["I-PER",16,"##p"]],
+  "salut c'est mehdi, tu peux rappeler lucie stp": [],
   "Bonjour, Je Suis Claire Fontaine, Ma Commande N'Est Toujours Pas Arrivée. Vous Pouvez Me Joindre Au 06 12 34 56 78.": [],
   "Bonjour, je suis Claire Fontaine, ma commande n'est toujours pas arrivée. Vous pouvez me joindre au 06 12 34 56 78.": [["B-PER",7,"Claire"],["I-PER",8,"Fontaine"]],
   "Bonjour, Je Vous Écris Pour Ma Fille Léa, Qui N'A Pas Reçu Son Colis. Cordialement, Claire Fontaine": [["B-PER",14,"L"],["I-PER",15,"##éa"],["B-PER",32,"Claire"],["I-PER",33,"Fontaine"]],
@@ -120,6 +124,15 @@ def test_verdict_n0_et_n2_sur_le_point_de_rupture_de_n2():
     text, known = "Bonjour Ramel. Pouvez-vous me communiquer vos notes ?", {"Ramel": "PERSON"}
     assert swap_out(text)[0] == text
     assert swap_out(text, known)[0] == swap_out_with_model(text, known, model=recorded)[0] == text.replace("Ramel", "[PERSON_1]")
+
+
+def test_verdict_un_nom_courant_peut_aussi_echapper_au_modele():
+    """« "mehdi" in lower case, or the surname in "Zoé Blanc" » : trouvés à la relecture ; fournis, ils sont remplacés."""
+    zoe, mehdi = "Je m'appelle Zoé Blanc et je souhaite changer mon adresse.", "salut c'est mehdi, tu peux rappeler lucie stp"
+    assert swap_out_with_model(zoe, model=recorded) == (zoe, {})
+    assert swap_out_with_model(mehdi, model=recorded)[0] == "salut c'est mehdi, tu peux rappeler [PERSON_1]"
+    assert swap_out_with_model(zoe, {"Zoé Blanc": "PERSON"}, model=recorded)[0] == "Je m'appelle [PERSON_1] et je souhaite changer mon adresse."
+    assert swap_out_with_model(mehdi, {"Mehdi": "PERSON"}, model=recorded)[0] == "salut c'est [PERSON_1], tu peux rappeler [PERSON_2]"
 
 
 def test_verdict_sur_quatorze_messages_ordinaires():

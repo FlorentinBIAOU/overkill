@@ -25,8 +25,8 @@ def test_point_de_rupture_un_nom_que_vous_n_avez_pas_fourni_part_en_clair():
 
 
 def test_point_de_rupture_ce_que_la_docstring_dit_ne_pas_voir():
-    """« It does not see … a postal address, a date of birth, a user name, or what the text tells about somebody. »"""
-    text = "Née le 12 mars 1984, diabétique, au 3 rue du Port, pseudo cfontaine84"
+    """« It does not see a name you did not pass or that is misspelled, a postal address, a date of birth, a user name… »"""
+    text = "Née le 12 mars 1984, diabétique, au 3 rue du Port, pseudo clairefontaine84 ou claire_fontaine, Mme Fontayne"
     assert swap_out(text, RECORD) == (text, {})
 
 
@@ -53,7 +53,7 @@ def test_production_les_ecritures_ordinaires_sont_reconnues():
 
 
 def test_une_date_suivie_d_une_heure_n_est_pas_un_telephone():
-    for text in ("le 01/02/2026 14:30", "le 01.02.2026 14:30", "le 01-02-2026 à 9 h", "facture 2026-0417 de 12,50 euros"):
+    for text in ("le 01/02/2026 14:30", "le 01.02.2026 14:30", "le 01-02-2026 à 9 h", "le 2026-02-01 14:30", "le 2026-02-01 14 h", "facture 2026-0417 de 12,50 euros"):
         assert swap_out(text) == (text, {})
 
 
@@ -73,6 +73,53 @@ def test_une_liste_de_prenoms_remplace_aussi_les_mots_ordinaires():
     """unavailable_reason de N1 : une liste de prénoms confond Pierre et pierre, et ne contient pas Ramel."""
     names = {"Pierre": "PERSON", "Rose": "PERSON"}
     assert swap_out("une pierre rose chez Ramel", names)[0] == "une [PERSON_1] [PERSON_2] chez Ramel"
+
+
+def test_un_nom_court_fourni_est_remplace_partout():
+    """« Each word of a person's name is also looked for on its own » : Li, Ng et Van compris."""
+    for text, name, expected in [
+        ("Bonjour, ici M. Li, merci de rappeler Mme Li.", "Wei Li", "Bonjour, ici M. [PERSON_1], merci de rappeler Mme [PERSON_1]."),
+        ("Mme Ng a appelé. Jo Ng rappellera.", "Jo Ng", "Mme [PERSON_1] a appelé. [PERSON_2] rappellera."),
+        ("Message de M. Van, à rappeler", "Thi Van", "Message de M. [PERSON_1], à rappeler"),
+        ("merci de rappeler mme li", "Wei Li", "merci de rappeler mme [PERSON_1]"),
+        ("MME VAN, Mr Li's order", "Li Van", "MME [PERSON_1], Mr [PERSON_2]'s order"),
+        ("Mme Fontaine et Mme Petit", "Mme Fontaine", "[PERSON_1] et Mme Petit"),
+    ]:
+        safe, vault = swap_out(text, {name: "PERSON"})
+        assert safe == expected and put_back(safe, vault)["text"] == text
+
+
+def test_les_deux_limites_d_un_mot_cherche_seul():
+    """« a single letter never is, and a word such as "Van" or "Le"… only with a capital »"""
+    known = {"K. Benali": "PERSON", "Thi Van": "PERSON"}
+    assert swap_out("K a appelé m. van ce matin", known) == ("K a appelé m. van ce matin", {})
+    assert swap_out("K. Benali a appelé M. Van", known)[0] == "[PERSON_1] a appelé M. [PERSON_2]"
+
+
+def test_neuf_chiffres_ou_plus_sont_remplaces():
+    """« any run of nine digits or more, which covers cards and the social security numbers of France and the United States »"""
+    for text, expected in {
+        "My SSN is 123-45-6789, call me back.": "My SSN is [NUMBER_1], call me back.",
+        "My SSN is 123 45 6789 or 123456789.": "My SSN is [NUMBER_1] or [NUMBER_2].",
+        "Mon numéro de sécu : 1 85 05 2A 006 084 36": "Mon numéro de sécu : [NUMBER_1]",
+        "Mon numéro de sécu : 185052b00608436": "Mon numéro de sécu : [NUMBER_1]",
+        "Mon numéro de sécu : 1 85 05 78 006 084": "Mon numéro de sécu : [NUMBER_1]",
+        "4155550123, 6 12 34 56 78, 612 345 678": "[NUMBER_1], [NUMBER_2], [NUMBER_3]",
+        "né le 01-02-1985 1 85 05 78 006 084": "né le 01-[NUMBER_1]",
+        "facture 20260417, 69002 Lyon": "facture 20260417, 69002 Lyon",
+    }.items():
+        safe, vault = swap_out(text)
+        assert safe == expected and put_back(safe, vault)["text"] == text
+
+
+def test_production_une_etiquette_illisible_est_refusee():
+    """« letters A to Z » : une étiquette que put_back ne relirait pas lève ; en minuscules, elle est relue."""
+    safe, vault = swap_out("Client Acme", {"Acme": "company"})
+    assert safe == "Client [COMPANY_1]" and put_back(safe, vault)["text"] == "Client Acme"
+    assert swap_out("Mme Fontaine", {"Claire Fontaine": "person"})[0] == "Mme [PERSON_1]"
+    for kind in ("CUSTOMER_ID", "SOCIÉTÉ", "FULL NAME", ""):
+        with pytest.raises(ValueError, match=re.escape(f"kind {kind!r}: letters A to Z only")):
+            swap_out("Client Acme", {"Acme": kind})
 
 
 def test_un_faux_positif_revient_exactement():

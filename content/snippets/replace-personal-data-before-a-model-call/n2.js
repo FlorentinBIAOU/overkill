@@ -18,7 +18,7 @@
  * Tokens that follow each other are joined, then widened to the whole word of the
  * text. A piece found nowhere raises: a name was seen and cannot be hidden.
  *
- *It reads capitals, not names: "karim benali" or "DUPONT" typed in one case go
+ * It reads capitals, not names: "karim benali" or "DUPONT" typed in one case go
  * unseen. Each window is therefore read twice, the second time with a capital on
  * every word, and only people are kept from that second reading.
  *
@@ -26,9 +26,10 @@
  * or a place. All three labels are replaced; the return trip makes that free for
  * your reader, and costs the model the name of a city.
  *
- * It still misses names. What you know for certain goes in `known`, always. In
- * Python, Presidio packages the same idea; its default configuration holds
- * recognisers and models for English, and other languages are yours to set up.
+ * It still misses names, common ones too: "mehdi" in lower case, or the surname in
+ * "Zoé Blanc". What you know for certain goes in `known`, always. In Python,
+ * Presidio packages the same idea; its default configuration holds recognisers and
+ * models for English, and other languages are yours to set up.
  */
 
 import { swapOut } from './n0.js';

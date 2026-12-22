@@ -26,9 +26,10 @@ It confuses the labels: a rare first name often comes back as an organisation
 or a place. All three labels are replaced; the return trip makes that free for
 your reader, and costs the model the name of a city.
 
-It still misses names. What you know for certain goes in `known`, always. In
-Python, Presidio packages the same idea; its default configuration holds
-recognisers and models for English, and other languages are yours to set up.
+It still misses names, common ones too: "mehdi" in lower case, or the surname in
+"Zoé Blanc". What you know for certain goes in `known`, always. In Python,
+Presidio packages the same idea; its default configuration holds recognisers and
+models for English, and other languages are yours to set up.
 """
 
 import re
