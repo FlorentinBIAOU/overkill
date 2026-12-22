@@ -59,7 +59,11 @@ test('le catalogue rend toutes les fiches de test, paginées', async () => {
   assert.ok(n >= 24 && n <= 30, `${n} cartes visibles, 24 à 30 attendues`);
   // Le compteur, lui, annonce le catalogue entier.
   assert.equal((await page.locator('[data-count]').textContent()).trim(), String(TOTAL));
-  assert.match(await page.locator('[data-pagination]').innerText(), /Page 1 sur 9/);
+  // Vingt-quatre cartes par page : le nombre de pages suit la feuille de route.
+  assert.match(
+    await page.locator('[data-pagination]').innerText(),
+    new RegExp(`Page 1 sur ${Math.ceil(TOTAL / 24)}\\b`),
+  );
   await page.close();
 });
 
