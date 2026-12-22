@@ -1,4 +1,6 @@
-REFUSÉE
+ACCEPTÉE
+
+Première lecture : refusée. Seconde lecture, en fin d’avis : acceptée.
 
 Première lecture, 22 décembre 2026. Aucun appel à un modèle ; bases SQLite d’essai en mémoire. Sauf mention, Python et JavaScript rendent la même chose.
 
@@ -66,3 +68,22 @@ Même instant, 23 décembre 2026 à 0 h 30 à Paris (`TZ=Europe/Paris`) :
 - `LAG`, `CONCAT`, `TRUE`, `julianday` et `1e3` sont refusés, bruyamment.
 - Un refus N0 pour des guillemets courbes, des points de suspension ou un tiret long (« “Commandes” à Paris… ») est sans danger, mais inutile.
 - Tests et zone d’essai écrivent `SUM(total_cents) / 100` : en SQLite, la division entière perd les centimes. Les montants ronds de la base d’essai le cachent.
+
+## Seconde lecture
+
+ACCEPTÉE. 22 décembre 2026, limitée aux quatre motifs et à leurs effets. Les quatre sont levés.
+
+| Motif | Constat |
+|---|---|
+| 1. latence N0 | `prepare` est séparé de `translate`. Par question : 0,02 ms avec 36 000 valeurs, 0,1 ms pour 300 caractères. La docstring dit quand refaire `prepare`, dans les deux langues. |
+| 2. angle mort de `check` | `pg_sleep`, `pg_read_file` et `load_extension` sont refusées même reprises comme alias, avec un espace, un saut de ligne ou un préfixe avant la parenthèse. La table cachée passe encore, et la docstring le dit maintenant : colonne et table. |
+| 3. date du jour | `today` est demandé à l’appelant, sans valeur par défaut ; absent ou mal écrit, l’erreur arrive avant l’appel. |
+| 4. clôture de code | `sqlite`, `postgresql`, `SQL`, espace final et fins de ligne Windows : décodés. Deux blocs, ou du texte sur la ligne d’ouverture : toujours refusés. |
+
+Effets vérifiés : tests verts ; contrôles sur une copie publiée sans erreur pour la fiche ; mes questions, requêtes et réponses rejouées, et trente nouvelles, avec les mêmes décisions dans les deux langages. Les tirets longs et guillemets courbes de N0 ne créent pas de réponse fausse : « 2025–2026 », « janvier–mars 2026 » et « hors—Paris » sont refusés. BIRD : 426 et 487 requêtes acceptées sur 500, comme au relevé. Points de rupture inchangés, 350 et 230. Le conseil sur Metabase et la limite sur les noms de colonnes sont passés du corps, non affiché, au verdict et à la docstring.
+
+### Remarques, sans refus
+
+- `IFNULL`, `USING (id)` et `WITH t(x) AS` sont refusés, bruyamment. `IFNULL` est courant en SQLite : à ajouter à `SQL_WORDS`.
+- Une étiquette avec un tiret (`t-sql`) n’est pas décodée.
+- En JavaScript, `ask` sans quatrième argument lève l’erreur brute « Cannot destructure property 'today' ».

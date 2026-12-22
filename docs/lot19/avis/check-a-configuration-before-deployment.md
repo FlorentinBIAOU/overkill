@@ -1,4 +1,6 @@
-REFUSÉE
+ACCEPTÉE
+
+Première lecture : refusée. Seconde lecture, en fin d’avis : acceptée.
 
 Première lecture, 22 décembre 2026. Secrets inventés. Sauf mention, Python et JavaScript rendent la même chose.
 
@@ -65,3 +67,25 @@ Meilleures mesures, sur YAML : 500 réglages, 15 ms en Python ; 3 000, 92 ms en 
 - `{{ .Values.image }}` (gabarit Helm) : refusé en Python, « image.[object Map] » en JavaScript. `.inf` : « empty value » en JavaScript seulement.
 - `DB_SSL=false`, `GIT_SSL_NO_VERIFY=true` et `REDIS_HOST=::1` passent.
 - Dans un INI, une clé en majuscules présente dans deux sections est dite « set twice ». La docstring annonce que les sections sont ignorées.
+
+## Seconde lecture
+
+ACCEPTÉE. 22 décembre 2026, limitée aux six motifs et à leurs effets. Les six sont levés.
+
+| Motif | Constat |
+|---|---|
+| 1. secret recopié | Le rapport ne rend plus que des numéros de ligne et les noms passés dans `required`. Mes trois entrées ne rendent plus rien du fichier. Le test essaie 2 000 secrets à dix places, dans les deux langages. |
+| 2. .env Windows en JavaScript | Commentaire en tête, section INI, marque d’ordre des octets, guillemets sur deux lignes, YAML et JSON en `\r\n` : lus, mêmes lignes dans les deux langages. |
+| 3. secret rangé ailleurs | `valueFrom`, nom seul et valeur nulle de Compose, secrets ECS et GitHub Actions : dans `skipped`, sans « absent ». |
+| 4. point de rupture réparable | `secret1234`, `admin123`, `root123`, `Password1!` sont signalés. Le point de rupture est l’ancienne base, une vraie limite ; la raison de N1 est corrigée dans les deux langues. |
+| 5. variantes muettes | `APP_ENV=local`, `DB_PASS=admin` et les valeurs par défaut imbriquées sont signalées. |
+| 6. latence | « ~100 ms » et plafond de 2 000 réglages : 84 ms en Python au relevé, 183 ms chez moi sur une machine chargée. |
+
+Exécuté : tests verts ; contrôles sur une copie publiée sans erreur pour la fiche ; mes entrées de la première lecture rejouées ; 40 nouvelles ; 3 000 fichiers tirés au hasard, comparés entre les deux langages. Sur les 88 écarts, ceux que j’ai lus viennent de fichiers mal formés (première ligne illisible) ou d’une clé YAML répétée. Soixante-quinze lignes utiles par extrait, la limite.
+
+### Remarques, sans refus
+
+- Python recompte les lignes depuis le début à chaque ligne : un .env de 100 000 lignes de commentaires prend 17 s, contre 0,06 s en JavaScript. Sans effet sur un fichier ordinaire.
+- Un YAML dont la racine est une liste d’alias imbriqués échappe au plafond : six étages prennent 1 à 2 s, et chaque étage multiplie par dix. À savoir si le fichier vient d’un inconnu.
+- Un YAML au-delà du plafond est analysé en entier avant d’être refusé : 0,6 s en Python pour 9 000 réglages. Le relevé le dit, pas la page.
+- `${DB_PASSWORD:admin}` (défaut à la façon de Spring) : rangé dans `skipped`, le défaut n’est pas contrôlé.

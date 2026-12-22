@@ -35,9 +35,9 @@
 | 29 | `check-dependencies-for-known-vulnerabilities` | S | acceptée | 2ced28a | N0, interrogation d'OSV par nom et version |
 | 30 | `check-you-are-allowed-to-use-a-library` | S | acceptée | 580e579 | N0, expression SPDX confrontée à la liste de l'équipe |
 | 31 | `keep-dated-proof-of-your-work` | O | acceptée | 21b493c | N0, horodatage RFC 3161 de l'empreinte |
-| 32 | `check-a-configuration-before-deployment` | S | refusée | 301d8e6 | N0, règles sur .env, INI, YAML et JSON, sans recopier de valeur |
+| 32 | `check-a-configuration-before-deployment` | S | acceptée | 0437175 | N0, règles sur .env, INI, YAML et JSON, sans recopier de valeur |
 | 33 | `decide-whether-a-change-needs-human-review` | S | acceptée | 3692596 | N0, relire par défaut, ne dispenser que des documents listés |
-| 34 | `turn-a-question-into-a-database-query` | O | refusée | 7f27e31 | N3, questions prévues, puis requête écrite par un modèle et contrôlée |
+| 34 | `turn-a-question-into-a-database-query` | O | acceptée | 4586941 | N3, questions prévues, puis requête écrite par un modèle et contrôlée |
 | 35 | `screen-uploaded-files-for-malware` | S | acceptée | 8b55ec0 | N0, macros et archives piégées refusées, puis ClamAV |
 | 36 | `block-disposable-email-addresses` | S | acceptée | b5882f4 | N0, liste publique datée, sous-domaines, alias épargnés |
 | 37 | `detect-fraudulent-payment-attempts` | O | refusée | 1595fa0 | N0, quatre comptes sur la dernière heure, qui demandent une vérification |
