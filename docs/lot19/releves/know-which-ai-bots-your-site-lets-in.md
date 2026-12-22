@@ -4,9 +4,11 @@
 |---|---|---|---|---|
 | 1 | N0 breaking_point | « fermée à ChatGPT-User [...] peuvent ne pas s'appliquer » | démontrée | test_point_de_rupture_la_page_dite_fermee_a_chatgpt_user_n_est_qu_une_demande |
 | 2 | N0 breaking_point | témoin GPTBot sans réserve | démontrée | test_point_de_rupture_temoin_gptbot_est_rapporte_sans_reserve |
+| 2 bis | N0 breaking_point | « Perplexity-User les ignore en général » : la réserve est rendue | démontrée ; page de Perplexity rouverte le 2026-12-22 : « this fetcher generally ignores robots.txt rules » | test_point_de_rupture_perplexity_user_..., test_les_reserves_... |
 | 3 | N0 docstring | groupes réunis, « * », règle la plus longue, Allow à égalité | démontrée | test_les_groupes_..., test_un_groupe_nomme_..., test_la_regle_la_plus_longue_... |
 | 4 | N0 docstring | Applebot suit Googlebot | démontrée | test_applebot_non_nomme_suit_googlebot |
-| 5 | N0 docstring | lignes non lues listées, vingt au plus | démontrée | test_les_lignes_non_lues_..., test_production_entree_hostile_et_grande |
+| 5 | N0 docstring | lignes non lues en entier listées, vingt au plus ; « GPTBot, ClaudeBot » n'est lu que pour GPTBot | démontrée | test_les_lignes_non_lues_..., test_un_nom_de_robot_lu_en_partie_est_signale, test_production_entree_hostile_et_grande |
+| 5 bis | N0 docstring | un groupe réduit à Crawl-delay est réuni au suivant | démontrée | test_un_groupe_reduit_a_crawl_delay_... |
 | 6 | verdict_rationale | urllib.robotparser avant 3.13.14 / 3.14.5 | démontrée sur 3.13.3 (ancien comportement) ; sur le robotparser.py de v3.13.14, essai hors suite | test_la_bibliotheque_standard_depend_de_la_version_de_python |
 | 7 | verdict_rationale | « pour un seul robot, une bibliothèque comme protego suffit » | protego : essai hors suite ci-dessous. robots-parser : dit « non essayé » dans la fiche | — |
 | 8 | N0 docstring | pare-feu, code HTTP, identité du visiteur non connus | non testable : aucune de ces données n'est une entrée | — |
@@ -46,8 +48,8 @@ Ce que les robots font réellement : aucun réseau dans les tests. Les affirmati
 
 ## Infirmé, et ce que le code fait réellement
 
-Rien.
+Relecture C : Perplexity-User était rendu sans réserve, et une ligne « User-agent » lue en partie (« GPTBot, ClaudeBot », « *bot », « 123 ») n'était pas signalée. Corrigés dans les deux langages, entrées de l'avis dans les tests.
 
 ## Défauts de production
 
-Aucun connu. Non couverts : « Allow » et « Disallow » mal orthographiés restent sans effet (signalés) ; Amzn-SearchBot est absent de la table ; les préférences d'entraînement ne sont pas évaluées ; le fichier est lu en entier, au-delà des 500 Kio de Google ; le nombre de chemins n'est pas plafonné (cas retiré pour tenir la longueur).
+Aucun connu. Non couverts : un nom qui contient un chiffre (MJ12bot), hors de la RFC 9309, n'est lu qu'en partie (signalé) ; « Allow » et « Disallow » mal orthographiés restent sans effet (signalés) ; Amzn-SearchBot est absent de la table ; les préférences d'entraînement ne sont pas évaluées ; le fichier est lu en entier, au-delà des 500 Kio de Google ; le nombre de chemins n'est pas plafonné (cas retiré pour tenir la longueur).

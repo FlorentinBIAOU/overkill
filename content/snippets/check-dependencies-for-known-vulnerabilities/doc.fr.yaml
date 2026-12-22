@@ -1,0 +1,37 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+
+n0: |
+  Demander à OSV si les versions qu'un projet épingle ont une faille publiée.
+
+  Niveau N0. La liste est lue dans le fichier qui fige les versions, un
+  requirements.txt écrit avec `==` ou un package-lock.json de npm (lockfileVersion 2
+  ou 3), puis envoyée à OSV.dev, qui réunit les avis de GitHub, de PyPA et d'autres. Aucune version n'est
+  comparée ici : chaque écosystème les ordonne à sa façon, 4.2.9 précède 4.2.28
+  alors qu'un tri de texte la place après, et OSV applique le bon ordre de son côté.
+
+  « Rien trouvé » et « pas regardé » restent distincts. Une ligne qui n'épingle pas
+  une version avec `==`, un dossier local, un fichier illisible, un service qui ne
+  répond pas : chacun figure dans `skipped`, et la décision n'est alors jamais
+  « none-reported ». Un avis déjà trouvé est conservé. Pour un requirements.txt,
+  `skipped` donne le numéro de la ligne où l'exigence commence.
+
+  Dans un package-lock.json, un registre npm se reconnaît à la forme de l'adresse, qui
+  finit par nom/-/nom-version.tgz, quel que soit l'hôte. Toute autre adresse est rendue
+  en « address-not-recognised » : git, une archive de GitLab ou de GitHub, mais aussi un
+  registre dont les adresses ont une autre forme, comme GitHub Packages. Ces paquets
+  sont à chercher à la main. Une entrée sans adresse est vérifiée sous son nom.
+
+  Une réponse vide d'OSV ne prouve rien. Elle est la même pour une version sans
+  faille publiée, pour un nom sur lequel OSV n'a aucune fiche, et pour un fork
+  publié sous un autre nom : `pillow-simd` revient vide là où `pillow`, à la même
+  version, ne l'est pas. Le code recopié dans votre dépôt et les bibliothèques
+  installées par le système d'exploitation ne sont pas du tout dans ces fichiers.
+
+  `ids` sont des identifiants d'avis, pas un nombre de failles : une faille porte
+  souvent une entrée GHSA et une entrée PYSEC. Chacune se lit à l'adresse
+  https://osv.dev/vulnerability/ suivie de l'identifiant, qui dit aussi quelles
+  versions la corrigent. Pour cela en bloc, pour les fichiers yarn, pnpm ou Poetry
+  et pour les listes d'exceptions, installez un outil : osv-scanner, pip-audit ou
+  npm audit.
+
+  Les noms et les versions quittent votre machine, noms de paquets internes compris.
