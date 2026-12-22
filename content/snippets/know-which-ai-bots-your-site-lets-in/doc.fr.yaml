@@ -1,0 +1,26 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+
+n0: |
+  Dire quels robots d'IA un fichier robots.txt laisse entrer, page par page.
+
+  Niveau N0. Donnez-lui le texte du fichier servi à « /robots.txt » et les
+  chemins qui vous intéressent. Il lit les groupes et les priorités de la
+  RFC 9309 : les groupes qui nomment un robot sont réunis, « * » ne vaut que
+  pour un robot qu'aucun groupe ne nomme, la règle la plus longue qui
+  correspond l'emporte et « Allow » gagne à égalité. Applebot, quand il n'est
+  pas nommé, suit le groupe de Googlebot, comme l'écrit Apple.
+
+  Les noms de robots viennent de la documentation de chaque éditeur, consultée
+  le 2026-12-22. Un robot absent de la table n'est pas rapporté : passez la
+  vôtre. « may_ignore » signale les robots déclenchés par un utilisateur dont
+  l'éditeur écrit que les règles peuvent ne pas s'appliquer.
+
+  Il ne télécharge rien. Il ne connaît ni le code HTTP du fichier, ni votre
+  pare-feu, ni votre réseau de diffusion, et ne sait pas si un visiteur est bien
+  le robot qu'il annonce. Un fichier robots.txt vaut pour un seul hôte :
+  vérifiez chaque sous-domaine avec le sien. Il lit le fichier entier, alors que
+  Google ignore ce qui suit les premiers 500 Kio. Amzn-SearchBot n'est pas dans la table : Amazon écrit que, faute d'être
+  nommé, il suit les règles données aux autres robots de recherche. Les
+  préférences d'entraînement (lignes « Content-Usage », groupes
+  « __usage_ai-training ») ne sont pas évaluées. Les lignes non lues sont
+  listées, vingt au plus.
