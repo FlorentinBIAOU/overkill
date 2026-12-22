@@ -1,4 +1,6 @@
-REFUSÉE
+ACCEPTÉE
+
+Première lecture : refusée. Seconde lecture, en fin d'avis : acceptée.
 
 # block-disposable-email-addresses — relecture J
 
@@ -50,3 +52,23 @@ reste vrai ; seul le fichier cité est faux. La correction tient en un mot.
 - `load_list` refuse une page d'erreur, mais accepte un fichier tronqué ou vide. Le fichier vide se voit
   ensuite (« the list is empty »), pas le fichier tronqué : comparer la taille à la copie précédente.
 - `mailto:x@yopmail.com` est refusée comme jetable : bon résultat, sur une adresse mal écrite.
+
+## Seconde lecture
+
+ACCEPTÉE
+
+22 décembre 2026, version b5882f4, limitée au point refusé et aux effets de la correction. Suites et
+contrôles du dépôt relancés : verts.
+
+- **Motif levé** : la source nomme `wildcard.json`, qui contient bien anonaddy.me et anonaddy.com dans le
+  paquet 1.0.62.
+- **Longueur en caractères** : les quarante et une adresses rendent le même rapport en Python et en
+  JavaScript, emojis compris. C'était le seul écart de la première lecture.
+- **Phrases déplacées** : le corps de la page, non affiché, est vide. Le paquet qui fige la liste, le
+  téléchargement régulier et le message de confirmation sont au verdict et dans la docstring, en français
+  et en anglais. Le fichier tronqué et le chargement au démarrage sont dans la docstring. Tout est exact.
+- **Latence « <1 ms »** : tenue pour toute adresse de longueur permise, 0,19 ms au plus sur une machine
+  chargée. Un million de caractères, refusé d'emblée, y prend 2 ms.
+- Liste entière en `\r\n` : même ensemble. Zone d'essai : quatre cas conformes.
+
+`mailchecker` n'a pas été exécuté.
