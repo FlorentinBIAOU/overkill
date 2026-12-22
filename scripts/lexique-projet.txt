@@ -636,3 +636,6 @@ copilot
 collect
 redirect
 list
+pillow
+simd
+osv
