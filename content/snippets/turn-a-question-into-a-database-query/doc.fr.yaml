@@ -1,0 +1,61 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+# Le code, lui, n'est pas traduit.
+
+n0: |
+  Transformer une question en requête, avec un catalogue d'expressions connues.
+
+  Niveau N0, sans dépendance. Vous listez les expressions de vos collègues :
+  mesures, regroupements, valeurs de filtre, périodes, et mots qui ne changent
+  rien. Le code lit la question avec cette liste, l'expression la plus longue
+  d'abord, et écrit lui-même le SQL. La question ne devient jamais du SQL : les
+  valeurs passent en paramètres.
+
+  La règle qui le garde honnête : chaque mot doit être au catalogue. « Commandes
+  hors Paris » est refusé parce que « hors » est inconnu, au lieu d'être lu comme
+  « commandes à Paris ». Le refus donne les mots, donc ce qu'il faut ajouter.
+
+  La part de l'appelant :
+  - donner dans `source` une vue avec une ligne par chose mesurée, sinon les
+    sommes compteront plusieurs fois la même ligne ;
+  - ne jamais mettre dans `ignore` un mot qui change la réponse : « pas »,
+    « sauf », « moyen », « depuis », « mois », « ville » ;
+  - construire les filtres avec les valeurs de votre base, et les périodes avec un
+    calendrier : « mars 2026 » est un premier jour, et le premier jour d'après. Une
+    expression à deux sens est refusée : une valeur sale ne bloque pas les autres ;
+  - afficher `reading` à côté du résultat. Sans période nommée, toutes les dates
+    comptent ;
+  - lancer la requête avec un compte en lecture seule.
+
+  Non traités : les classements (« le meilleur client »), les comparaisons,
+  « depuis », plusieurs valeurs pour un même filtre. Ils sont refusés tant que
+  leurs mots restent hors du catalogue.
+
+n3: |
+  Demander à un modèle généraliste d'écrire le SQL, puis le contrôler avant de le
+  lancer.
+
+  Niveau N3. Il accepte des questions que personne n'a listées. Le modèle reçoit la
+  question et la description des tables, jamais les lignes : les résultats restent
+  chez vous.
+
+  Trois barrières, de la plus solide à la plus faible :
+  1. le compte utilisé par `run`. En lecture seule, limité aux vues que cette
+     fonction peut montrer, avec un temps maximal (`statement_timeout` dans
+     PostgreSQL). C'est la part de l'appelant, et la seule vraie frontière ;
+  2. `check`, qui refuse une requête dont un mot n'est ni dans le schéma décrit, ni
+     dans une courte liste de mots SQL. Ce n'est pas un analyseur : une colonne
+     cachée du même nom qu'une colonne décrite, ou qu'un alias, lui échappe ;
+  3. la limite de lignes, posée autour de la requête.
+
+  Aucune ne dit que la requête répond à la question. Une requête peut être valide,
+  autorisée, et compter deux fois la même commande. Affichez le SQL à côté du
+  résultat, et faites approuver les questions importantes par quelqu'un qui le lit.
+
+  `truncated` ne voit que la limite posée ici : si le modèle écrit son propre LIMIT,
+  le résultat est coupé et seul le SQL le montre. Une valeur mal écrite (« paris »
+  pour « Paris ») donne un résultat vide, pas une erreur : mettez les valeurs
+  exactes dans les notes.
+
+  Le texte d'erreur de la base n'est pas renvoyé au modèle, car il peut citer une
+  valeur de vos lignes. `{"sql": null}` veut dire que le modèle n'a donné aucune
+  requête.

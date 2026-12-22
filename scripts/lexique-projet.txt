@@ -651,3 +651,15 @@ mixtral
 install
 only
 changed
+arctic
+metabase
+geography
+sqlglot
+sql
+which
+customers
+spent
+most
+turn
+into
+query

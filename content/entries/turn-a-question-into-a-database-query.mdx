@@ -1,0 +1,132 @@
+---
+id: turn-a-question-into-a-database-query
+family: generate
+status: draft
+verdict: N3
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Traduire une question en requête de base de données"
+  en: "Turn a question into a database query"
+
+need:
+  fr: "Laisser une personne non technique interroger des données en posant sa question en langage courant."
+  en: "Let a non-technical person query data by asking the question in plain language."
+
+scenario:
+  fr: "On branche un modèle sur la base, on lui montre les tables, et on affiche ce que rend la requête qu’il écrit. Si l’accès utilisé est celui de l’application, cette requête peut tout lire et tout effacer. Et la personne qui pose la question ne sait pas lire la requête : un total faux ressemble en tout point à un total juste."
+  en: "A model gets plugged into the database, is shown the tables, and whatever its query returns goes on screen. If the access it uses is the application’s own, that query can read and erase everything. And the person asking cannot read the query: a wrong total looks exactly like a right one."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Expressions prévues, et refus de tout mot inconnu"
+      en: "Listed phrases, and a refusal for any unknown word"
+    cost: nul
+    latency: "<1 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr: ["Aucun périmètre spécifique ajouté"]
+        en: ["No specific scope added"]
+    code:
+      python: snippets/turn-a-question-into-a-database-query/n0.py
+      javascript: snippets/turn-a-question-into-a-database-query/n0.js
+      verification: executed
+    breaking_point:
+      fr: "La même question dite autrement : « Combien a-t-on encaissé à Paris en mars 2026 ? » est refusée, parce que « encaissé » n’est pas dans la liste. Le témoin : « Chiffre d’affaires à Paris en mars 2026 » obtient le bon total."
+      en: "The same question in other words: “Combien a-t-on encaissé à Paris en mars 2026 ?” (how much did we take in) is refused, because “encaissé” is not on the list. The witness: “Chiffre d’affaires à Paris en mars 2026” (revenue in Paris) gets the right total."
+    escalate_when:
+      fr: "Le journal des refus se remplit de questions toutes différentes : classements, comparaisons, « depuis », « sauf ». Ajouter des mots ne suffit plus, il faut d’autres formes de requête."
+      en: "The log of refusals fills up with questions that are all different: rankings, comparisons, “since”, “except”. Adding words no longer helps; you need other shapes of query."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Un classifieur choisit la question préparée la plus proche, donc il répond toujours quelque chose. Dans le test, « commandes hors Paris » est rapprochée de « commandes à Paris » avec une ressemblance presque parfaite. Essayé sur un jeu public de vraies questions, il se trompe environ quatre fois sur dix, là où N0 refuse."
+      en: "A classifier picks the closest prepared question, so it always answers something. In the test, “orders outside Paris” is matched with “orders in Paris” at almost perfect similarity. Tried on a public set of real questions, it is wrong about four times in ten, where N0 refuses."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Il existe des modèles spécialisés à héberger, comme Arctic-Text2SQL-R1-7B, sous licence Apache. Sa fiche annonce environ deux requêtes justes sur trois sur le banc d’essai BIRD, en anglais, et l’écarte des usages en production sans validation. Il demande les mêmes barrières que N3 pour plus d’erreurs : à envisager seulement si la question et le nom de vos tables ne doivent pas sortir."
+      en: "Specialised models you can host do exist, such as Arctic-Text2SQL-R1-7B, under the Apache licence. Its model card reports about two correct queries in three on the BIRD benchmark, in English, and rules out production use without validation. It needs the same barriers as N3 for more mistakes: consider it only if the question and your table names must not leave."
+
+  - level: N3
+    available: true
+    name:
+      fr: "Requête écrite par un modèle, contrôlée, lancée en lecture seule"
+      en: "Query written by a model, checked, run read-only"
+    cost: élevé
+    latency: ">1 s"
+    risks:
+      data_egress: third-party
+      deterministic: false
+      testability: hard
+      vendor_lock: provider
+      footprint: high
+      regulatory:
+        fr:
+          - "La question et la description des tables partent chez un sous-traitant ; l’extrait n’envoie ni les lignes ni le message d’erreur de la base"
+          - "Une question peut contenir le nom d’une personne : c’est alors un transfert de données personnelles"
+          - "Ne vous dispense pas de limiter ce que chaque personne a le droit de consulter"
+        en:
+          - "The question and the description of the tables go to a processor; the snippet sends neither the rows nor the database’s error message"
+          - "A question can contain a person’s name: that is then a transfer of personal data"
+          - "Does not excuse you from limiting what each person is entitled to see"
+    code:
+      python: snippets/turn-a-question-into-a-database-query/n3.py
+      javascript: snippets/turn-a-question-into-a-database-query/n3.js
+      verification: stubbed
+    breaking_point:
+      fr: "Une requête valide, autorisée et fausse : pour « Chiffre d’affaires et nombre d’articles vendus en mars 2026 », elle joint les commandes à leurs lignes, compte deux fois une commande de deux lignes, et rend 350. Le témoin : les deux sommes faites séparément donnent 230."
+      en: "A query that is valid, allowed and wrong: for “Revenue and number of items sold in March 2026”, it joins orders to their lines, counts a two-line order twice, and returns 350. The witness: computing the two sums separately gives 230."
+    escalate_when:
+      fr: "Il n’y a pas de niveau au-dessus. Pour les chiffres qui engagent une décision, faites relire la requête par quelqu’un qui lit le SQL, puis gardez-la comme question prévue."
+      en: "There is no level above this one. For figures a decision rests on, have the query read by someone who knows SQL, then keep it as a prepared question."
+
+verdict_rationale:
+  fr: "N3, parce que le besoin est de poser une question que personne n’a prévue, et que N0 la refuse dès qu’un mot manque. Sur un banc d’essai public mis à jour en 2026, les meilleurs modèles répondent juste près de neuf fois sur dix et d’autres à peine une fois sur cinq : affichez toujours la requête, et choisissez le modèle sur vos propres questions. Si les mêmes questions reviennent, placez N0 devant : dans les tests, il donne 230 là où une requête acceptée en N3 donne 350."
+  en: "N3, because the need is to ask a question nobody planned for, and N0 refuses it as soon as one word is missing. On a public benchmark updated in 2026, the best models answer correctly close to nine times in ten and others barely one time in five: always show the query, and pick the model on your own questions. If the same questions keep coming back, put N0 in front: in the tests it gives 230 where a query accepted at N3 gives 350."
+
+further_reading:
+  - label: "LangChain — construire un agent SQL, et l’avertissement sur les droits de la connexion"
+    url: "https://docs.langchain.com/oss/python/langchain/sql-agent"
+  - label: "PostgreSQL — droits par table et par colonne"
+    url: "https://www.postgresql.org/docs/current/ddl-priv.html"
+  - label: "Metabase — construire une question sans écrire de SQL"
+    url: "https://www.metabase.com/docs/latest/questions/query-builder/editor"
+  - label: "BIRD — banc d’essai de la traduction de questions en SQL"
+    url: "https://bird-bench.github.io/"
+
+sources:
+  - label: "BIRD Mini-Dev, mise à jour 2026 (consultée) : exactitude d’exécution sur cinq cents questions en anglais, base SQLite : Claude Opus 5.5 90.00, GPT-6.1 Sol 88.00, Claude Haiku 5.5 59.60, Qwen3.6-35B-A3B 21.20. Le modèle donné en exemple dans l’extrait n’y figure pas"
+    url: "https://huggingface.co/datasets/birdsql/bird_mini_dev"
+  - label: "Arctic-Text2SQL-R1-7B (fiche du modèle consultée) : licence Apache 2.0, 68.5 % sur BIRD-test ; non prévu pour « Production systems without validation »"
+    url: "https://huggingface.co/Snowflake/Arctic-Text2SQL-R1-7B"
+  - label: "text2sql-data, jeu Geography (consulté et utilisé) : questions posées en anglais sur une seule base, avec leur requête. Mesure du niveau N1 : classifieur ajusté sur une moitié, essayé sur l’autre"
+    url: "https://github.com/jkkummerfeld/text2sql-data"
+  - label: "LangChain, agent SQL (consulté) : « Make sure that your database connection permissions are always scoped as narrowly as possible for your agent’s needs. This will mitigate, though not eliminate, the risks »"
+    url: "https://docs.langchain.com/oss/python/langchain/sql-agent"
+  - label: "PostgreSQL, droits (consulté) : « Allows SELECT from any column, or specific column(s), of a table, view »"
+    url: "https://www.postgresql.org/docs/current/ddl-priv.html"
+  - label: "PostgreSQL, statement_timeout (consulté) : « Abort any statement that takes more than the specified amount of time » ; zéro, la valeur par défaut, le désactive"
+    url: "https://www.postgresql.org/docs/current/runtime-config-client.html"
+  - label: "Vanna (consulté, écarté) : bibliothèque de référence pour cet usage, licence MIT, dépôt archivé"
+    url: "https://github.com/vanna-ai/vanna"
+---
+
+Si vos collègues veulent surtout filtrer et regrouper, un constructeur de
+questions à cliquer, comme celui de Metabase, évite la traduction : la personne
+voit ce qu’elle demande, et aucun modèle n’est nécessaire.
+
+Le contrôle des mots de l’extrait N3 a été essayé sur les cinq cents requêtes de
+référence de BIRD Mini-Dev. Une fois les colonnes renommées sans espace ni
+ponctuation, il en accepte la grande majorité ; il refuse surtout les requêtes
+récursives. Décrivez donc au modèle des vues aux noms simples.
