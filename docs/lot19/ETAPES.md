@@ -7,7 +7,7 @@
 | 1 | `check-a-package-suggested-by-an-ai` | O | acceptée | e9bfb53 | N0, lecture du registre : âge, versions, nom proche |
 | 2 | `find-hidden-text-in-a-document` | O | écrite | 008262e | N0, page dessinée puis comparée à son texte |
 | 3 | `stop-an-ai-agent-running-a-destructive-command` | O | acceptée | 7ba42bf | N0, liste d'autorisés, options comprises, sans shell |
-| 4 | `replace-personal-data-before-a-model-call` | O | écrite | 7ced3c9 | N2, jetons stables, noms repérés par un petit modèle hébergé |
+| 4 | `replace-personal-data-before-a-model-call` | O | brouillon | 7ced3c9 | N2, jetons stables, noms repérés par un petit modèle hébergé ; deux refus : de deux téléphones séparés par « / » ou « - », le second part à moitié en clair |
 | 5 | `cap-what-a-user-can-cost-in-ai-calls` | S | acceptée | 6aebffa | N0, réservation conditionnelle dans SQLite |
 | 6 | `detect-secrets-in-source-code` | S | acceptée | df8e9d6 | N0, formats publiés et noms de variables, tout l'historique |
 | 7 | `check-a-release-does-not-expose-source-code` | S | acceptée | 2900038 | N0, lecture de ce qui part vraiment, cartes de source ouvertes |
@@ -54,6 +54,7 @@
 | 48 | `personalise-a-mass-mailing` | S | à faire |  |  |
 | 49 | `anticipate-a-stock-shortage` | S | à faire |  |  |
 | 50 | `suggest-complementary-products` | S | à faire |  |  |
+| 51 | `detect-copied-text-between-documents` | O | à faire |  | remplaçante de la fiche 4 |
 
 ## Décisions prises seul
 
@@ -71,3 +72,4 @@
 - Images de partage périmées sur des fiches déjà en ligne, hors du lot et non commitées : `npm run share` change celles de `extract-fields-from-invoice`, `parse-address-into-fields` et `mask-personal-data-in-chat` (anglais). Vérifié à l'œil pour `parse-address-into-fields` : l'image en ligne annonce N1, la fiche dit N0. Un `npm run share` commité suffit à les corriger.
 - Arrêt sur limite d'usage le 22 décembre 2026. Reprise : la branche locale `lot19-publication-1` (dans `../overkill-verif`) porte les dix fiches acceptées, passées en `published`, avec le compteur à soixante et les images. Rien n'est poussé ni en ligne. Il reste à lire le résultat de `npm run check`, regarder deux fiches dans un navigateur, pousser, attendre la CI, fusionner dans `main`, vérifier en ligne, puis ramener `main` dans `lot19-cinquante-fiches`.
 - Seul changement hors contenu en plus de ceux de la mission : `tests/search.spec.mjs` attendait « Page 1 sur 9 » en dur, ce que les 225 intitulés de la feuille de route rendent faux. Le nombre de pages est maintenant calculé depuis ce fichier, comme les autres attentes du même test.
+- Fiche 4 : deux refus, donc brouillon, non publiée. Le motif restant est étroit et l'avis en donne la correction : c'est la première à reprendre dans un prochain lot. La remplaçante prévue, `detect-copied-text-between-documents`, est écrite à sa place.
