@@ -599,3 +599,7 @@ decoy
 Allow
 combined
 nginx
+jwt
+fitz
+react
+codeshift

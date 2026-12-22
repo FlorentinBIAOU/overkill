@@ -1,0 +1,100 @@
+---
+id: check-a-package-suggested-by-an-ai
+family: decide-validate
+status: draft
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Vérifier un paquet conseillé par une IA avant de l’installer"
+  en: "Check a package an AI suggested before installing it"
+
+need:
+  fr: "Savoir si un paquet proposé par un assistant existe, depuis quand, et s’il mérite d’être installé."
+  en: "Find out whether a package an assistant proposed exists, since when, and whether it deserves to be installed."
+
+scenario:
+  fr: "Un assistant écrit du code et la commande qui installe les paquets dont ce code a besoin. Dans une étude présentée à USENIX Security en 2025, près d’un paquet conseillé sur cinq n’existait pas, et beaucoup de ces noms inventés revenaient quand on reposait la question. Vérifier que le nom existe ne règle que la moitié du problème : n’importe qui peut publier un nom inventé, et la commande réussit alors sans un message d’erreur."
+  en: "An assistant writes code, along with the command that installs the packages the code needs. In a study presented at USENIX Security in 2025, close to one suggested package in five did not exist, and many of the invented names came back when the question was asked again. Checking that the name exists settles only half of it: anyone can publish an invented name, and the command then succeeds without an error."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Ce que le registre sait du nom : date, versions, retrait, ressemblance"
+      en: "What the registry knows about the name: age, releases, withdrawal, lookalikes"
+    cost: nul
+    latency: "~1 s"
+    risks:
+      data_egress: third-party
+      deterministic: true
+      testability: unit
+      vendor_lock: provider
+      footprint: negligible
+      regulatory:
+        fr:
+          - "Aucune donnée personnelle envoyée : seul le nom du paquet part vers npm ou PyPI"
+          - "Le nom d’un paquet interne serait révélé au registre public : l’écarter avant l’appel revient à l’appelant"
+        en:
+          - "No personal data is sent: only the package name goes to npm or PyPI"
+          - "The name of an internal package would be disclosed to the public registry: filtering it out first is up to the caller"
+    code:
+      python: snippets/check-a-package-suggested-by-an-ai/n0.py
+      javascript: snippets/check-a-package-suggested-by-an-ai/n0.js
+      verification: stubbed
+    breaking_point:
+      fr: "Un nom ancien peut désigner une autre bibliothèque que celle que vous vouliez : « jwt », sur PyPI depuis 2014, passe sans objection, alors que le code qui écrit « import jwt » attend souvent PyJWT. Le témoin est « fitz », la même confusion avec PyMuPDF : une seule version publiée, donc une relecture demandée."
+      en: "An old name can belong to a different library from the one you meant: “jwt”, on PyPI since 2014, raises no objection, although code that says “import jwt” often expects PyJWT. The witness is “fitz”, the same mix-up with PyMuPDF: it has a single release, so a person is asked to look."
+    escalate_when:
+      fr: "Le paquet passe sans objection, et le code généré appelle une fonction qu’il n’a pas. Aucun niveau au-dessus ne répond : ouvrez la documentation officielle de la bibliothèque voulue et copiez-y le nom à installer."
+      en: "The package raises no objection, and the generated code calls a function it does not have. No level above answers that: open the official documentation of the library you meant and copy the install name from there."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Un modèle statistique entraîné sur les mêmes fiches de registre verrait « jwt » comme nous : ancien, régulier, sans retrait. Il échouerait donc au même endroit, et rendrait un score là où il faut dire quoi relire et pourquoi."
+      en: "A statistical model trained on the same registry records would see “jwt” the way this code does: old, regular, never withdrawn. It would fail in the same place, and return a score where someone needs to know what to look at and why."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Un petit modèle spécialisé pourrait lire le code du paquet, mais c’est une autre question : ce paquet est-il malveillant, et non ce nom est-il le bon. Pour celle-là, GuardDog, un outil libre à base de règles, analyse déjà le code des paquets npm et PyPI."
+      en: "A small specialised model could read the package’s code, but that is another question: is this package malicious, not is this name the right one. For that one, GuardDog, an open-source rule-based tool, already analyses the code of npm and PyPI packages."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Demander au modèle si son paquet existe, c’est interroger la source de l’erreur. Dans l’étude de 2025, trois modèles sur quatre reconnaissaient plus des trois quarts des noms, et le quatrième tenait volontiers les inventions pour vraies. Le registre, lui, sait ce qu’il contient, y compris ce qui a été publié hier."
+      en: "Asking the model whether its package exists means asking the source of the error. In the 2025 study, three models out of four got more than three quarters of the names right, and the fourth leaned towards calling inventions real. The registry knows what it holds, including what was published yesterday."
+
+verdict_rationale:
+  fr: "N0, parce que la réponse est écrite dans un registre public : une lecture dit si le nom existe, depuis quand, et s’il a été retiré. L’existence seule ne suffit pas, et un délai de quatre-vingt-dix jours non plus : « react-codeshift », sur npm depuis janvier 2026, passe ces deux filtres et c’est sa version unique qui l’arrête. Le compromis est assumé : des paquets honnêtes mais jeunes ou à peine publiés demandent un coup d’œil, et « sans objection » ne veut pas dire « sûr »."
+  en: "N0, because the answer is written in a public registry: one read says whether the name exists, since when, and whether it was withdrawn. Existence alone is not enough, and neither is a ninety-day waiting period: “react-codeshift”, on npm since January 2026, clears both, and its single release is what stops it. The trade-off is deliberate: honest packages that are young or barely published cost a glance, and “no objection” does not mean “safe”."
+
+further_reading:
+  - label: "Spracklen et al., USENIX Security 2025 — l’étude sur les paquets hallucinés"
+    url: "https://www.usenix.org/conference/usenixsecurity25/presentation/spracklen"
+  - label: "npm — le réglage min-release-age, qui écarte les versions trop récentes, dépendances comprises"
+    url: "https://docs.npmjs.com/cli/v11/using-npm/config"
+  - label: "pip — l’option --uploaded-prior-to, l’équivalent pour Python"
+    url: "https://pip.pypa.io/en/stable/cli/pip_install/"
+  - label: "GuardDog — l’analyse du code des paquets, pour la question suivante"
+    url: "https://github.com/DataDog/guarddog"
+
+sources:
+  - label: "Spracklen et al., USENIX Security 2025 (texte consulté) : 2,23 millions de paquets proposés par 16 modèles, « of which 440,445 (19.7%) were determined to be hallucinations » ; « 43% of hallucinated packages were repeated in all 10 queries » ; 13,4 % des noms inventés à une ou deux lettres d’un vrai ; trois modèles sur quatre « above 75% » pour reconnaître leurs inventions, CodeLlama ayant « a strong bias towards labeling packages as valid »"
+    url: "https://par.nsf.gov/servlets/purl/10686032"
+  - label: "Registre npm (consulté le 22 décembre 2026) : react-codeshift, une version, du 14 janvier 2026"
+    url: "https://registry.npmjs.org/react-codeshift"
+  - label: "PyPI (consulté le 22 décembre 2026) : jwt, 18 versions depuis le 16 avril 2014, dépôt GehirnInc/python-jwt ; fitz, une version, du 11 août 2026"
+    url: "https://pypi.org/project/jwt/"
+  - label: "Documentation de PyJWT (consultée) : l’installation est « pip install pyjwt », l’usage « import jwt »"
+    url: "https://pyjwt.readthedocs.io/en/stable/usage.html"
+  - label: "Documentation de PyMuPDF (consultée) : un paquet fitz sans rapport existe sur PyPI, et « import fitz » est le nom historique de PyMuPDF"
+    url: "https://pymupdf.readthedocs.io/en/latest/installation.html"
+  - label: "Blog npm, août 2017 (consulté) : crossenv, imitation de cross-env, retiré après avoir envoyé des variables d’environnement à un tiers"
+    url: "https://blog.npmjs.org/post/163723642530/crossenv-malware-on-the-npm-registry"
+  - label: "Python Packaging User Guide (consulté) : les états archived, deprecated et quarantined d’un projet PyPI"
+    url: "https://packaging.python.org/en/latest/specifications/project-status-markers/"
+---
