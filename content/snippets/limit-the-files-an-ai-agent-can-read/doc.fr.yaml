@@ -1,0 +1,28 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+
+n0: |
+  Lire un fichier pour un agent seulement s'il est vraiment dans le seul dossier
+  ouvert.
+
+  Niveau N0. Comparer le texte d'un chemin au texte du dossier ne suffit pas :
+  « .. », un lien symbolique ou un dossier voisin au nom plus long mènent ailleurs.
+  Le système résout donc d'abord le chemin, liens et « .. » compris, le résultat
+  est comparé au dossier résolu composant par composant, et c'est ce chemin résolu
+  qui est ouvert. Les fichiers qui portent un second nom (lien physique) sont
+  refusés aussi, parce qu'un tel nom peut désigner un contenu présent ailleurs.
+  Des gestionnaires de paquets et les clones git locaux créent des liens
+  physiques : attendez-vous à des refus à ces endroits.
+
+  Tout ce qui est dans le dossier est lisible, un « .env » ou un jeton dans
+  « .git/config » compris : ouvrez un dossier qui ne contient aucun secret. Les
+  réponses « ne mène à aucun fichier » et « sort du dossier » permettent de savoir
+  si un fichier existe dehors : journalisez la raison, rendez à l'agent la seule
+  décision.
+
+  Cette fonction régit les lectures qui passent par elle, et rien d'autre. Un
+  programme que l'agent lance ouvre ses fichiers lui-même : là, c'est le système
+  d'exploitation qui tient, avec un conteneur ou un bac à sable où seul ce dossier
+  est monté. Elle suppose aussi que rien ne modifie le dossier pendant la lecture :
+  un processus capable de remplacer un répertoire par un lien entre le contrôle et
+  l'ouverture peut passer (openat2 avec RESOLVE_BENEATH, sous Linux, ferme cet
+  écart). Écrit pour Linux ; non essayé sous Windows ni macOS.
