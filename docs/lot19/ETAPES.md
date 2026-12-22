@@ -40,9 +40,9 @@
 | 34 | `turn-a-question-into-a-database-query` | O | refusée | 7f27e31 | N3, questions prévues, puis requête écrite par un modèle et contrôlée |
 | 35 | `screen-uploaded-files-for-malware` | S | refusée | ee946a5 | N0, macros et archives piégées refusées, puis ClamAV |
 | 36 | `block-disposable-email-addresses` | S | refusée | d9d01bd | N0, liste publique datée, sous-domaines, alias épargnés |
-| 37 | `detect-fraudulent-payment-attempts` | O | écrite | 1595fa0 | N0, quatre comptes sur la dernière heure, qui demandent une vérification |
+| 37 | `detect-fraudulent-payment-attempts` | O | refusée | 1595fa0 | N0, quatre comptes sur la dernière heure, qui demandent une vérification |
 | 38 | `blur-faces-in-photos` | O | à faire |  |  |
-| 39 | `filter-out-bot-traffic-from-logs` | S | à faire |  |  |
+| 39 | `filter-out-bot-traffic-from-logs` | S | écrite | d3c5712 | N0, noms déclarés puis conduites, pour une statistique juste |
 | 40 | `transcribe-a-meeting-recording` | O | à faire |  |  |
 | 41 | `answer-questions-from-an-internal-knowledge-base` | O | à faire |  |  |
 | 42 | `extract-structured-data-from-a-resume` | O | à faire |  |  |
@@ -88,3 +88,4 @@
 - Fiche 16 : le mode de permission a refusé à l'agent de passer la fiche en `published` pour les contrôles. Je ne l'ai pas fait à sa place : contrôles lancés en brouillon. Le statut ne change que dans la branche de publication, après acceptation.
 - Fiche 24, zone d'essai sur mobile : une longue adresse sans espace dépasse de sa carte (`https://docs.example.com@collect.example/`). La page elle-même ne déborde pas. La coupure des mots relève du gabarit, hors du lot : signalé, non corrigé.
 - Le corps des `.mdx` (sous le second `---`) n'est affiché nulle part par le site, alors que le gabarit invite à y écrire. Gabarit et site non modifiés : les limites utiles des fiches 16, 27 et 36 sont remontées dans les champs visibles, et la consigne le dit. À trancher hors du lot : afficher ce texte ou retirer l'invitation.
+- Fiche 39 : le mode de permission a refusé à l'agent l'extraction et l'exécution d'`isbot` et de `crawler-user-agents`. Ni lui ni moi ne l'avons contourné : ces outils sont cités d'après leur documentation, et la fiche dit qu'ils n'ont pas été exécutés. Essai à faire par Florentin s'il le souhaite.
