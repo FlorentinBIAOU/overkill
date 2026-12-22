@@ -564,3 +564,17 @@ Best
 Ferguson
 Acme
 punycode
+txt
+Flo
+Fifty
+Security
+gitleaks
+winnowing
+jscpd
+Supabase
+dnstwist
+Presidio
+debug
+Whisper
+zxing
+cpp

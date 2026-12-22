@@ -1,0 +1,63 @@
+# Lot 19 — étapes
+
+États : `à faire`, `écrite`, `acceptée`, `refusée`, `brouillon`, `en ligne`.
+
+| # | Fiche | M | État | Commit | Note |
+|---|---|---|---|---|---|
+| 1 | `check-a-package-suggested-by-an-ai` | O | à faire |  |  |
+| 2 | `find-hidden-text-in-a-document` | O | à faire |  |  |
+| 3 | `stop-an-ai-agent-running-a-destructive-command` | O | à faire |  |  |
+| 4 | `replace-personal-data-before-a-model-call` | O | à faire |  |  |
+| 5 | `cap-what-a-user-can-cost-in-ai-calls` | S | à faire |  |  |
+| 6 | `detect-secrets-in-source-code` | S | à faire |  |  |
+| 7 | `check-a-release-does-not-expose-source-code` | S | à faire |  |  |
+| 8 | `check-whether-a-repository-reused-your-code` | O | à faire |  |  |
+| 9 | `spot-a-visitor-scraping-a-whole-catalogue` | O | à faire |  |  |
+| 10 | `set-a-decoy-page-to-spot-rogue-bots` | S | à faire |  |  |
+| 11 | `redact-a-pdf-so-it-cannot-be-read-back` | O | à faire |  |  |
+| 12 | `find-a-database-table-open-to-everyone` | O | à faire |  |  |
+| 13 | `remove-location-from-a-photo-before-posting` | S | à faire |  |  |
+| 14 | `spot-a-domain-name-imitating-yours` | S | à faire |  |  |
+| 15 | `know-which-ai-bots-your-site-lets-in` | S | à faire |  |  |
+| 16 | `spot-an-instruction-trying-to-hijack-an-ai` | O | à faire |  |  |
+| 17 | `detect-scam-links-in-messages` | S | à faire |  |  |
+| 18 | `find-personal-data-in-a-spreadsheet` | S | à faire |  |  |
+| 19 | `block-abusive-login-attempts` | S | à faire |  |  |
+| 20 | `check-a-bot-is-who-it-claims-to-be` | S | à faire |  |  |
+| 21 | `limit-the-files-an-ai-agent-can-read` | S | à faire |  |  |
+| 22 | `limit-the-addresses-an-ai-agent-can-call` | O | à faire |  |  |
+| 23 | `stop-an-ai-agent-going-in-circles` | S | à faire |  |  |
+| 24 | `display-an-ai-answer-without-running-it` | S | à faire |  |  |
+| 25 | `avoid-paying-twice-for-the-same-ai-question` | O | à faire |  |  |
+| 26 | `route-a-request-to-the-smallest-model-that-can-handle-it` | O | à faire |  |  |
+| 27 | `detect-ai-generated-text` | O | à faire |  |  |
+| 28 | `find-where-a-quoted-passage-comes-from` | S | à faire |  |  |
+| 29 | `check-dependencies-for-known-vulnerabilities` | S | à faire |  |  |
+| 30 | `check-you-are-allowed-to-use-a-library` | S | à faire |  |  |
+| 31 | `keep-dated-proof-of-your-work` | O | à faire |  |  |
+| 32 | `check-a-configuration-before-deployment` | S | à faire |  |  |
+| 33 | `decide-whether-a-change-needs-human-review` | S | à faire |  |  |
+| 34 | `turn-a-question-into-a-database-query` | O | à faire |  |  |
+| 35 | `screen-uploaded-files-for-malware` | S | à faire |  |  |
+| 36 | `block-disposable-email-addresses` | S | à faire |  |  |
+| 37 | `detect-fraudulent-payment-attempts` | O | à faire |  |  |
+| 38 | `blur-faces-in-photos` | O | à faire |  |  |
+| 39 | `filter-out-bot-traffic-from-logs` | S | à faire |  |  |
+| 40 | `transcribe-a-meeting-recording` | O | à faire |  |  |
+| 41 | `answer-questions-from-an-internal-knowledge-base` | O | à faire |  |  |
+| 42 | `extract-structured-data-from-a-resume` | O | à faire |  |  |
+| 43 | `reconcile-a-bank-statement-with-a-ledger` | S | à faire |  |  |
+| 44 | `read-a-barcode-from-a-photo` | S | à faire |  |  |
+| 45 | `fix-spelling-and-grammar` | O | à faire |  |  |
+| 46 | `write-alt-text-for-images` | O | à faire |  |  |
+| 47 | `gauge-the-sentiment-of-a-customer-review` | S | à faire |  |  |
+| 48 | `personalise-a-mass-mailing` | S | à faire |  |  |
+| 49 | `anticipate-a-stock-shortage` | S | à faire |  |  |
+| 50 | `suggest-complementary-products` | S | à faire |  |  |
+
+## Décisions prises seul
+
+- Un brouillon est visible sur le site, marqué « Brouillon » (`src/lib/content.ts`). Pour qu'aucune fiche ne parte avant sa relecture, chaque mise en ligne passe par une branche `lot19-publication-N` tirée de `main`, qui ne reçoit que les fichiers des fiches acceptées.
+- `node_modules` contenait des fichiers appartenant à root, que `npm ci` ne pouvait pas supprimer. Le dossier a été déplacé à côté du dépôt, sous `overkill-node_modules-root-ancien`, et réinstallé. Rien n'a été supprimé.
+- Le contrôle de référence sur `main` était vert, sauf `check-french` sur le document de mission lui-même : quatorze termes ajoutés au lexique.
+- La feuille de route passe à 225 intitulés : 24 ajoutés, 4 doublons retirés, aucun renvoi à corriger hors un relevé historique du lot 17.
