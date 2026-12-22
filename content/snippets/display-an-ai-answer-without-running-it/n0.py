@@ -6,12 +6,18 @@ mention plugins) can put an address back.
 
 What comes out: a closed list of formatting tags. No image is ever loaded (its "alt"
 text stays), and a link keeps its address only if it starts with https:// and its host
-is in `allowed_hosts`, written in full (no subdomain is implied).
+is in `allowed_hosts`, written in full (no subdomain is implied). An accented host has to
+be listed in its xn-- form, and only addresses written in that form keep their link.
+
+Superscripts and subscripts, list numbers, merged table cells and task-list boxes (locked)
+stay. A tag outside the list goes. Its text either goes too or stays, run into the words
+around it, and that can change what is read: a formula laid out by a maths extension
+disappears, or "x²" reads "x2". Leave such an extension off, the formula then stays as typed.
 
 `removed_addresses` lists the web addresses taken out of links (href) and images (src).
-It does not list what the library drops by itself: other tags and attributes, or
-addresses such as "javascript:" or "mailto:" (those lose their link). An empty list therefore does not mean "nothing removed".
-Table alignment and task-list boxes are among the things dropped.
+It does not list the other things removed: tags, attributes such as table alignment, or
+addresses such as "javascript:" or "mailto:" (those lose their link). An empty list
+therefore does not mean "nothing removed".
 
 Above 100,000 characters or 2,000 opening tags (a table of a few hundred rows gets there),
 the whole answer comes out as plain text, and "skipped" says so.
@@ -26,13 +32,21 @@ MAX_CHARS = 100_000
 # Counted before parsing: deeply nested tags make cleaning slow, and overflow jsdom in
 # the JavaScript version.
 MAX_TAGS = 2_000
+# "sup", "dt", "div" and the like are here for the reader: without the tag, 10<sup>6</sup> reads 106.
 TAGS = {
-    "a", "b", "blockquote", "br", "code", "del", "em", "h1", "h2", "h3", "h4", "h5", "h6",
-    "hr", "i", "img", "li", "ol", "p", "pre", "s", "strong", "table", "tbody", "td", "th",
-    "thead", "tr", "ul",
+    "a", "b", "blockquote", "br", "caption", "code", "dd", "del", "details", "div", "dl", "dt",
+    "em", "figcaption", "figure", "h1", "h2", "h3", "h4", "h5", "h6", "hr", "i", "img", "input",
+    "li", "ol", "p", "pre", "q", "s", "section", "strong", "sub", "summary", "sup", "table",
+    "tbody", "td", "tfoot", "th", "thead", "tr", "ul",
 }
 # "src" is listed only so that the filter below sees it, reports it and drops it.
-ATTRIBUTES = {"a": {"href"}, "img": {"src", "alt"}, "ol": {"start"}}
+ATTRIBUTES = {
+    "a": {"href"}, "img": {"src", "alt"}, "input": {"checked"}, "li": {"value"},
+    "ol": {"start", "reversed", "type"}, "td": {"colspan", "rowspan"}, "th": {"colspan", "rowspan"},
+}
+# A task-list box keeps its type, any other field loses it, and none can be clicked or typed in.
+BOX_ONLY = {"input": {"type": {"checkbox"}}}
+LOCKED = {"input": {"disabled": ""}}
 # What may follow "https://". Stricter than a URL parser on purpose: no user name, no backslash, no space. Browsers and
 # libraries disagree on those, and the disagreement is how a host check gets fooled.
 ADDRESS = re.compile(
@@ -75,6 +89,8 @@ def safe_html(rendered, allowed_hosts=()):
         rendered,
         tags=TAGS,
         attributes=ATTRIBUTES,
+        tag_attribute_values=BOX_ONLY,
+        set_tag_attribute_values=LOCKED,
         attribute_filter=keep,
         link_rel="noopener noreferrer",
     )

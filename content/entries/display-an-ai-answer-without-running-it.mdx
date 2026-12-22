@@ -69,8 +69,8 @@ rungs:
       en: "Asking a model to clean the answer has the planted instructions read by their intended target, and returns a new text that would have to be cleaned with the same list."
 
 verdict_rationale:
-  fr: "Prenez nh3 ou DOMPurify plutôt que d’écrire un nettoyeur, mais pas avec leurs réglages d’origine : les tests montrent qu’ils retirent le script et gardent l’image distante comme le lien. Une liste fermée ferme ces deux sorties, au prix des images, des liens vers d’autres hôtes et de l’alignement des tableaux."
-  en: "Use nh3 or DOMPurify rather than writing a sanitiser, but not with their default settings: the tests show they remove the script and keep the remote image and the link. A closed list shuts both exits, at the price of images, links to other hosts and table alignment."
+  fr: "Prenez nh3 ou DOMPurify plutôt que d’écrire un nettoyeur, mais pas avec leurs réglages d’origine : les tests montrent qu’ils retirent le script et gardent l’image distante comme le lien. Une liste fermée ferme ces deux sorties, au prix, notamment, des images, des liens vers d’autres hôtes, de l’alignement des tableaux et des formules mises en page."
+  en: "Use nh3 or DOMPurify rather than writing a sanitiser, but not with their default settings: the tests show they remove the script and keep the remote image and the link. A closed list shuts both exits, at the price of, among other things, images, links to other hosts, table alignment and typeset formulas."
 
 further_reading:
   - label: "OWASP — LLM05:2025, mauvaise gestion des sorties d’un modèle"

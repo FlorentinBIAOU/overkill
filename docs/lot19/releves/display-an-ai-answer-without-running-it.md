@@ -12,8 +12,11 @@ Python : `n0.test.py`. JavaScript : `n0.test.js` (jsdom 28.1.0, DOMPurify 3.5.2)
 | 6 | corps | sans échappement du HTML brut, `<String>` disparaît | démontrée | html_brut_non_echappe |
 | 7 | corps | une adresse en clair reste du texte | démontrée | une_adresse_ecrite_en_clair |
 | 8 | docstring | plafonds de longueur et de balises | démontrée | limite_de_longueur, limite_de_balises |
-| 9 | scenario | les deux cas publiés | sources consultées, non rejoués | — |
-| 10 | escalate_when, N1 à N3 | avis sur des modèles | non testable : aucun modèle exécuté | — |
+| 9 | docstring | exposants, indices, numéros de liste, cellules fusionnées et cases restent | démontrée | un_nombre_ne_se_colle_pas, fait_et_a_faire |
+| 10 | docstring, verdict | une formule mise en page disparaît ou perd son exposant | démontrée | une_formule_mise_en_page |
+| 11 | docstring | un hôte accentué s'inscrit sous sa forme xn-- | démontrée | un_hote_accentue |
+| 12 | scenario | les deux cas publiés | sources consultées, non rejoués | — |
+| 13 | escalate_when, N1 à N3 | avis sur des modèles | non testable : aucun modèle exécuté | — |
 
 ## Dix entrées ordinaires
 
@@ -31,8 +34,36 @@ langages rendent le même HTML et la même liste sur les dix.
 | `[le support](mailto:support@example.com)` et une adresse en clair | le lien perd son adresse, **absente de la liste** ; l'adresse en clair reste du texte |
 | `![Schéma du réseau](https://images.example.org/schema.png)` | `<img alt="Schéma du réseau">`, adresse listée |
 | citation, barré, italique, filet | inchangés |
-| liste de tâches | `[ ] à faire`, `[x] fait` en texte |
+| liste de tâches, rendu sans l'extension | `[ ] à faire`, `[x] fait` en texte ; avec remark-gfm, voir plus bas |
 | liens `#details` et `/tarifs` | adresses retirées et listées |
+
+## Correction après la relecture E
+
+Motif : `2024[^1]` se lisait « 20241 » et `10<sup>6</sup>` « 106 ». `sup` et `sub` sont dans la
+liste, avec les autres balises dont la perte colle deux textes (`dl`, `dt`, `dd`, `div`,
+`section`, `details`, `summary`, `figure`, `figcaption`, `caption`, `tfoot`), `q`, et les attributs
+`colspan`, `rowspan`, `value` d'un `li`, `reversed` et `type` d'un `ol`. `input` ne garde que
+`checked` et `type="checkbox"`, et sort toujours verrouillé.
+
+Vingt-sept fragments rejoués dans les deux langages, dont neuf rendus par remark-gfm :
+
+| Entrée | Ce qui sort |
+|---|---|
+| `2024[^1] unités` | l'appel reste en exposant ; ses deux ancres `#…` retirées et listées |
+| `10<sup>6</sup>`, `H<sub>2</sub>O`, `1<sup>er</sup> mars` | inchangés |
+| `- [ ] à faire`, `- [x] fait` | deux cases verrouillées, vide et cochée |
+| liste reprise à 3, `<ol start reversed type><li value>` | numéros conservés |
+| tableau GFM aligné ; tableau à `colspan`, légende et pied | alignement perdu ; le reste conservé |
+| barré, gras, code, citation, filet, bloc Java | conservés, classe de langage perdue |
+| `www.example.org` en lien automatique | adresse retirée et listée |
+| liste de définitions, deux `div` voisins, `details`, `figure`, `q` | conservés |
+| formule en MathML ; exposant porté par un `span` | disparaît ; « x2 » (dit dans la docstring) |
+| `$x^2$` sans extension, `5 < 6 & 7 > 3` | inchangés |
+| hôte accentué, forme xn-- | seule la forme xn-- inscrite garde son lien |
+| champs image, texte, mot de passe, envoi | `<input disabled="">`, aucune adresse |
+
+Deux écarts entre langages, sans danger : le texte de `video`, `audio`, `noscript` reste en Python
+et part en JavaScript ; `type=" checkbox"`, avec une espace, n'est gardé qu'en JavaScript.
 
 ## Ce que les essais ont changé
 

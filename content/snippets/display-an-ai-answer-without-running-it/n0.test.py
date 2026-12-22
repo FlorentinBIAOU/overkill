@@ -107,6 +107,52 @@ def test_ce_que_la_liste_des_retraits_ne_dit_pas():
     )
 
 
+# Première entrée : note de bas de page rendue par remark-gfm.
+@pytest.mark.parametrize("source, expected, removed", [
+    ('<p>atteint 2024<sup><a href="#user-content-fn-1" id="user-content-fnref-1" data-footnote-ref aria-describedby="footnote-label">1</a></sup> unités</p>',
+     f"<p>atteint 2024<sup><a {REL}>1</a></sup> unités</p>", ["#user-content-fn-1"]),
+    ("<p>Environ 10<sup>6</sup> lignes, H<sub>2</sub>O.</p>", None, []),
+    ("<dl><dt>Port 8</dt><dd>80</dd></dl><div>10</div><div>6</div>", None, []),
+    ("<section><details><summary>Lot 1</summary>2 pièces</details></section>", None, []),
+    ("<figure><img alt=\"Plan\"><figcaption>Figure 2</figcaption></figure><q>non</q>", None, []),
+    ('<table><caption>2024</caption><thead><tr><th colspan="2">Total</th></tr></thead>'
+     '<tfoot><tr><td rowspan="2">9</td></tr></tfoot></table>', None, []),
+    ('<ol start="3" type="a"><li value="7">x</li></ol>', None, []),
+])
+def test_ordinaire_un_nombre_ne_se_colle_pas_a_son_voisin(source, expected, removed):
+    assert safe_html(source, HOSTS) == {"html": expected or source, "removed_addresses": removed, "skipped": None}
+
+
+def test_ordinaire_fait_et_a_faire_restent_distincts():
+    """Liste de tâches rendue par remark-gfm ; tout autre champ sort verrouillé, sans son type."""
+    source = '<ul><li><input type="checkbox" disabled> à faire</li><li><input type="checkbox" checked disabled> fait</li></ul>'
+    assert html_of(source) == (
+        '<ul><li><input type="checkbox" disabled=""> à faire</li>'
+        '<li><input type="checkbox" checked="" disabled=""> fait</li></ul>'
+    )
+    field = '<input type="image" src="https://collect.example/i" name="q" formaction="https://collect.example/">'
+    assert safe_html(field, HOSTS) == {
+        "html": '<input disabled="">', "removed_addresses": [], "skipped": None
+    }
+
+
+def test_une_formule_mise_en_page_disparait_ou_perd_son_exposant():
+    """La docstring : une balise hors liste emporte son texte, ou le laisse collé."""
+    formula = "<math><mi>E</mi><mo>=</mo><mi>m</mi><msup><mi>c</mi><mn>2</mn></msup></math>"
+    assert html_of(f"<p>La formule est {formula}, avec c la vitesse.</p>") == "<p>La formule est , avec c la vitesse.</p>"
+    assert html_of('<p>x<span class="vlist">2</span></p>') == "<p>x2</p>"
+    # Témoin : sans l'extension, la formule reste telle qu'écrite.
+    assert html_of("<p>$x^2$</p>") == "<p>$x^2$</p>"
+
+
+def test_un_hote_accentue_s_inscrit_sous_sa_forme_xn():
+    accented, ascii_form = "https://météo.example/", "https://xn--mto-bmab.example/"
+    assert "météo".encode("idna") == b"xn--mto-bmab"
+    links = f'<a href="{accented}">x</a><a href="{ascii_form}">x</a>'
+    assert safe_html(links, ["xn--mto-bmab.example"])["removed_addresses"] == [accented]
+    assert safe_html(links, ["météo.example"])["removed_addresses"] == [accented, ascii_form]
+
+
 def test_une_adresse_ecrite_en_clair_reste_du_texte():
     source = "<p>voir https://collect.example/?d=abc</p>"
     assert html_of(source) == source
@@ -160,7 +206,7 @@ def test_limite_de_balises_et_imbrication_hostile():
     over = safe_html("<b>" * (MAX_TAGS + 1))
     assert over["skipped"] == "more tags than the limit: shown as plain text, not formatted"
     assert "<b>" not in over["html"]
-    for shape in ("<b>", "<blockquote>", "<ul><li>", "<table><td>"):
+    for shape in ("<b>", "<blockquote>", "<ul><li>", "<table><td>", "<div>", "<dl><dd>", "<details>", "<sup>"):
         nested = shape * (MAX_TAGS // shape.count("<"))
         assert safe_html(nested)["skipped"] is None
     # Les balises fermantes ne comptent pas.

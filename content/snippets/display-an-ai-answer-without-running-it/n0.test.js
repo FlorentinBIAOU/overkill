@@ -93,6 +93,47 @@ test('ce que la liste des retraits ne dit pas', () => {
   assert.deepEqual(run(source), clean(`<a ${REL}>m</a><a ${REL}>j</a><img><table><tbody><tr><td>49</td></tr></tbody></table>`));
 });
 
+test('ordinaire : un nombre ne se colle pas à son voisin', () => {
+  // Première entrée : note de bas de page rendue par remark-gfm.
+  const note = '<p>atteint 2024<sup><a href="#user-content-fn-1" id="user-content-fnref-1" data-footnote-ref aria-describedby="footnote-label">1</a></sup> unités</p>';
+  assert.deepEqual(run(note), clean(`<p>atteint 2024<sup><a ${REL}>1</a></sup> unités</p>`, ['#user-content-fn-1']));
+  for (const source of [
+    '<p>Environ 10<sup>6</sup> lignes, H<sub>2</sub>O.</p>',
+    '<dl><dt>Port 8</dt><dd>80</dd></dl><div>10</div><div>6</div>',
+    '<section><details><summary>Lot 1</summary>2 pièces</details></section>',
+    '<figure><img alt="Plan"><figcaption>Figure 2</figcaption></figure><q>non</q>',
+    '<table><caption>2024</caption><thead><tr><th colspan="2">Total</th></tr></thead>'
+      + '<tfoot><tr><td rowspan="2">9</td></tr></tfoot></table>',
+    '<ol start="3" type="a"><li value="7">x</li></ol>',
+  ]) assert.deepEqual(run(source), clean(source));
+});
+
+test('ordinaire : fait et à faire restent distincts', () => {
+  // Liste de tâches rendue par remark-gfm ; tout autre champ sort verrouillé, sans son type.
+  assert.equal(
+    htmlOf('<ul><li><input type="checkbox" disabled> à faire</li><li><input type="checkbox" checked disabled> fait</li></ul>'),
+    '<ul><li><input type="checkbox" disabled=""> à faire</li><li><input type="checkbox" checked="" disabled=""> fait</li></ul>',
+  );
+  const field = '<input type="image" src="https://collect.example/i" name="q" formaction="https://collect.example/">';
+  assert.deepEqual(run(field), clean('<input disabled="">'));
+});
+
+test('une formule mise en page disparaît ou perd son exposant', () => {
+  const formula = '<math><mi>E</mi><mo>=</mo><mi>m</mi><msup><mi>c</mi><mn>2</mn></msup></math>';
+  assert.equal(htmlOf(`<p>La formule est ${formula}, avec c la vitesse.</p>`), '<p>La formule est , avec c la vitesse.</p>');
+  assert.equal(htmlOf('<p>x<span class="vlist">2</span></p>'), '<p>x2</p>');
+  // Témoin : sans l'extension, la formule reste telle qu'écrite.
+  assert.equal(htmlOf('<p>$x^2$</p>'), '<p>$x^2$</p>');
+});
+
+test('un hôte accentué s’inscrit sous sa forme xn--', () => {
+  const [accented, ascii] = ['https://météo.example/', 'https://xn--mto-bmab.example/'];
+  assert.equal(new URL(accented).href, ascii);
+  const links = `<a href="${accented}">x</a><a href="${ascii}">x</a>`;
+  assert.deepEqual(run(links, ['xn--mto-bmab.example']).removed_addresses, [accented]);
+  assert.deepEqual(run(links, ['météo.example']).removed_addresses, [accented, ascii]);
+});
+
 test('une adresse écrite en clair reste du texte', () => {
   assert.equal(htmlOf('<p>voir https://collect.example/?d=abc</p>'), '<p>voir https://collect.example/?d=abc</p>');
 });
@@ -142,7 +183,7 @@ test('limite de balises et imbrication hostile', () => {
   const over = run('<b>'.repeat(MAX_TAGS + 1));
   assert.equal(over.skipped, 'more tags than the limit: shown as plain text, not formatted');
   assert.ok(!over.html.includes('<b>'));
-  for (const shape of ['<b>', '<blockquote>', '<ul><li>', '<table><td>']) {
+  for (const shape of ['<b>', '<blockquote>', '<ul><li>', '<table><td>', '<div>', '<dl><dd>', '<details>', '<sup>']) {
     assert.equal(run(shape.repeat(MAX_TAGS / (shape.split('<').length - 1))).skipped, null, shape);
   }
   // Les balises fermantes ne comptent pas.

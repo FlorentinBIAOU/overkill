@@ -10,13 +10,20 @@ n0.py: |
   Ce qui sort : une liste fermée de balises de mise en forme. Aucune image n'est
   chargée (son texte « alt » reste), et un lien ne garde son adresse que si elle
   commence par https:// et que son hôte figure dans `allowed_hosts`, écrit en
-  entier : aucun sous-domaine n'est sous-entendu.
+  entier : aucun sous-domaine n'est sous-entendu. Un hôte accentué s'inscrit sous
+  sa forme xn--, et seules les adresses écrites ainsi gardent leur lien.
+
+  Restent aussi les exposants et les indices, les numéros de liste, les cellules
+  fusionnées et les cases des listes de tâches, verrouillées. Une balise hors de la
+  liste tombe. Son texte part avec elle, ou reste collé aux mots voisins, ce qui peut
+  changer ce qu'on lit : une formule mise en page par une extension mathématique
+  disparaît, ou « x² » se lit « x2 ». Laissez cette extension désactivée, la formule
+  reste alors telle qu'elle a été écrite.
 
   `removed_addresses` liste les adresses web retirées des liens (href) et des
-  images (src). Il ne liste pas ce que la bibliothèque enlève d'elle-même : autres
-  balises et attributs, adresses « javascript: » ou « mailto: » (le lien perd son
-  adresse). Une liste vide ne veut donc pas dire « rien retiré ». L'alignement des
-  tableaux et les cases à cocher font partie de ce qui tombe.
+  images (src). Il ne liste pas le reste : balises, attributs tels que l'alignement
+  des tableaux, adresses « javascript: » ou « mailto: » (le lien perd son adresse).
+  Une liste vide ne veut donc pas dire « rien retiré ».
 
   Au-delà de 100 000 caractères ou de 2 000 balises ouvrantes (un tableau de
   quelques centaines de lignes y arrive), toute la réponse sort en texte brut, et
@@ -32,13 +39,20 @@ n0.js: |
   Ce qui sort : une liste fermée de balises de mise en forme. Aucune image n'est
   chargée (son texte « alt » reste), et un lien ne garde son adresse que si elle
   commence par https:// et que son hôte figure dans `allowedHosts`, écrit en
-  entier : aucun sous-domaine n'est sous-entendu.
+  entier : aucun sous-domaine n'est sous-entendu. Un hôte accentué s'inscrit sous
+  sa forme xn--, et seules les adresses écrites ainsi gardent leur lien.
+
+  Restent aussi les exposants et les indices, les numéros de liste, les cellules
+  fusionnées et les cases des listes de tâches, verrouillées. Une balise hors de la
+  liste tombe. Son texte part avec elle, ou reste collé aux mots voisins, ce qui peut
+  changer ce qu'on lit : une formule mise en page par une extension mathématique
+  disparaît, ou « x² » se lit « x2 ». Laissez cette extension désactivée, la formule
+  reste alors telle qu'elle a été écrite.
 
   `removed_addresses` liste les adresses web retirées des liens (href) et des
-  images (src). Il ne liste pas le reste : balises, attributs, adresses
-  « javascript: » ou « mailto: » (le lien perd son adresse). Une liste vide ne veut
-  donc pas dire « rien retiré ». L'alignement des tableaux et les cases à cocher
-  font partie de ce qui tombe.
+  images (src). Il ne liste pas le reste : balises, attributs tels que l'alignement
+  des tableaux, adresses « javascript: » ou « mailto: » (le lien perd son adresse).
+  Une liste vide ne veut donc pas dire « rien retiré ».
 
   Au-delà de 100 000 caractères ou de 2 000 balises ouvrantes (un tableau de
   quelques centaines de lignes y arrive), toute la réponse sort en texte brut, et
