@@ -20,7 +20,7 @@
 | 14 | `spot-a-domain-name-imitating-yours` | S | acceptée | 62afbd0 | N0, comparaison après rabattement des sosies |
 | 15 | `know-which-ai-bots-your-site-lets-in` | S | acceptée | cf80f2f | N0, RFC 9309 et table datée de vingt robots |
 | 16 | `spot-an-instruction-trying-to-hijack-an-ai` | O | à faire |  | rédaction interrompue, fichiers éventuels non commités et non vérifiés |
-| 17 | `detect-scam-links-in-messages` | S | écrite | 449785c | N0, liste de blocage et signaux lus dans le lien |
+| 17 | `detect-scam-links-in-messages` | S | refusée | 449785c | N0, liste de blocage et signaux lus dans le lien |
 | 18 | `find-personal-data-in-a-spreadsheet` | S | à faire |  | rédaction interrompue, fichiers éventuels non commités et non vérifiés |
 | 19 | `block-abusive-login-attempts` | S | acceptée | b4a0173 | N0, trois compteurs, vérification sans blocage du compte |
 | 20 | `check-a-bot-is-who-it-claims-to-be` | S | acceptée | 6d65b92 | N0, DNS inverse puis direct, listes d'adresses publiées |
