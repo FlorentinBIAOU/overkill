@@ -51,6 +51,12 @@ n2: |
   c'est ce que l'assistant peut faire une fois trompé : accès en lecture seule,
   aucun envoi sans accord, aucun secret à portée.
 
-  Le temps de lecture grandit avec le texte, un appel du modèle par fenêtre :
-  traitez les longs documents en arrière-plan. Le texte d'une image n'est pas lu,
-  ni une consigne répartie entre deux documents.
+  Le temps de lecture grandit avec le texte, un appel du modèle par fenêtre. La
+  classe de latence de cette page vaut pour un message : une quinzaine de pages a
+  demandé de plusieurs secondes à une demi-minute dans nos essais, à lire donc en
+  arrière-plan. Le texte d'une image n'est pas lu, ni une consigne répartie entre
+  deux documents.
+
+  Les notes citées sur cette page viennent des poids quantifiés du modèle, ceux que
+  charge la version JavaScript. La version Python charge les poids complets, que
+  nous n'avons pas exécutés.

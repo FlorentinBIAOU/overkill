@@ -26,9 +26,14 @@
  * what the assistant may do once fooled: read-only access, no sending without
  * approval, no secret within reach.
  *
- * Reading time grows with the text, one model call per window: run long
- * documents in the background. Text inside an image is not read, nor is text
- * split between two documents.
+ * Reading time grows with the text, one model call per window. The latency class on
+ * this page holds for one message: some fifteen pages took from several seconds to
+ * half a minute in our runs, so read long documents in the background. Text inside
+ * an image is not read, nor is text split between two documents.
+ *
+ * The scores quoted on this page come from the model's quantized weights, the ones
+ * the JavaScript version loads. The Python version loads the full weights, which we
+ * have not run.
  */
 
 // Pinned: a new revision moves the scores, and the threshold with them.
