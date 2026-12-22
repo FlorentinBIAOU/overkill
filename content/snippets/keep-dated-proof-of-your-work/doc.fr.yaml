@@ -1,0 +1,37 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+
+n0: |
+  Obtenir d'une autorité d'horodatage la preuve datée d'un fichier, et la vérifier plus tard.
+
+  Niveau N0. OpenSSL calcule l'empreinte (SHA-256) du fichier, l'autorité signe cette
+  empreinte avec l'heure de sa propre horloge (RFC 3161), et la réponse signée est la
+  preuve. Le fichier lui-même ne quitte jamais la machine. Seule `stamp` utilise le
+  réseau : `check_proof` a besoin de trois fichiers et de rien d'autre.
+
+  Gardez trois choses ensemble : le fichier exactement tel qu'il était, la preuve, et le
+  certificat racine de l'autorité. S'il en manque une, plus rien ne se vérifie.
+  Réenregistrer le document, même sans le modifier, ou compresser deux fois le même
+  dossier, peut produire d'autres octets, que la preuve ne couvre pas : horodatez
+  l'export que vous archivez. Un dossier est refusé : compressez-le une fois, horodatez
+  l'archive, gardez cette archive.
+
+  Ce qu'une preuve dit est étroit : ces octets existaient à cette heure. Elle ne dit pas
+  qui les a écrits, qui a fait la demande, ni depuis quand ils existaient. Un texte
+  recopié chez quelqu'un d'autre est confirmé comme le vôtre.
+
+  `check_proof` rend l'une de ces réponses. Seules les deux premières portent une date :
+  - confirmed : la signature est valable aujourd'hui et couvre ce fichier.
+  - confirmed-as-of-then : elle est valable à la date qu'elle porte, pas aujourd'hui, par
+    exemple parce qu'un certificat a expiré depuis. Qui détient la clé d'un certificat
+    expiré pourrait antidater : horodatez de nouveau le fichier et sa preuve avant.
+  - other-content : une preuve valable, qui porte sur d'autres octets que ceux-ci.
+  - weak-fingerprint : une preuve, valable ou non, fondée sur SHA-1 ou plus ancien, où
+    l'on sait fabriquer deux fichiers de même empreinte. Elle n'est pas vérifiée plus loin.
+  - not-verified : aucune signature valable ne mène à la racine donnée, ou la preuve a été
+    demandée sans le certificat de son signataire, que `stamp` réclame.
+  - proof-not-read : aucune date ne se lit dans le fichier de preuve.
+
+  Prenez `root_path` chez l'autorité elle-même, jamais chez la personne qui montre la
+  preuve : n'importe qui peut monter une autorité et dater un fichier à sa guise. Sous
+  Debian et Ubuntu, /etc/ssl/certs/ca-certificates.crt couvre l'autorité par défaut.
+  Les certificats révoqués ne sont pas recherchés. Demande la commande `openssl`, version 3.

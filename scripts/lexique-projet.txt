@@ -643,3 +643,6 @@ deepset
 licensee
 licenses
 pangram
+confirmed
+soleau
+openssl
