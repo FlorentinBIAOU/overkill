@@ -10,6 +10,9 @@
  * outside Paris" is refused because "outside" is unknown, instead of being answered
  * as "orders in Paris". The refusal lists the words, so you know what to add next.
  *
+ * Call `prepare` once with the catalogue, and again when its values change; then call
+ * `translate` for each question. On a long list of values, `prepare` is the slow part.
+ *
  * The caller's part:
  * - point `source` at a view with one row per thing measured, or sums will count
  *   the same row several times;
@@ -27,7 +30,7 @@
  */
 
 export const MAX_LENGTH = 300; // characters in a question
-const SEPARATORS = /[?!.,:;'’()"«»-]/g;
+const SEPARATORS = /[?!.,:;'’‘()"«»“”„…–—\u{2011}-]/gu;
 const KINDS = ['measures', 'groups', 'filters', 'periods', 'ignore'];
 
 /** Lower case, no accents, no punctuation. Signs such as < or % stay. */
@@ -36,8 +39,8 @@ export function words(text) {
   return plain.replace(/\p{Mn}/gu, '').split(/\s+/).filter(Boolean);
 }
 
-/** Every phrase of the catalogue, as words, with its kind and its meaning. */
-function indexPhrases(catalogue) {
+/** Index every phrase of the catalogue, as words, with its kind and its meaning. */
+export function prepare(catalogue) {
   const index = new Map();
   for (const kind of KINDS) {
     const entries = catalogue[kind] ?? {};
@@ -50,17 +53,16 @@ function indexPhrases(catalogue) {
       if (key) index.set(key, entry);
     }
   }
-  return index;
+  const longest = [...index.keys()].reduce((most, key) => Math.max(most, key.split(' ').length), 0);
+  return { index, longest, source: catalogue.source, date: catalogue.date };
 }
 
 const refuse = (reason, listed = []) => ({ sql: null, reason, words: listed });
 
-/** Return the SQL, its parameters and its reading, or a refusal. */
-export function translate(question, catalogue) {
+/** Return the SQL, its parameters and its reading, or a refusal. `prepared` comes from `prepare`. */
+export function translate(question, { index, longest, source, date }) {
   if ([...question].length > MAX_LENGTH) return refuse('question too long');
-  const index = indexPhrases(catalogue);
   const asked = words(question);
-  const longest = Math.max(0, ...[...index.keys()].map((key) => key.split(' ').length));
   const found = Object.fromEntries([...KINDS, 'ambiguous'].map((kind) => [kind, new Map()]));
   const unknown = [];
   for (let position = 0; position < asked.length; ) {
@@ -90,11 +92,11 @@ export function translate(question, catalogue) {
   const tests = filters.map(([column]) => `${column} = ?`);
   const params = filters.map(([, value]) => value);
   for (const [start, end] of meanings('periods')) {
-    tests.push(`${catalogue.date} >= ? AND ${catalogue.date} < ?`);
+    tests.push(`${date} >= ? AND ${date} < ?`);
     params.push(start, end);
   }
   const numbers = phrases('groups').map((_, i) => i + 1).join(', ');
-  let sql = `SELECT ${[...meanings('groups'), ...meanings('measures')].join(', ')} FROM ${catalogue.source}`;
+  let sql = `SELECT ${[...meanings('groups'), ...meanings('measures')].join(', ')} FROM ${source}`;
   if (tests.length) sql += ` WHERE ${tests.join(' AND ')}`;
   if (numbers) sql += ` GROUP BY ${numbers} ORDER BY ${numbers}`;
   const reading = Object.fromEntries(KINDS.slice(0, 4).map((kind) => [kind, phrases(kind)]));

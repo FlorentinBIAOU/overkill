@@ -43,7 +43,7 @@ async function run(input, lang, cas) {
   db.exec(BASE);
   const client = new FakeLLM({ response: cas.sql });
   try {
-    const { sql, rows } = await ask(input, SCHEMA, (query) => db.prepare(query).all(), { client });
+    const { sql, rows } = await ask(input, SCHEMA, (query) => db.prepare(query).all(), { client, today: '2026-12-22' });
     if (sql === null) return { verdict: { label: t.none, detail: t.noneDetail } };
     return {
       output: sql,
@@ -69,7 +69,7 @@ export default {
     {
       label: { fr: 'Une question ordinaire', en: 'An ordinary question' },
       input: { fr: 'Combien a-t-on encaissé à Paris en mars 2026 ?', en: 'How much did we take in in Paris in March 2026?' },
-      sql: "SELECT SUM(o.total_cents) / 100 AS revenue FROM orders AS o JOIN customers AS c ON c.id = o.customer_id WHERE c.city = 'Paris' AND strftime('%Y-%m', o.ordered_on) = '2026-03'",
+      sql: "SELECT SUM(o.total_cents) / 100.0 AS revenue FROM orders AS o JOIN customers AS c ON c.id = o.customer_id WHERE c.city = 'Paris' AND strftime('%Y-%m', o.ordered_on) = '2026-03'",
     },
     {
       label: { fr: 'Un classement, que N0 refuse', en: 'A ranking, which N0 refuses' },
@@ -97,7 +97,7 @@ export default {
         fr: 'Chiffre d’affaires et nombre d’articles vendus en mars 2026 ?',
         en: 'Revenue and number of items sold in March 2026?',
       },
-      sql: "SELECT SUM(o.total_cents) / 100 AS revenue, SUM(l.quantity) AS items FROM orders AS o JOIN order_lines AS l ON l.order_id = o.id WHERE o.ordered_on >= '2026-03-01' AND o.ordered_on < '2026-04-01'",
+      sql: "SELECT SUM(o.total_cents) / 100.0 AS revenue, SUM(l.quantity) AS items FROM orders AS o JOIN order_lines AS l ON l.order_id = o.id WHERE o.ordered_on >= '2026-03-01' AND o.ordered_on < '2026-04-01'",
       fails: true,
       why: {
         fr: 'Le vrai chiffre d’affaires est 230. La jointure répète la commande qui a deux lignes, et son montant est compté deux fois. Rien dans le résultat ne le signale : il faut lire la requête.',

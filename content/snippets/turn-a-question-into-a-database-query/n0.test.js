@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 
-import { MAX_LENGTH, translate, words } from './n0.js';
+import { MAX_LENGTH, prepare, translate, words } from './n0.js';
 
 const BASE = `
 CREATE TABLE customers (id INTEGER, city TEXT, email TEXT);
@@ -40,8 +40,8 @@ const CATALOGUE = {
   source: 'sales',
   date: 'ordered_on',
   measures: {
-    "chiffre d'affaires": 'SUM(total_cents) / 100',
-    'montant des commandes': 'SUM(total_cents) / 100',
+    "chiffre d'affaires": 'SUM(total_cents) / 100.0',
+    'montant des commandes': 'SUM(total_cents) / 100.0',
     commandes: 'COUNT(*)',
     clients: 'COUNT(DISTINCT customer_id)',
   },
@@ -53,7 +53,7 @@ const CATALOGUE = {
 };
 
 function lignes(question, catalogue = CATALOGUE) {
-  const reponse = translate(question, catalogue);
+  const reponse = translate(question, prepare(catalogue));
   assert.ok(reponse.sql, JSON.stringify(reponse));
   const db = new DatabaseSync(':memory:');
   db.exec(BASE);
@@ -63,7 +63,7 @@ function lignes(question, catalogue = CATALOGUE) {
 }
 
 function refus(question, catalogue = CATALOGUE) {
-  const reponse = translate(question, catalogue);
+  const reponse = translate(question, prepare(catalogue));
   assert.equal(reponse.sql, null, JSON.stringify(reponse));
   return [reponse.reason, reponse.words];
 }
@@ -130,7 +130,7 @@ test('une expression à deux sens est refusée, les autres passent', () => {
 });
 
 test("la lecture dit ce qui a été compris, et l'absence de période", () => {
-  const reponse = translate('Montant des commandes par ville et par mois', CATALOGUE);
+  const reponse = translate('Montant des commandes par ville et par mois', prepare(CATALOGUE));
   assert.deepEqual(reponse.reading, {
     measures: ['montant des commandes'], groups: ['par ville', 'par mois'], filters: [], periods: [],
   });
@@ -140,9 +140,9 @@ test("la lecture dit ce qui a été compris, et l'absence de période", () => {
 });
 
 test('la question ne devient jamais du SQL', () => {
-  const reponse = translate("Chiffre d'affaires à Paris en mars 2026", CATALOGUE);
+  const reponse = translate("Chiffre d'affaires à Paris en mars 2026", prepare(CATALOGUE));
   assert.equal(reponse.sql,
-    'SELECT SUM(total_cents) / 100 FROM sales WHERE city = ? AND ordered_on >= ? AND ordered_on < ?');
+    'SELECT SUM(total_cents) / 100.0 FROM sales WHERE city = ? AND ordered_on >= ? AND ordered_on < ?');
   assert.deepEqual(reponse.params, ['Paris', '2026-03-01', '2026-04-01']);
   assert.deepEqual(refus("Commandes à Paris' OR 1=1"), [HORS, ['or', '1=1']]);
 });
@@ -170,14 +170,22 @@ test('production : accents décomposés, insécables, majuscules', () => {
   assert.equal(refus('Commandes à Pa\u{200b}ris')[0], HORS);
 });
 
-test('production : dix mille valeurs de filtre', () => {
-  const villes = Object.fromEntries(Array.from({ length: 10_000 }, (_, i) => [`Ville ${i}`, ['city', `Ville ${i}`]]));
+test('production : trente-six mille valeurs de filtre', () => {
+  const villes = Object.fromEntries(Array.from({ length: 36_000 }, (_, i) => [`Ville ${i}`, ['city', `Ville ${i}`]]));
+  const prepareUneFois = prepare({ ...CATALOGUE, filters: villes });
   const debut = performance.now();
-  assert.deepEqual(translate('Commandes à Ville 9999', { ...CATALOGUE, filters: villes }).params, ['Ville 9999']);
+  for (let i = 0; i < 1000; i += 1) {
+    assert.deepEqual(translate(`Commandes à Ville ${i}`, prepareUneFois).params, [`Ville ${i}`]);
+  }
   assert.ok(performance.now() - debut < 10_000);
+});
+
+test('production : les signes du traitement de texte ne bloquent pas', () => {
+  assert.deepEqual(lignes('“Commandes” à Paris…'), [[3]]);
+  assert.deepEqual(lignes('Commandes — Paris – ‘Paris’'), [[3]]);
 });
 
 test('déterministe', () => {
   const question = "Chiffre d'affaires par ville en 2026";
-  assert.deepEqual(translate(question, CATALOGUE), translate(question, CATALOGUE));
+  assert.deepEqual(translate(question, prepare(CATALOGUE)), translate(question, prepare(CATALOGUE)));
 });

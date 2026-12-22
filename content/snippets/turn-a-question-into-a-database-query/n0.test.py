@@ -9,7 +9,7 @@ import time
 
 from sklearn.feature_extraction.text import TfidfVectorizer
 
-from n0 import MAX_LENGTH, translate, words
+from n0 import MAX_LENGTH, prepare, translate, words
 
 BASE = """
 CREATE TABLE customers (id INTEGER, city TEXT, email TEXT);
@@ -41,8 +41,8 @@ CATALOGUE = {
     "source": "sales",
     "date": "ordered_on",
     "measures": {
-        "chiffre d'affaires": "SUM(total_cents) / 100",
-        "montant des commandes": "SUM(total_cents) / 100",
+        "chiffre d'affaires": "SUM(total_cents) / 100.0",
+        "montant des commandes": "SUM(total_cents) / 100.0",
         "commandes": "COUNT(*)",
         "clients": "COUNT(DISTINCT customer_id)",
     },
@@ -56,7 +56,7 @@ CATALOGUE = {
 
 
 def lignes(question, catalogue=CATALOGUE):
-    reponse = translate(question, catalogue)
+    reponse = translate(question, prepare(catalogue))
     assert reponse["sql"], reponse
     db = sqlite3.connect(":memory:")
     db.executescript(BASE)
@@ -64,7 +64,7 @@ def lignes(question, catalogue=CATALOGUE):
 
 
 def refus(question, catalogue=CATALOGUE):
-    reponse = translate(question, catalogue)
+    reponse = translate(question, prepare(catalogue))
     assert reponse["sql"] is None, reponse
     return reponse["reason"], reponse["words"]
 
@@ -140,7 +140,7 @@ def test_une_expression_a_deux_sens_est_refusee_les_autres_passent():
 
 
 def test_la_lecture_dit_ce_qui_a_ete_compris_et_l_absence_de_periode():
-    reponse = translate("Montant des commandes par ville et par mois", CATALOGUE)
+    reponse = translate("Montant des commandes par ville et par mois", prepare(CATALOGUE))
     assert reponse["reading"] == {
         "measures": ["montant des commandes"], "groups": ["par ville", "par mois"], "filters": [], "periods": []}
     assert lignes("Montant des commandes par ville et par mois") == [
@@ -150,9 +150,9 @@ def test_la_lecture_dit_ce_qui_a_ete_compris_et_l_absence_de_periode():
 
 
 def test_la_question_ne_devient_jamais_du_sql():
-    reponse = translate("Chiffre d'affaires à Paris en mars 2026", CATALOGUE)
+    reponse = translate("Chiffre d'affaires à Paris en mars 2026", prepare(CATALOGUE))
     assert reponse["sql"] == (
-        "SELECT SUM(total_cents) / 100 FROM sales WHERE city = ? AND ordered_on >= ? AND ordered_on < ?")
+        "SELECT SUM(total_cents) / 100.0 FROM sales WHERE city = ? AND ordered_on >= ? AND ordered_on < ?")
     assert reponse["params"] == ["Paris", "2026-03-01", "2026-04-01"]
     assert refus("Commandes à Paris' OR 1=1") == (HORS, ["or", "1=1"])
 
@@ -183,11 +183,19 @@ def test_production_encodage_accents_decomposes_insecables_majuscules():
     assert refus("Commandes à Pa\N{ZERO WIDTH SPACE}ris")[0] == HORS
 
 
-def test_production_dix_mille_valeurs_de_filtre():
-    villes = {f"Ville {i}": ("city", f"Ville {i}") for i in range(10_000)}
+def test_production_trente_six_mille_valeurs_de_filtre():
+    """docstring : le catalogue se prépare une fois ; chaque question le relit sans le refaire."""
+    villes = {f"Ville {i}": ("city", f"Ville {i}") for i in range(36_000)}
+    prepare_une_fois = prepare({**CATALOGUE, "filters": villes})
     debut = time.perf_counter()
-    assert translate("Commandes à Ville 9999", {**CATALOGUE, "filters": villes})["params"] == ["Ville 9999"]
+    for i in range(1000):
+        assert translate(f"Commandes à Ville {i}", prepare_une_fois)["params"] == [f"Ville {i}"]
     assert time.perf_counter() - debut < 10
+
+
+def test_production_les_signes_du_traitement_de_texte_ne_bloquent_pas():
+    assert lignes("“Commandes” à Paris…") == [(3,)]
+    assert lignes("Commandes — Paris – ‘Paris’") == [(3,)]
 
 
 def test_n1_la_question_preparee_la_plus_proche_ne_voit_pas_hors():
@@ -203,4 +211,4 @@ def test_n1_la_question_preparee_la_plus_proche_ne_voit_pas_hors():
 
 def test_deterministe():
     question = "Chiffre d'affaires par ville en 2026"
-    assert json.dumps(translate(question, CATALOGUE)) == json.dumps(translate(question, CATALOGUE))
+    assert json.dumps(translate(question, prepare(CATALOGUE))) == json.dumps(translate(question, prepare(CATALOGUE)))

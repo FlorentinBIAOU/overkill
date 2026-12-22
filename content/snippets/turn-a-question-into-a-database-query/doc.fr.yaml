@@ -14,6 +14,10 @@ n0: |
   hors Paris » est refusé parce que « hors » est inconnu, au lieu d'être lu comme
   « commandes à Paris ». Le refus donne les mots, donc ce qu'il faut ajouter.
 
+  Appelez `prepare` une fois avec le catalogue, et de nouveau quand ses valeurs
+  changent ; puis `translate` à chaque question. Sur une longue liste de valeurs,
+  c'est `prepare` qui prend du temps.
+
   La part de l'appelant :
   - donner dans `source` une vue avec une ligne par chose mesurée, sinon les
     sommes compteront plusieurs fois la même ligne ;
@@ -43,9 +47,11 @@ n3: |
   maximal (`statement_timeout` dans PostgreSQL). Le code ne règle rien de tout cela.
 
   Ce que le code ajoute :
-  - `check` refuse une requête dont un mot n'est ni dans le schéma décrit, ni dans
-    une courte liste de mots SQL. Ce n'est pas un analyseur : une colonne cachée du
-    même nom qu'une colonne décrite, ou qu'un alias, lui échappe ;
+  - `check` refuse un mot qui n'est ni dans le schéma décrit, ni dans une courte
+    liste de mots SQL, et une fonction absente de cette liste. Ce n'est pas un
+    analyseur : un mot que la requête emploie aussi comme alias lui échappe. Le nom
+    d'une colonne cachée ou d'une table cachée peut passer ainsi, tout comme une
+    colonne cachée du même nom qu'une colonne décrite ;
   - le nombre de lignes est limité, autour de la requête.
 
   Aucun des deux ne dit que la requête répond à la question. Une requête peut être
@@ -57,6 +63,14 @@ n3: |
   le résultat est coupé et seul le SQL le montre. Une valeur mal écrite (« paris »
   pour « Paris ») donne un résultat vide, pas une erreur : mettez les valeurs
   exactes dans les notes.
+
+  Vous passez `today`, la date du jour là où se trouve la personne : un serveur réglé
+  sur un autre fuseau répondrait aux « commandes d'aujourd'hui » avec le mauvais jour.
+
+  Les noms du schéma sont des mots simples, sans espace ni signe : si les vôtres ne
+  le sont pas, décrivez des vues aux noms simples. Les fonctions moins courantes et
+  les requêtes récursives sont refusées ; ajoutez à `SQL_WORDS` les fonctions qu'il
+  vous faut.
 
   Une question fait un seul appel, sans nouvel essai. Une panne du modèle ou de la
   base vous arrive telle quelle. Ne renvoyez pas le message de la base au modèle :

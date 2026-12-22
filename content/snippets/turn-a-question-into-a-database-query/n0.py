@@ -10,6 +10,9 @@ The rule that keeps it honest: every word must be in the catalogue. "Orders
 outside Paris" is refused because "outside" is unknown, instead of being answered
 as "orders in Paris". The refusal lists the words, so you know what to add next.
 
+Call `prepare` once with the catalogue, and again when its values change; then call
+`translate` for each question. On a long list of values, `prepare` is the slow part.
+
 The caller's part:
 - point `source` at a view with one row per thing measured, or sums will count
   the same row several times;
@@ -29,7 +32,7 @@ catalogue.
 import unicodedata
 
 MAX_LENGTH = 300  # characters in a question
-SEPARATORS = "?!.,:;'’()\"«»-\N{ZERO WIDTH NO-BREAK SPACE}"
+SEPARATORS = "?!.,:;'’‘()\"«»“”„…-–—\N{NON-BREAKING HYPHEN}\N{ZERO WIDTH NO-BREAK SPACE}"
 KINDS = ("measures", "groups", "filters", "periods", "ignore")
 
 
@@ -40,8 +43,8 @@ def words(text):
     return "".join(c for c in plain if unicodedata.category(c) != "Mn").split()
 
 
-def index_phrases(catalogue):
-    """Every phrase of the catalogue, as words, with its kind and its meaning."""
+def prepare(catalogue):
+    """Index every phrase of the catalogue, as words, with its kind and its meaning."""
     index = {}
     for kind in KINDS:
         entries = catalogue.get(kind, {})
@@ -52,19 +55,19 @@ def index_phrases(catalogue):
                 entry = ("ambiguous", None)
             if key:
                 index[key] = entry
-    return index
+    longest = max((len(key.split()) for key in index), default=0)
+    return {"index": index, "longest": longest, "source": catalogue["source"], "date": catalogue["date"]}
 
 
 def refuse(reason, listed=()):
     return {"sql": None, "reason": reason, "words": list(listed)}
 
 
-def translate(question, catalogue):
-    """Return the SQL, its parameters and its reading, or a refusal."""
+def translate(question, prepared):
+    """Return the SQL, its parameters and its reading, or a refusal. `prepared` comes from `prepare`."""
     if len(question) > MAX_LENGTH:
         return refuse("question too long")
-    index, asked = index_phrases(catalogue), words(question)
-    longest = max((len(key.split()) for key in index), default=0)
+    index, longest, asked = prepared["index"], prepared["longest"], words(question)
     found = {kind: {} for kind in (*KINDS, "ambiguous")}  # meaning -> phrase
     unknown, position = [], 0
     while position < len(asked):
@@ -94,10 +97,10 @@ def translate(question, catalogue):
     tests = [f"{column} = ?" for column, _ in filters]
     params = [value for _, value in filters]
     for start, end in periods:
-        tests.append(f"{catalogue['date']} >= ? AND {catalogue['date']} < ?")
+        tests.append(f"{prepared['date']} >= ? AND {prepared['date']} < ?")
         params += [start, end]
     numbers = ", ".join(str(n + 1) for n in range(len(groups)))
-    sql = f"SELECT {', '.join([*groups, *measures])} FROM {catalogue['source']}"
+    sql = f"SELECT {', '.join([*groups, *measures])} FROM {prepared['source']}"
     sql += f" WHERE {' AND '.join(tests)}" if tests else ""
     sql += f" GROUP BY {numbers} ORDER BY {numbers}" if numbers else ""
     reading = {kind: list(found[kind].values()) for kind in KINDS[:4]}

@@ -49,8 +49,8 @@ rungs:
   - level: N1
     available: false
     unavailable_reason:
-      fr: "Un classifieur choisit la question préparée la plus proche, donc il répond toujours quelque chose. Dans le test, « commandes hors Paris » est rapprochée de « commandes à Paris » avec une ressemblance presque parfaite. Essayé sur un jeu public de vraies questions, il se trompe environ quatre fois sur dix, là où N0 refuse."
-      en: "A classifier picks the closest prepared question, so it always answers something. In the test, “orders outside Paris” is matched with “orders in Paris” at almost perfect similarity. Tried on a public set of real questions, it is wrong about four times in ten, where N0 refuses."
+      fr: "Un classifieur choisit la question préparée la plus proche, donc il répond toujours quelque chose. Dans le test, « commandes hors Paris » est rapprochée de « commandes à Paris » avec une ressemblance presque parfaite. Essayé sur un jeu public de vraies questions, il se trompe environ quatre fois sur dix, sans que rien ne le signale."
+      en: "A classifier picks the closest prepared question, so it always answers something. In the test, “orders outside Paris” is matched with “orders in Paris” at almost perfect similarity. Tried on a public set of real questions, it is wrong about four times in ten, and nothing says so."
 
   - level: N2
     available: false
@@ -92,8 +92,8 @@ rungs:
       en: "There is no level above this one. For figures a decision rests on, have the query read by someone who knows SQL, then keep it as a prepared question."
 
 verdict_rationale:
-  fr: "N3, parce que le besoin est de poser une question que personne n’a prévue, et que N0 la refuse dès qu’un mot manque. Sur un banc d’essai public mis à jour en 2026, les meilleurs modèles répondent juste près de neuf fois sur dix et d’autres à peine une fois sur cinq : affichez toujours la requête, et choisissez le modèle sur vos propres questions. Si les mêmes questions reviennent, placez N0 devant : dans les tests, il donne 230 là où une requête acceptée en N3 donne 350."
-  en: "N3, because the need is to ask a question nobody planned for, and N0 refuses it as soon as one word is missing. On a public benchmark updated in 2026, the best models answer correctly close to nine times in ten and others barely one time in five: always show the query, and pick the model on your own questions. If the same questions keep coming back, put N0 in front: in the tests it gives 230 where a query accepted at N3 gives 350."
+  fr: "N3, parce que le besoin est de poser une question que personne n’a prévue, et que N0 la refuse dès qu’un mot manque. Sur un banc d’essai public mis à jour en 2026, les meilleurs modèles répondent juste près de neuf fois sur dix et d’autres à peine une fois sur cinq : affichez toujours la requête, et choisissez le modèle sur vos propres questions. Si les mêmes questions reviennent, placez N0 devant : dans les tests, il donne 230 là où une requête acceptée en N3 donne 350. Et si vos collègues veulent surtout filtrer et regrouper, un constructeur de questions à cliquer, comme celui de Metabase, évite la traduction, donc le modèle."
+  en: "N3, because the need is to ask a question nobody planned for, and N0 refuses it as soon as one word is missing. On a public benchmark updated in 2026, the best models answer correctly close to nine times in ten and others barely one time in five: always show the query, and pick the model on your own questions. If the same questions keep coming back, put N0 in front: in the tests it gives 230 where a query accepted at N3 gives 350. And if your colleagues mostly want to filter and group, a point-and-click question builder such as Metabase’s avoids the translation, and so the model."
 
 further_reading:
   - label: "LangChain — construire un agent SQL, et l’avertissement sur les droits de la connexion"
@@ -121,12 +121,3 @@ sources:
   - label: "Vanna (consulté, écarté) : bibliothèque de référence pour cet usage, licence MIT, dépôt archivé"
     url: "https://github.com/vanna-ai/vanna"
 ---
-
-Si vos collègues veulent surtout filtrer et regrouper, un constructeur de
-questions à cliquer, comme celui de Metabase, évite la traduction : la personne
-voit ce qu’elle demande, et aucun modèle n’est nécessaire.
-
-Le contrôle des mots de l’extrait N3 a été essayé sur les cinq cents requêtes de
-référence de BIRD Mini-Dev. Une fois les colonnes renommées sans espace ni
-ponctuation, il en accepte la grande majorité ; il refuse surtout les requêtes
-récursives. Décrivez donc au modèle des vues aux noms simples.

@@ -10,9 +10,11 @@
  * (`statement_timeout` in PostgreSQL). The code sets none of that.
  *
  * What the code adds:
- * - `check` refuses a query containing any word that is neither in the schema you
- *   described nor in a short list of SQL words. It is not a parser: a hidden
- *   column with the same name as a listed one, or as an alias, gets past it;
+ * - `check` refuses a word that is neither in the schema you described nor in a short
+ *   list of SQL words, and a function that is not in that list. It is not a parser: a
+ *   word that the query also uses as an alias gets past it. The name of a hidden
+ *   column or of a hidden table can be let through that way, and so can a hidden
+ *   column that shares its name with a listed one;
  * - the number of rows is limited, around the query.
  *
  * Neither says that the query answers the question. A query can be valid, allowed,
@@ -22,6 +24,13 @@
  * `truncated` only sees the limit set here: if the model writes its own LIMIT, the
  * result is cut and only the SQL shows it. A misspelt value ("paris" for "Paris")
  * gives an empty result, not an error: put the exact values in the notes.
+ *
+ * You pass `today`, the date where the person asking is: a server set to another time
+ * zone would answer "today's orders" with the wrong day.
+ *
+ * Names in the schema are plain words, without spaces or signs: if yours are not,
+ * describe views with simple names. Less common functions and recursive queries are
+ * refused; add to `SQL_WORDS` the functions you need.
  *
  * One question makes one call, with no retry. A failure of the model or of the
  * database reaches you as it is. Do not send the database's message back to the
@@ -38,7 +47,8 @@ with select distinct from join inner left outer cross on as where and or not in 
 between exists case when then else end group by having order asc desc nulls first last limit offset
 union intersect except all over partition row_number rank count sum avg min max round abs floor
 coalesce nullif iif cast integer numeric real text lower upper length substr replace instr trim
-date strftime date_trunc extract year month day interval current_date
+date time datetime julianday strftime date_trunc extract year month day interval current_date
+decimal char varchar concat group_concat dense_rank lag lead filter true false
 `.trim().split(/\s+/);
 // A name after AS, after a closing bracket or after a table, or before "AS (".
 const ALIAS = /(?:\bas|\)|\b(?:from|join)\s+[\p{L}\p{N}_]+)\s+(?=([\p{L}_][\p{L}\p{N}_]*))|([\p{L}_][\p{L}\p{N}_]*)\s+as\s*\(/gu;
@@ -71,6 +81,7 @@ export function buildPrompt(question, schema, dialect, today) {
     JSON.stringify(schema),
     `Today is ${today}.`,
     'No comment, no SELECT *, no double quotes, and only common SQL functions.',
+    'Write AS before every alias. Keep the decimals when dividing: two integers lose them.',
     'Add LIMIT only if the question asks for a number of rows.',
     'Never sum a column after a join that repeats its rows.',
     'Answer with the SQL only, or with the word NONE if these tables cannot answer.',
@@ -92,23 +103,21 @@ export function check(sql, schema) {
   const columns = Object.values(schema).flatMap(Object.keys).map((name) => name.toLowerCase());
   const aliases = [...bare.matchAll(ALIAS)].map((match) => match[1] ?? match[2]);
   const allowed = new Set([...SQL_WORDS, ...tables, ...columns, ...aliases]);
-  const unexpected = [...new Set(found)].filter((word) => !allowed.has(word)).sort();
+  const called = [...bare.matchAll(/([\p{L}_][\p{L}\p{N}_]*)\s*\(/gu)].map((match) => match[1]); // an alias does not make a function allowed
+  const unexpected = [...new Set([...found.filter((word) => !allowed.has(word)), ...called.filter((word) => !SQL_WORDS.includes(word))])].sort();
   if (unexpected.length) throw new RefusedAnswer(`words not allowed: ${unexpected.join(', ')}`);
 }
 
 /** Return the query and its rows. `run` takes a query and returns rows, or a promise of them. */
-export async function ask(question, schema, run, options = {}) {
-  const { dialect = 'SQLite', today = new Date().toISOString().slice(0, 10) } = options;
+export async function ask(question, schema, run, { today, client, dialect = 'SQLite' }) {
   if (!question.trim() || [...question].length > MAX_LENGTH) {
     throw new RangeError(`a question has between 1 and ${MAX_LENGTH} characters`);
   }
-  const client = options.client ?? (await providerClient());
+  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(today)) throw new RangeError('today is a date such as 2026-12-22');
   const prompt = buildPrompt(question.trim(), schema, dialect, today);
-  const answer = await client.complete({ prompt, temperature: 0 });
-  if (typeof answer !== 'string' || answer.length > MAX_ANSWER) {
-    throw new RefusedAnswer('no text, or too much of it');
-  }
-  const fenced = /^```(?:sql)?\n([\s\S]*)```$/.exec(answer.trim());
+  const answer = await (client ?? (await providerClient())).complete({ prompt, temperature: 0 });
+  if (typeof answer !== 'string' || answer.length > MAX_ANSWER) throw new RefusedAnswer('no text, or too much of it');
+  const fenced = /^```[\p{L}\p{N}_]*[ \t]*\r?\n([\s\S]*)```$/u.exec(answer.trim());
   const sql = (fenced ? fenced[1] : answer).trim().replace(/;$/, '');
   if (sql === 'NONE') return { sql: null, rows: [], truncated: false };
   check(sql, schema);
