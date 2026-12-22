@@ -13,14 +13,19 @@ n0: |
   Les noms de robots viennent de la documentation de chaque éditeur, consultée
   le 2026-12-22. Un robot absent de la table n'est pas rapporté : passez la
   vôtre. « may_ignore » signale les robots déclenchés par un utilisateur dont
-  l'éditeur écrit que les règles peuvent ne pas s'appliquer.
+  l'éditeur écrit que les règles peuvent ne pas s'appliquer, ou qu'ils les
+  ignorent en général.
 
   Il ne télécharge rien. Il ne connaît ni le code HTTP du fichier, ni votre
   pare-feu, ni votre réseau de diffusion, et ne sait pas si un visiteur est bien
   le robot qu'il annonce. Un fichier robots.txt vaut pour un seul hôte :
   vérifiez chaque sous-domaine avec le sien. Il lit le fichier entier, alors que
-  Google ignore ce qui suit les premiers 500 Kio. Amzn-SearchBot n'est pas dans la table : Amazon écrit que, faute d'être
-  nommé, il suit les règles données aux autres robots de recherche. Les
-  préférences d'entraînement (lignes « Content-Usage », groupes
-  « __usage_ai-training ») ne sont pas évaluées. Les lignes non lues sont
-  listées, vingt au plus.
+  Google ignore ce qui suit les premiers 500 Kio. Amzn-SearchBot n'est pas dans
+  la table : Amazon écrit que, faute d'être nommé, il suit les règles données aux
+  autres robots de recherche. Les préférences d'entraînement (lignes
+  « Content-Usage », groupes « __usage_ai-training ») ne sont pas évaluées.
+
+  Les lignes qui n'ont pas été lues en entier sont listées, vingt au plus.
+  « User-agent: GPTBot, ClaudeBot » en est une : seul GPTBot y est lu, chaque
+  robot demande sa propre ligne. Un groupe qui ne contient que « Crawl-delay » est
+  réuni avec le groupe qui le suit.

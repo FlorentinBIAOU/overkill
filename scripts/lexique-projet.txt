@@ -623,3 +623,4 @@ django
 banqve
 googlebot
 googleusercontent
+perplexity

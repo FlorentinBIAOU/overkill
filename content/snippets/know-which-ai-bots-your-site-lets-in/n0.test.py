@@ -7,6 +7,7 @@ from n0 import BOTS, audit_robots
 BOM = chr(0xFEFF)
 CLOSED = "User-agent: *\nDisallow: /\n"
 NOT_A_PATH = "not a path: it must start with /"
+NAME_NOT_READ = "User-agent name missing or not read in full"
 WEB_PAGE = "this is a web page, not a rules file"
 
 
@@ -39,9 +40,15 @@ def test_point_de_rupture_temoin_gptbot_est_rapporte_sans_reserve():
     assert entry["may_ignore"] is False
 
 
+def test_point_de_rupture_perplexity_user_est_rapporte_avec_la_reserve_de_perplexity():
+    entry = of(CLOSED, "Perplexity-User")
+    assert entry["pages"][0]["allowed"] is False
+    assert entry["may_ignore"] is True
+
+
 def test_les_reserves_sont_celles_que_les_editeurs_ecrivent():
     marked = [b["bot"] for b in audit_robots("")["bots"] if b["may_ignore"]]
-    assert marked == ["ChatGPT-User", "meta-externalfetcher", "Amzn-User"]
+    assert marked == ["ChatGPT-User", "Perplexity-User", "meta-externalfetcher", "Amzn-User"]
 
 
 # --- Groupes et priorités, RFC 9309 -----------------------------------------
@@ -124,8 +131,25 @@ def test_les_lignes_non_lues_sont_rendues_avec_leur_raison():
         (3, "line not understood"),
         (4, "path does not start with / or *"),
         (5, "line not understood"),
+        (6, NAME_NOT_READ),
     ]
     assert allowed(text) is True
+
+
+def test_un_nom_de_robot_lu_en_partie_est_signale():
+    text = "User-agent: GPTBot, ClaudeBot\nDisallow: /\n"
+    assert [allowed(text), allowed(text, bot="ClaudeBot")] == [False, True]
+    for name in ("GPTBot, ClaudeBot", "GPTBot,ClaudeBot", "GPTBot/1.0,ClaudeBot", "GPTBot ClaudeBot", "*bot", "*/1.0", "* GPTBot", "123", "MJ12bot", ""):
+        assert reasons(f"User-agent: {name}\nDisallow: /\n") == [(1, NAME_NOT_READ)], name
+    assert allowed("User-agent: *bot\nDisallow: /\n") is True
+    for name in ("GPTBot", "*", "GPTBot/1.0", "meta-externalagent", "GPTBot # entraînement"):
+        assert reasons(f"User-agent: {name}\nDisallow: /\n") == [], name
+
+
+def test_un_groupe_reduit_a_crawl_delay_est_reuni_au_suivant():
+    text = "User-agent: GPTBot\nCrawl-delay: 10\n\nUser-agent: *\nDisallow: /admin\n"
+    assert allowed(text, "/admin") is False
+    assert of(text, "GPTBot")["group"] == "gptbot"
 
 
 def test_les_preferences_d_entrainement_ne_sont_pas_evaluees():

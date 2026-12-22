@@ -9,15 +9,20 @@ Googlebot group, as Apple writes.
 
 The bot names come from each vendor's documentation, read on 2026-12-22. A bot
 missing from the table is not reported: pass your own table. "may_ignore" marks
-the user-triggered bots whose vendor writes that the rules may not apply.
+the user-triggered bots whose vendor writes that the rules may not apply, or that
+the bot generally ignores them.
 
 It fetches nothing. It does not know the HTTP status of the file, your firewall,
 your CDN, or whether a visitor is the bot it claims to be. A robots.txt file
 belongs to one host: check each subdomain with its own file. It reads the whole
-file, while Google ignores what follows the first 500 KiB. Amzn-SearchBot is not in the table: Amazon says that, when not
-named, it follows the rules given to other search bots. Training preferences
-("Content-Usage" lines, "__usage_ai-training" groups) are not evaluated. Lines it
-did not read are listed, twenty at most.
+file, while Google ignores what follows the first 500 KiB. Amzn-SearchBot is not
+in the table: Amazon says that, when not named, it follows the rules given to
+other search bots. Training preferences ("Content-Usage" lines,
+"__usage_ai-training" groups) are not evaluated.
+
+Lines it did not read in full are listed, twenty at most. "User-agent: GPTBot,
+ClaudeBot" is one: only GPTBot is read there, each bot needs its own line. A group
+that holds nothing but Crawl-delay is merged with the group that follows it.
 """
 
 import re
@@ -31,7 +36,7 @@ USES = {
     "control": "Google-Extended Applebot-Extended", "dataset": "CCBot",
 }
 BOTS = {bot: use for use, names in USES.items() for bot in names.split()}
-MAY_IGNORE = ("ChatGPT-User", "meta-externalfetcher", "Amzn-User")
+MAY_IGNORE = ("ChatGPT-User", "Perplexity-User", "meta-externalfetcher", "Amzn-User")
 
 
 def _normalise(value):
@@ -47,9 +52,7 @@ def _normalise(value):
 def _matches(pattern, path):
     """"*" is any run of characters, a final "$" is the end. No backtracking."""
     # A character no normalised path holds stands for the end of the path.
-    if pattern.endswith("$"):
-        pattern = pattern[:-1] + chr(0)
-    head, *parts = pattern.split("*")
+    head, *parts = re.sub(r"\$\Z", chr(0), pattern).split("*")
     path += chr(0)
     if not path.startswith(head):
         return False
@@ -74,6 +77,8 @@ def _parse(text):
             token = re.match(r"\*(?!\S)|[A-Za-z_-]+", value)
             agents.append(token[0].lower() if token else "")
             groups.setdefault(agents[-1], [])
+            if not re.fullmatch(r"\*|[A-Za-z_-]+(/[A-Za-z0-9._-]*)?", value):
+                reason = "User-agent name missing or not read in full"
         elif field in ("allow", "disallow"):
             in_rules = True
             if not agents:

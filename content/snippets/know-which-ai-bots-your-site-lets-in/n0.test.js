@@ -5,6 +5,7 @@ import { auditRobots, BOTS } from './n0.js';
 const BOM = String.fromCharCode(0xfeff);
 const CLOSED = 'User-agent: *\nDisallow: /\n';
 const NOT_A_PATH = 'not a path: it must start with /';
+const NAME_NOT_READ = 'User-agent name missing or not read in full';
 const WEB_PAGE = 'this is a web page, not a rules file';
 
 const of = (text, bot, path = '/', bots) => auditRobots(text, [path], bots).bots.find((b) => b.bot === bot);
@@ -25,9 +26,15 @@ test('point de rupture : témoin, GPTBot est rapporté sans réserve', () => {
   assert.equal(entry.may_ignore, false);
 });
 
+test('point de rupture : Perplexity-User est rapporté avec la réserve de Perplexity', () => {
+  const entry = of(CLOSED, 'Perplexity-User');
+  assert.equal(entry.pages[0].allowed, false);
+  assert.equal(entry.may_ignore, true);
+});
+
 test('les réserves sont celles que les éditeurs écrivent', () => {
   const marked = auditRobots('').bots.filter((b) => b.may_ignore).map((b) => b.bot);
-  assert.deepEqual(marked, ['ChatGPT-User', 'meta-externalfetcher', 'Amzn-User']);
+  assert.deepEqual(marked, ['ChatGPT-User', 'Perplexity-User', 'meta-externalfetcher', 'Amzn-User']);
 });
 
 // --- Groupes et priorités, RFC 9309
@@ -108,8 +115,27 @@ test('les lignes non lues sont rendues avec leur raison', () => {
     [3, 'line not understood'],
     [4, 'path does not start with / or *'],
     [5, 'line not understood'],
+    [6, NAME_NOT_READ],
   ]);
   assert.equal(allowed(text), true);
+});
+
+test('un nom de robot lu en partie est signalé', () => {
+  const text = 'User-agent: GPTBot, ClaudeBot\nDisallow: /\n';
+  assert.deepEqual([allowed(text), allowed(text, '/', 'ClaudeBot')], [false, true]);
+  for (const name of ['GPTBot, ClaudeBot', 'GPTBot,ClaudeBot', 'GPTBot/1.0,ClaudeBot', 'GPTBot ClaudeBot', '*bot', '*/1.0', '* GPTBot', '123', 'MJ12bot', '']) {
+    assert.deepEqual(reasons(`User-agent: ${name}\nDisallow: /\n`), [[1, NAME_NOT_READ]], name);
+  }
+  assert.equal(allowed('User-agent: *bot\nDisallow: /\n'), true);
+  for (const name of ['GPTBot', '*', 'GPTBot/1.0', 'meta-externalagent', 'GPTBot # entraînement']) {
+    assert.deepEqual(reasons(`User-agent: ${name}\nDisallow: /\n`), [], name);
+  }
+});
+
+test('un groupe réduit à Crawl-delay est réuni au suivant', () => {
+  const text = 'User-agent: GPTBot\nCrawl-delay: 10\n\nUser-agent: *\nDisallow: /admin\n';
+  assert.equal(allowed(text, '/admin'), false);
+  assert.equal(of(text, 'GPTBot').group, 'gptbot');
 });
 
 test('les préférences d’entraînement ne sont pas évaluées', () => {

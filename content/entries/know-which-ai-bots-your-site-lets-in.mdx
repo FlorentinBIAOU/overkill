@@ -40,8 +40,8 @@ rungs:
       javascript: snippets/know-which-ai-bots-your-site-lets-in/n0.js
       verification: executed
     breaking_point:
-      fr: "Le fichier demande, il n'empêche pas : avec « Disallow: / », la page est annoncée fermée à ChatGPT-User, alors qu'OpenAI écrit que ces règles peuvent ne pas s'appliquer à lui. Le témoin : pour GPTBot, la même ligne est rapportée sans cette réserve."
-      en: "The file asks, it does not prevent: under “Disallow: /” the page is reported closed to ChatGPT-User, although OpenAI writes that these rules may not apply to it. The witness: for GPTBot, the same line is reported without that reservation."
+      fr: "Le fichier demande, il n'empêche pas : avec « Disallow: / », la page est annoncée fermée à ChatGPT-User, alors qu'OpenAI écrit que ces règles peuvent ne pas s'appliquer à lui ; Perplexity écrit que Perplexity-User les ignore en général. Le témoin : pour GPTBot, la même ligne est rapportée sans cette réserve."
+      en: "The file asks, it does not prevent: under “Disallow: /” the page is reported closed to ChatGPT-User, although OpenAI writes that these rules may not apply to it; Perplexity writes that Perplexity-User generally ignores them. The witness: for GPTBot, the same line is reported without that reservation."
     escalate_when:
       fr: "Vos journaux montrent des visites sur une page annoncée fermée. Monter d'un niveau n'y change rien : bloquez au serveur ou au pare-feu, et vérifiez l'identité du robot avec les adresses que son éditeur publie."
       en: "Your logs show visits to a page reported closed. A higher level changes nothing there: block at the server or the firewall, and check the bot's identity against the addresses its vendor publishes."
@@ -65,8 +65,8 @@ rungs:
       en: "A general model can comment on a robots.txt file, but bot names change with the vendors' documentation and its memory has a date. A dated table and a priority rule can be reread and tested."
 
 verdict_rationale:
-  fr: "N0 : la réponse est entièrement écrite dans la norme. Pour un seul robot, une bibliothèque comme protego en Python suffit (sur npm, robots-parser n'a pas été essayé ici). Vérifiez la vôtre : urllib.robotparser de Python, avant les versions 3.13.14 et 3.14.5, suit l'ordre des lignes et ne comprend pas « * » dans un chemin. Cet extrait ajoute la table des robots d'IA et la liste des lignes qu'il n'a pas lues."
-  en: "N0: the answer is entirely written in the standard. For a single bot a library such as protego in Python will do (robots-parser on npm was not tried here). Check yours: Python's urllib.robotparser, before versions 3.13.14 and 3.14.5, follows line order and does not understand “*” in a path. This snippet adds the table of AI bots and the list of lines it did not read."
+  fr: "N0 : la réponse est entièrement écrite dans la norme. Pour un seul robot, une bibliothèque comme protego en Python suffit (sur npm, robots-parser n'a pas été essayé ici). Vérifiez la vôtre : urllib.robotparser de Python, avant les versions 3.13.14 et 3.14.5, suit l'ordre des lignes et ne comprend pas « * » dans un chemin. Cet extrait ajoute la table des robots d'IA et la liste des lignes qu'il n'a pas lues en entier."
+  en: "N0: the answer is entirely written in the standard. For a single bot a library such as protego in Python will do (robots-parser on npm was not tried here). Check yours: Python's urllib.robotparser, before versions 3.13.14 and 3.14.5, follows line order and does not understand “*” in a path. This snippet adds the table of AI bots and the list of lines it did not read in full."
 
 further_reading:
   - label: "RFC 9309 — Robots Exclusion Protocol"
@@ -85,7 +85,7 @@ sources:
     url: "https://developers.openai.com/api/docs/bots"
   - label: "Anthropic (consultée le 2026-12-22) : ClaudeBot, Claude-SearchBot, Claude-User, et un signal de préférence d'entraînement reconnu depuis le 30 octobre 2026"
     url: "https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler"
-  - label: "Perplexity (consultée le 2026-12-22) : PerplexityBot, Perplexity-User"
+  - label: "Perplexity (consultée le 2026-12-22) : PerplexityBot, Perplexity-User ; à propos de ce dernier, « this fetcher generally ignores robots.txt rules »"
     url: "https://docs.perplexity.ai/docs/resources/perplexity-crawlers"
   - label: "Google (consultée le 2026-12-22) : Google-Extended n'a pas d'agent HTTP propre ; le signal « __usage_ai-training » est annoncé pour début 2027"
     url: "https://developers.google.com/crawling/docs/crawlers-fetchers/google-common-crawlers"
