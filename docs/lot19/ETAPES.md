@@ -21,23 +21,23 @@
 | 15 | `know-which-ai-bots-your-site-lets-in` | S | acceptée | cf80f2f | N0, RFC 9309 et table datée de vingt robots |
 | 16 | `spot-an-instruction-trying-to-hijack-an-ai` | O | refusée | b9c6d87 | N2, petit classifieur hébergé, français et anglais |
 | 17 | `detect-scam-links-in-messages` | S | brouillon | 1555e3c | N0, liste de blocage et signaux lus dans le lien ; deux refus : la correction signale à tort un lien honnête dont le texte affiché est une adresse avec chemin, sans `https://` |
-| 18 | `find-personal-data-in-a-spreadsheet` | S | écrite | 789a35d | N2, règles par colonne, puis Presidio hébergé pour les noms |
+| 18 | `find-personal-data-in-a-spreadsheet` | S | refusée | 789a35d | N2, règles par colonne, puis Presidio hébergé pour les noms |
 | 19 | `block-abusive-login-attempts` | S | acceptée | b4a0173 | N0, trois compteurs, vérification sans blocage du compte |
 | 20 | `check-a-bot-is-who-it-claims-to-be` | S | acceptée | 6d65b92 | N0, DNS inverse puis direct, listes d'adresses publiées |
 | 21 | `limit-the-files-an-ai-agent-can-read` | S | acceptée | 031113a | N0, chemin résolu puis comparé au dossier autorisé |
 | 22 | `limit-the-addresses-an-ai-agent-can-call` | O | acceptée | 98def21 | N0, liste d'hôtes, adresses publiques, connexion à l'adresse contrôlée |
-| 23 | `stop-an-ai-agent-going-in-circles` | S | brouillon (deux refus) | d8b56ff | N0, appels et résultats répétés, cycles courts, plafond |
+| 23 | `stop-an-ai-agent-going-in-circles` | S | brouillon | d8b56ff | N0, appels et résultats répétés, cycles courts, plafond ; deux refus : latence annoncée fausse en Python sur de longues sorties, boucle manquée en Python quand les lignes finissent par \r\n |
 | 24 | `display-an-ai-answer-without-running-it` | S | acceptée | 2d3eb70 | N0, liste fermée de balises et d'hôtes, assainisseur établi |
 | 25 | `avoid-paying-twice-for-the-same-ai-question` | O | acceptée | 4b02890 | N0, clé exacte sur la demande entière, par utilisateur |
-| 26 | `route-a-request-to-the-smallest-model-that-can-handle-it` | O | écrite | d62d5d0 | N0, table tâche → modèle mesurée sur des réponses notées |
+| 26 | `route-a-request-to-the-smallest-model-that-can-handle-it` | O | refusée | d62d5d0 | N0, table tâche → modèle mesurée sur des réponses notées |
 | 27 | `detect-ai-generated-text` | O | écrite | 5e227d0 | N0, traces laissées par un assistant, sans accuser personne |
 | 28 | `find-where-a-quoted-passage-comes-from` | S | acceptée | f08c497 | N0, recherche exacte puis alignement mot à mot |
 | 29 | `check-dependencies-for-known-vulnerabilities` | S | acceptée | 2ced28a | N0, interrogation d'OSV par nom et version |
 | 30 | `check-you-are-allowed-to-use-a-library` | S | écrite | 5c301fc | N0, expression SPDX confrontée à la liste de l'équipe |
 | 31 | `keep-dated-proof-of-your-work` | O | écrite | 21b493c | N0, horodatage RFC 3161 de l'empreinte |
-| 32 | `check-a-configuration-before-deployment` | S | à faire |  |  |
-| 33 | `decide-whether-a-change-needs-human-review` | S | écrite | f047c76 | N0, relire par défaut, ne dispenser que des documents listés |
-| 34 | `turn-a-question-into-a-database-query` | O | écrite | 2ca04e2 | N3, questions prévues, puis requête écrite par un modèle et contrôlée |
+| 32 | `check-a-configuration-before-deployment` | S | écrite | 301d8e6 | N0, règles sur .env, INI, YAML et JSON, sans recopier de valeur |
+| 33 | `decide-whether-a-change-needs-human-review` | S | refusée | f047c76 | N0, relire par défaut, ne dispenser que des documents listés |
+| 34 | `turn-a-question-into-a-database-query` | O | écrite | 7f27e31 | N3, questions prévues, puis requête écrite par un modèle et contrôlée |
 | 35 | `screen-uploaded-files-for-malware` | S | à faire |  |  |
 | 36 | `block-disposable-email-addresses` | S | à faire |  |  |
 | 37 | `detect-fraudulent-payment-attempts` | O | à faire |  |  |
@@ -80,3 +80,6 @@
 - Relectures E, F et G lancées avec quatre, trois et trois fiches au lieu de cinq : une place d'agent était libre et rien d'autre ne pouvait l'occuper. L'exigence de relecture est la même.
 - Fiche 32 : `pyyaml` 6.0.3 (MIT, aucune faille signalée au registre) déclaré pour lire le YAML avec un vrai analyseur ; il était déjà installé sur la machine, mais pas déclaré.
 - Fiche 23 : second refus, donc brouillon, comme le veut la règle. Motifs : latence annoncée « <1 ms » fausse en Python (jusqu'à 203 ms sur de longues sorties) et boucle manquée en Python quand les lignes finissent par \r\n. Le relecteur juge les deux corrigibles en peu de lignes : bonne candidate à une reprise hors du lot.
+- Fiche 24 : un chevron nu dans le texte cassait la construction du site, et aucun contrôle par fiche ne l'avait vu. Corrigé ; chaque fiche est désormais compilée avant enregistrement.
+- Fiche 36 : `disposable-email-domains` 0.0.304 (MIT) et `disposable-email-domains-js` 2.9.0 (CC0) ajoutés en version exacte, scripts d'installation coupés ; ce sont les listes que la fiche recommande. `mailchecker` refusé : une dépendance permanente pour un seul test qui critique un autre outil.
+- Fiche 36 : le mode de permission a refusé à l'agent l'exécution de `mailchecker` ; ni lui ni moi ne l'avons exécuté ensuite. S'il est cité, c'est d'après son code lu, et la fiche le dit.
