@@ -2,25 +2,31 @@
  * Find which of your documents a quoted passage comes from.
  *
  * Rung N0. No model: the quote is aligned word by word with each document
- * (Sellers, 1980). Case, punctuation, apostrophes, spacing, ligatures and words
- * hyphenated across a line break are ignored; accents and number separators are
- * not: "côté" is not "cote", "1,5" is not "15". A quote cut with "..." or "[…]" is
- * not searched: the report says so, and each part is to be searched on its own.
+ * (Sellers, 1980). Accents count, and so do number separators: "côté" is not
+ * "cote", "1,5" is not "15". Some signs count as words: currencies, % ‰ + ± × ÷ =
+ * ≠ ≈ < > ≤ ≥, # right after a letter, and a minus touching its number or its
+ * currency; not "<<", "->", "=>", "====", nor < > around an address or a tag. Case,
+ * spacing, ligatures, words hyphenated across a line break and every other sign,
+ * punctuation included, are ignored. So is a ">" opening a line, the mark of a
+ * quoted email, unless the text itself starts with "> 5": a document that wraps
+ * just before "> 5" loses that sign.
  *
  * A match with no difference is "found". Otherwise it is "altered" and every
  * differing word is listed; a quote may differ by three words in ten at most, and
- * below four words it must match exactly.
+ * below four words it must match exactly. An ellipsis at either end is ignored; a
+ * quote with one inside is not searched, and the report says so.
  *
  * What it does not do: read the meaning. A fragment lifted from a sentence saying
  * the opposite is "found", and only "context" shows it. The same idea said in
- * other words is not found. One match per document. Fuzzy-matching libraries
- * do approximate matching too, and return a score and positions rather than the
- * list of changed words.
+ * other words is not found. One match per document, and only from the documents
+ * with the fewest differences: a more distant version elsewhere is not reported.
+ * Fuzzy-matching libraries return a score and positions, not the changed words.
  */
 
-const WORD = /(?<![\p{L}\p{N}_])-\p{Nd}+(?:[.,]\p{Nd}+)*|\p{Nd}+(?:[.,]\p{Nd}+)*|[\p{L}\p{M}\p{No}\p{Nl}]+|[%€$£]/gu;
-const CUT = /…|\.{3}/;
-const UNREADABLE = { 'ﬀ': 'ff', 'ﬁ': 'fi', 'ﬂ': 'fl', 'ﬃ': 'ffi', 'ﬄ': 'ffl', '\xad': '', '\u{200b}': '', '\u{feff}': '', '\u{2212}': '-' };
+// A sign that changes the meaning is a word too. "<<", "->" and "=>" are typography.
+const SIGN = String.raw`(?<!<)<(?![<>]|-(?!\p{Nd}))|(?:(?<=[^\s<>=-])|(?<=[^\s<>=-] ))>(?!>)|^>(?= ?-?\p{Nd})(?!.*\n ?>)|!?(?<!=)={1,2}(?![=>])|\++|[≤≥≠≈±×÷%‰\p{Sc}]|(?<=[\p{L}\p{No}\p{Nl}])#`;
+const WORD = new RegExp(String.raw`(?<![\p{L}\p{M}\p{N}_])[-‑–−](?=\p{Sc}?\p{Nd})(?:\p{Nd}+(?:[.,]\p{Nd}+)*)?|\p{Nd}+(?:[.,]\p{Nd}+)*|[\p{L}\p{No}\p{Nl}][\p{L}\p{M}\p{No}\p{Nl}]*|${SIGN}`, 'gu');
+const UNREADABLE = { 'ﬀ': 'ff', 'ﬁ': 'fi', 'ﬂ': 'fl', 'ﬃ': 'ffi', 'ﬄ': 'ffl', '\xad': '', '\u{200b}': '', '\u{feff}': '' };
 export const MAX_QUOTE_WORDS = 120;
 export const MAX_DOCUMENT_WORDS = 100_000;
 
@@ -28,10 +34,12 @@ export const MAX_DOCUMENT_WORDS = 100_000;
 function read(raw) {
   const text = raw
     .normalize('NFC')
-    .replace(/[ﬀﬁﬂﬃﬄ\xad\u{200b}\u{feff}\u{2212}]/gu, (c) => UNREADABLE[c])
-    .replace(/(?<=\p{L})-[ \t]*\r?\n[ \t]*(?=[a-zà-öø-ÿ])/gu, '');
+    .replace(/[ﬀﬁﬂﬃﬄ\xad\u{200b}\u{feff}]/gu, (c) => UNREADABLE[c])
+    .replace(/<([^\s<>]*)>/g, (_, inside) => ` ${inside} `) // <https://example.org> and <b> hold no comparison
+    .replace(/[^\S\n]+/g, ' ').trim()
+    .replace(/(?<=[\p{L}\p{No}\p{Nl}])- ?\n ?(?=[a-zà-öø-ÿ])/gu, '');
   const found = [...text.matchAll(WORD)];
-  return { text, words: found.map((m) => m[0].toLowerCase()), spans: found.map((m) => [m.index, m.index + m[0].length]) };
+  return { text, words: found.map((m) => m[0].toLowerCase().replace(/^[‑–−]/, '-')), spans: found.map((m) => [m.index, m.index + m[0].length]) };
 }
 
 /**
@@ -69,16 +77,13 @@ function match(quote, limit, document) {
   const { text, words, spans } = read(document.text);
   const found = align(quote, words, limit);
   if (!found) return null;
-  const groups = [];
-  let open = false;
+  const groups = [[]];
   for (const [quoted, j] of found.pairs) {
-    const same = quoted === words[j];
-    if (!same && !open) groups.push([[], []]);
-    if (!same && quoted) groups.at(-1)[0].push(quoted);
-    if (!same && j !== null) groups.at(-1)[1].push(words[j]);
-    open = !same;
+    if (quoted === words[j]) groups.push([]);
+    else groups.at(-1).push([quoted, words[j]]);
   }
-  const differences = groups.map(([q, s]) => ({ quoted: q.join(' '), source: s.join(' ') }));
+  const side = (group, i) => group.map((pair) => pair[i]).filter(Boolean).join(' ');
+  const differences = groups.filter((group) => group.length).map((group) => ({ quoted: side(group, 0), source: side(group, 1) }));
   const used = found.pairs.map(([, j]) => j).filter((j) => j !== null);
   const [begin, stop] = [spans[used[0]][0], spans[used.at(-1)][1]];
   return { id: document.id, status: found.edits ? 'altered' : 'found', edits: found.edits, passage: text.slice(begin, stop), context: text.slice(Math.max(0, begin - 200), stop + 200), differences };
@@ -86,21 +91,21 @@ function match(quote, limit, document) {
 
 /** `documents` are objects with keys id and text. */
 export function findSource(quote, documents) {
-  const tokens = read(quote).words;
+  const { text, words, spans } = read(quote);
   const report = { matches: [], reason: '', searched: 0, empty: [], too_large: [] };
-  if (!tokens.length) return { ...report, reason: 'the quote holds no word' };
-  if (CUT.test(quote)) return { ...report, reason: 'the quote is cut with an ellipsis: search each part on its own' };
-  if (tokens.length > MAX_QUOTE_WORDS) return { ...report, reason: 'quote longer than 120 words: search it in parts' };
+  if (!words.length) return { ...report, reason: 'the quote holds no word' };
+  if (/…|(?:\.\s?){3}/.test(text.slice(spans[0][0], spans.at(-1)[1]))) return { ...report, reason: 'the quote has an ellipsis inside: search each part on its own' };
+  if (words.length > MAX_QUOTE_WORDS) return { ...report, reason: 'quote longer than 120 words: search it in parts' };
   const matches = [];
   for (const document of documents) {
     const count = read(document.text).words.length;
     if (count > 0 && count <= MAX_DOCUMENT_WORDS) {
       report.searched += 1;
-      matches.push(match(tokens, tokens.length >= 4 ? Math.floor((tokens.length * 3) / 10) : 0, document));
+      matches.push(match(words, words.length >= 4 ? Math.floor((words.length * 3) / 10) : 0, document));
     } else report[count ? 'too_large' : 'empty'].push(document.id);
   }
   const fewest = Math.min(...matches.filter(Boolean).map((m) => m.edits));
   report.matches = matches.filter((m) => m?.edits === fewest);
-  if (!report.matches.length) report.reason = !report.searched ? 'no document was searched' : tokens.length < 4 ? 'a quote of fewer than four words is only searched word for word' : 'no passage within the tolerance';
+  if (!report.matches.length) report.reason = !report.searched ? 'no document was searched' : words.length < 4 ? 'a quote of fewer than four words is only searched word for word' : 'no passage within the tolerance';
   return report;
 }

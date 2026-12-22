@@ -17,6 +17,7 @@
 // Its card lists French among its languages; licence Apache-2.0.
 export const MODEL_NAME = 'Xenova/paraphrase-multilingual-MiniLM-L12-v2';
 export const MAX_SENTENCES = 20_000;
+const BATCH = 32; // memory grows with the number of sentences encoded together
 
 export class EncodingFailed extends Error {}
 
@@ -26,7 +27,15 @@ function defaultEncoder() {
   loaded ??= (async () => {
     const { pipeline } = await import('@huggingface/transformers');
     const extract = await pipeline('feature-extraction', MODEL_NAME);
-    return { encode: async (batch) => (await extract(batch, { pooling: 'mean' })).tolist() };
+    return {
+      async encode(texts) {
+        const vectors = [];
+        for (let i = 0; i < texts.length; i += BATCH) {
+          vectors.push(...(await extract(texts.slice(i, i + BATCH), { pooling: 'mean' })).tolist());
+        }
+        return vectors;
+      },
+    };
   })().catch((error) => {
     loaded = undefined;
     throw error;

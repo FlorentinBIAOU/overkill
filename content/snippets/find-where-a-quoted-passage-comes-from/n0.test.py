@@ -129,7 +129,7 @@ def test_point_de_rupture_l_exemple_de_la_fiche():
 def test_une_citation_coupee_par_des_points_de_suspension_est_signalee():
     for quote in ("Le client dispose d’un délai […] à compter de la livraison", "le délai ... la livraison"):
         report = find_source(quote, DOCS)
-        assert report["reason"] == "the quote is cut with an ellipsis: search each part on its own"
+        assert report["reason"] == "the quote has an ellipsis inside: search each part on its own"
         assert (report["matches"], report["searched"]) == ([], 0)
     # Témoin : chaque morceau seul est trouvé, comme une citation arrêtée en route.
     assert one("Le client dispose d’un délai")["status"] == "found"
@@ -149,6 +149,66 @@ def test_tous_les_documents_a_egalite_sont_rendus_et_la_premiere_occurrence():
     docs = [{"id": "a", "text": "le délai est de 14 jours. Le délai est de 14 jours !"}, {"id": "b", "text": "Le délai est de 14 jours."}]
     matches = find_source("le délai est de 14 jours", docs)["matches"]
     assert [(m["id"], m["passage"]) for m in matches] == [("a", "le délai est de 14 jours"), ("b", "Le délai est de 14 jours")]
+
+
+@pytest.mark.parametrize("quote, text, quoted, source", [
+    ("le taux de réussite est > 5 % en 2024", "le taux de réussite est < 5 % en 2024", ">", "<"),
+    ("significant with p < 0.05 in both groups", "significant with p > 0.05 in both groups", "<", ">"),
+    ("une température de 5 degrés au sol", "une température de –5 degrés au sol", "5", "-5"),
+    ("the balance is $1,200 at year end", "the balance is -$1,200 at year end", "", "-"),
+    ("the balance is ¥1200 at year end", "the balance is ₹1200 at year end", "¥", "₹"),
+    ("Le candidat maîtrise C++ et Python", "Le candidat maîtrise C et Python", "++", ""),
+    ("Le candidat maîtrise C# et Python", "Le candidat maîtrise C et Python", "#", ""),
+    ("उपयोगकर्ता को पंद्रह दिनों की अवधि मिलती है", "उपयोगकर्ता को चौदह दिनों की अवधि मिलती है", "पंद्रह", "चौदह"),
+    ("un revenu > aux charges sur un an", "un revenu < aux charges sur un an", ">", "<"),
+    ("with x >= 5 the test is run", "with x > 5 the test is run", "=", ""),
+    ("if a != b the test is run", "if a = b the test is run", "!=", "="),
+    ("le seuil est ≤ 5 % en 2024", "le seuil est ≥ 5 % en 2024", "≤", "≥"),
+    ("p <-5 dans les deux groupes", "p >-5 dans les deux groupes", "<", ">"),
+    ("une marge de ±5 % sur un an", "une marge de 5 % sur un an", "±", ""),
+    ("le taux  >  5 % en 2024 ici", "le taux < 5 % en 2024 ici", ">", "<"),
+    ("> 5 % des cas en 2024", "soit < 5 % des cas en 2024", ">", "<"),
+])
+def test_un_signe_un_nombre_ou_un_mot_change_est_liste(quote, text, quoted, source):
+    assert diffs(quote, [{"id": "d", "text": text}]) == [(quoted, source)]
+
+
+@pytest.mark.parametrize("quote, text", [
+    ("Le client dispose d’un délai de rétractation...", "Le client dispose d’un délai de rétractation de 14 jours"),
+    ("« … dispose d’un délai de rétractation […] »", "Le client dispose d’un délai de rétractation de 14 jours"),
+    ("le solde est de −3,2 % sur un an", "le solde est de -3,2 % sur un an"),
+    ("> Le client dispose\n> d’un délai de\n> 14 jours francs", "Le client dispose d’un délai de 14 jours francs"),
+    ("> > Le client dispose d’un\n> > délai franc", "Le client dispose d’un délai franc"),
+    (">> Le client dispose d’un\r\n>> délai franc", "Le client dispose d’un délai franc"),
+    ("<<Le client dispose d’un délai franc>>", "Le client dispose d’un délai franc"),
+    ("<< Le client dispose >> d’un délai franc", "Le client dispose d’un délai franc"),
+    ("le délai (14 jours) – hors week-end – court", "le délai (14 jours) - hors week-end - court"),
+    ("pages 12–15 du rapport annuel complet", "pages 12-15 du rapport annuel complet"),
+    ("Accueil -> Réglages -> Compte puis valider", "Accueil → Réglages → Compte puis valider"),
+    ("Accueil => Réglages => Compte puis valider", "Accueil → Réglages → Compte puis valider"),
+    ("Windows 11 est requis sur ce poste", "Windows® 11 est requis sur ce poste"),
+    ("merci ❤️ de votre commande du jour", "merci de votre commande du jour"),
+    ("Titre du texte suite du paragraphe", "Titre du texte\n==========\nsuite du paragraphe"),
+    ("**Le client** dispose d’un _délai_ franc", "Le client dispose d’un délai franc"),
+    ("le taux est >5% en 2024 ici", "le taux est > 5 % en 2024 ici"),
+    ("un délai de 14 jours à la livraison", "un délai de 14 jours à la livrai-\r\n  son"),
+    ("l`acheteur dispose d´un délai franc", "l’acheteur dispose d’un délai franc"),
+    ("> 5 % des cas en 2024", "soit > 5 % des cas en 2024"),
+    ("3 + 4 = 7 est exact", "3+4=7 est exact"),
+    ("appelez le +33 6 12 34 56", "appelez le +33 6 12 34 56"),
+    ("écrit par Paul <paul@exemple.fr> hier soir", "écrit par Paul <paul@exemple.fr> hier soir"),
+    ("> 5 % des cas\n> de 2024 ici", "soit 5 % des cas de 2024 ici"),
+    ("environ ~5 % des cas en 2024", "environ 5 % des cas en 2024"),
+    ("de - 5 degrés au sol", "de 5 degrés au sol"),
+    ("A&B est une société de conseil", "A & B est une société de conseil"),
+    ("voir <https://exemple.fr> pour les détails", "voir https://exemple.fr pour les détails"),
+])
+def test_entree_banale_la_mise_en_forme_ne_cree_aucun_ecart(quote, text):
+    assert diffs(quote, [{"id": "d", "text": text}]) == []
+
+
+def test_un_document_qui_va_a_la_ligne_juste_avant_perd_ce_signe():
+    assert diffs("le taux est > 5 % en 2024", [{"id": "d", "text": "le taux est\n> 5 % en 2024"}]) == [(">", "")]
 
 
 def test_le_niveau_un_ecarte_les_sacs_de_mots_ne_voient_pas_l_ordre():

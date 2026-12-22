@@ -20,15 +20,29 @@ const T = {
   fr: {
     columns: ['Document', 'Résultat', 'Passage de la source', 'Cité → source'],
     status: { found: 'trouvé sans écart', altered: 'modifié' },
-    none: 'Aucun passage trouvé',
-    detail: 'Aucun des documents ne contient ces mots, même à quelques mots près.',
+    none: 'Aucun passage à montrer',
+    reason: {
+      'the quote holds no word': 'Collez une citation : il n’y a encore aucun mot à chercher.',
+      'the quote has an ellipsis inside: search each part on its own': 'Rien n’a été cherché : la citation contient des points de suspension. Collez chaque morceau à part.',
+      'quote longer than 120 words: search it in parts': 'Rien n’a été cherché : la citation dépasse 120 mots. Collez-la par morceaux.',
+      'a quote of fewer than four words is only searched word for word': 'Aucun des documents ne contient ces mots à la suite. Sous quatre mots, la recherche n’admet aucun écart.',
+      'no passage within the tolerance': 'Aucun des documents ne contient ces mots, même à trois mots près sur dix.',
+      'no document was searched': 'Aucun document n’a été cherché.',
+    },
     nothing: '(rien)',
   },
   en: {
     columns: ['Document', 'Result', 'Source passage', 'Quoted → source'],
     status: { found: 'found, no difference', altered: 'altered' },
-    none: 'No passage found',
-    detail: 'No document holds these words, even allowing for a few changes.',
+    none: 'No passage to show',
+    reason: {
+      'the quote holds no word': 'Paste a quote: there is no word to search for yet.',
+      'the quote has an ellipsis inside: search each part on its own': 'Nothing was searched: the quote has an ellipsis inside. Paste each part on its own.',
+      'quote longer than 120 words: search it in parts': 'Nothing was searched: the quote is over 120 words. Paste it in parts.',
+      'a quote of fewer than four words is only searched word for word': 'No document holds these words in a row. Below four words, no difference is allowed.',
+      'no passage within the tolerance': 'No document holds these words, even with three words in ten changed.',
+      'no document was searched': 'No document was searched.',
+    },
     nothing: '(nothing)',
   },
 };
@@ -41,8 +55,8 @@ export default {
   },
   run(quote, lang) {
     const t = T[lang];
-    const { matches } = findSource(quote, DOCS[lang]);
-    if (!matches.length) return { verdict: { label: t.none, detail: t.detail } };
+    const { matches, reason } = findSource(quote, DOCS[lang]);
+    if (!matches.length) return { verdict: { label: t.none, detail: t.reason[reason] } };
     const rows = matches.map((m) => [
       m.id,
       { v: t.status[m.status], caught: true },

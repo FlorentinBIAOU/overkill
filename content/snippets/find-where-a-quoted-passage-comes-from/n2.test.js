@@ -9,8 +9,9 @@ const FAKE = `
   import { FakeEncoder } from ${JSON.stringify(new URL('../_harness/fake-model.mjs', import.meta.url).href)};
   export async function pipeline(task, model) {
     (globalThis.__loads ??= []).push([task, model]);
+    globalThis.__batches = [];
     const fake = new FakeEncoder(1024);
-    return async (batch) => { const v = await fake.encode(batch); return { tolist: () => v }; };
+    return async (batch) => { globalThis.__batches.push(batch.length); const v = await fake.encode(batch); return { tolist: () => v }; };
   }`;
 register(`data:text/javascript,${encodeURIComponent(`export async function resolve(s, c, next) {
   if (s === '@huggingface/transformers') return { url: 'data:text/javascript,' + encodeURIComponent(${JSON.stringify(FAKE)}), shortCircuit: true };
@@ -47,6 +48,14 @@ test('le chargement par défaut', async () => {
   assert.equal((await closestSentences('le délai', DOCS)).length, 3);
   await closestSentences('le délai', DOCS);
   assert.deepEqual(globalThis.__loads, [['feature-extraction', MODEL_NAME]]);
+});
+
+test('l’encodeur par défaut lit les phrases par lots de trente-deux, dans l’ordre', async () => {
+  globalThis.__batches.length = 0;
+  const text = Array.from({ length: 69 }, (_, i) => `Phrase numéro ${i}.`).join(' ');
+  const [top] = await closestSentences('Phrase numéro 68.', [{ id: 'd', text }]);
+  assert.deepEqual([top.sentence, top.similarity], ['Phrase numéro 68.', 1]);
+  assert.deepEqual(globalThis.__batches, [32, 32, 6]);
 });
 
 test('un encodeur inutilisable lève', async () => {
