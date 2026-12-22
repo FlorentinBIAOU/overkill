@@ -18,13 +18,20 @@ n0: |
   identiques que vous acceptez. De même pour un outil qui répond « ok » à une
   action répétée, comme faire défiler une page.
 
-  Les horodatages, heures, UUID, adresses mémoire et durées d'exécution sont
-  effacés des résultats avant comparaison, pour que « 3 failed in 0.42s » égale
-  « 3 failed in 0.39s ». Toute autre valeur qui change à chaque appel, comme un
-  numéro de requête à votre format, cache la boucle à la première règle : seul
-  le plafond l'arrête. Il en va de même d'un agent qui reformule ses arguments à
-  chaque essai, ou qui glisse une étape différente entre deux répétitions.
-  « Aucune boucle trouvée » ne veut jamais dire « le travail avance ».
+  Avant comparaison, les résultats perdent ce que VOLATILE énumère : les durées
+  que les outils qui y sont nommés affichent dans leur bilan habituel, une heure
+  comme 22:04:03 en tête d'une ligne de journal portant un niveau ou un échec,
+  l'adresse d'un objet Python. Ainsi
+  « 3 failed in 0.42s » égale « 3 failed in 0.39s ». Deux erreurs sont possibles.
+  Toute autre valeur qui change à chaque appel, comme un numéro de requête ou une
+  date au milieu du texte, cache la boucle : seul le plafond l'arrête, tant que
+  vous n'ajoutez pas son motif à « volatile ». Et quand une valeur de la liste est
+  le seul signe d'un progrès, comme dans « 10:00:00 INFO row imported », le travail
+  est arrêté à tort : retirez le motif, ou nommez l'outil dans « patience ».
+
+  Un agent qui reformule ses arguments à chaque essai, ou qui glisse une étape
+  différente entre deux répétitions, n'est pas vu non plus. « Aucune boucle
+  trouvée » ne veut jamais dire « le travail avance ».
 
   Passez des valeurs de type JSON : ce qui arrive d'un modèle ou d'un appel
   d'outil en JSON.

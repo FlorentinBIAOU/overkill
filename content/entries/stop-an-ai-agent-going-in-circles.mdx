@@ -43,8 +43,8 @@ rungs:
       fr: "Ce qui change à chaque essai cache la boucle : une recherche reformulée, « refund policy » puis « policy for refunds », ou un numéro de requête dans l’erreur, et seul le plafond arrête. Le témoin : la même recherche, mot pour mot et sans résultat, est arrêtée à la troisième."
       en: "Whatever changes at each try hides the loop: a reworded search, “refund policy” then “policy for refunds”, or a request number inside the error, and only the cap stops it. The witness: the same search, word for word and with no result, is stopped on the third."
     escalate_when:
-      fr: "Vos journaux montrent des travaux arrêtés par le plafond dont les appels disent la même chose avec d’autres mots, ou dont les erreurs portent un identifiant à votre format. Pour l’identifiant, effacez-le du résultat avant d’appeler le code ; pour la reformulation, il faut un juge qui lise le sens."
-      en: "Your logs show runs stopped by the cap whose calls say the same thing in other words, or whose errors carry an identifier in your own format. For the identifier, strip it from the result before calling the code; for the rewording, it takes a judge that reads meaning."
+      fr: "Vos journaux montrent des travaux arrêtés par le plafond dont les appels disent la même chose avec d’autres mots, ou dont les erreurs portent un identifiant à votre format. Pour l’identifiant, ajoutez son motif à « volatile » ; pour la reformulation, il faut un juge qui lise le sens."
+      en: "Your logs show runs stopped by the cap whose calls say the same thing in other words, or whose errors carry an identifier in your own format. For the identifier, add its pattern to “volatile”; for the rewording, it takes a judge that reads meaning."
 
   - level: N1
     available: false
@@ -65,8 +65,8 @@ rungs:
       en: "A general-purpose model can judge whether the work is moving, and Gemini CLI does so on long runs, on top of its exact comparisons. As the first check, it costs one call per check to find what string equality already finds. Put it behind the code, for rewordings."
 
 verdict_rationale:
-  fr: "N0. Dans les tests, sur une recherche identique sans résultat, le plafond seul laisse passer 50 étapes et les deux règles arrêtent à 3 ; une attente qui affiche 10 %, 40 % puis 70 % continue, alors que comparer les seuls appels la coupe. Le prix : trois réponses identiques arrêtent aussi un travail en attente, tant que vous ne déclarez pas sa patience."
-  en: "N0. In the tests, on an identical search with no result, the cap alone lets 50 steps through and the two rules stop at 3; a wait showing 10%, 40% then 70% carries on, whereas comparing calls alone cuts it. The price: three identical answers also stop a job that is merely waiting, until you declare its patience."
+  fr: "N0. Dans les tests, sur une recherche identique sans résultat, le plafond seul laisse passer 50 étapes et les deux règles arrêtent à 3 ; une attente qui affiche 10 %, 40 % puis 70 % continue, alors que comparer les seuls appels la coupe. Le prix : trois réponses identiques, ou trois lignes de journal dont seule l’heure change, arrêtent aussi un travail en attente, tant que vous ne déclarez pas sa patience."
+  en: "N0. In the tests, on an identical search with no result, the cap alone lets 50 steps through and the two rules stop at 3; a wait showing 10%, 40% then 70% carries on, whereas comparing calls alone cuts it. The price: three identical answers, or three log lines where only the time changes, also stop a job that is merely waiting, until you declare its patience."
 
 further_reading:
   - label: "OpenHands — le détecteur d’agent bloqué"

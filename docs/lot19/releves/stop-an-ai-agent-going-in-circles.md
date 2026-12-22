@@ -9,9 +9,12 @@
 | 5 | verdict | l’attente à 10, 40, 70 % passe ; comparer les appels seuls la coupe | démontrée | verdict : une attente qui avance… |
 | 6 | docstring | deux échecs puis une réussite passent ; patience | démontrée | deux échecs… ; trois échecs… ; attente déclarée… |
 | 7 | docstring | une étape intercalée cache la boucle | démontrée | limite : une étape différente… |
-| 8 | docstring | valeurs volatiles effacées | démontrée | les valeurs volatiles sont effacées |
-| 9 | N2 | un modèle de similarité rapprocherait les reformulations et les appels voisins | non testable : aucun modèle chargé | — |
-| 10 | N3 | un modèle généraliste juge l’avancement | non testable : aucun appel de modèle ; Gemini CLI lu à la source | — |
+| 8 | docstring | durées des outils nommés, heure d'une ligne de journal, adresse d'objet effacées | démontrée | les valeurs volatiles sont effacées ; le même échec, à la durée près… |
+| 9 | docstring | une valeur inconnue cache la boucle, jusqu'à l'ajout de son motif | démontrée | limite : une valeur inconnue… |
+| 10 | docstring, verdict | une ligne de journal dont seule l'heure avance est arrêtée, sauf patience ou motif retiré | démontrée | limite : une ligne de journal… |
+| 11 | besoin | un progrès daté ou minuté continue | démontrée | un progrès daté ou minuté continue |
+| 12 | N2 | un modèle de similarité rapprocherait les reformulations et les appels voisins | non testable : aucun modèle chargé | — |
+| 13 | N3 | un modèle généraliste juge l’avancement | non testable : aucun appel de modèle ; Gemini CLI lu à la source | — |
 
 Choix R3 : le plafond d’étapes du cadriciel est le premier geste ; il est la seconde règle du code.
 Les détecteurs d’OpenHands et de Gemini CLI sont liés à leur propre boucle d’agent et n’ont pas été installés.
@@ -116,9 +119,29 @@ a363997 docs(lot 19): fiche 17 refusée à la relecture D
 503 Service Unavailable, request id req_76fcbc52edd2
 ```
 
+## Correction après la relecture E
+
+Deux défauts : sept formats de durée n’étaient pas effacés ; toute date et toute heure
+l’étaient, ce qui arrêtait un progrès daté. La liste `VOLATILE` nomme maintenant chaque
+format avec son contexte, l’appelant peut la compléter ou la réduire, les UUID n’y sont
+plus (une file d’attente en rend un nouveau à chaque appel) et la raison rendue dit que
+des valeurs ont pu être effacées.
+
+- Vraies sorties, trois lancements : Jest 30.5.2, Vitest 5.1.2, Mocha 12.0.3, node --test,
+  unittest, pytest -q, Gradle, Vite, esbuild, curl (délai dépassé), wget et `time` : arrêt à la
+  troisième, en texte brut comme dans un objet { exit_code, stdout }. pytest avec
+  `--durations` et ping : continue, boucle manquée. npm install, dont le premier message
+  diffère des suivants : continue.
+- Écrits d’après le format de l’outil, non installé ici : go test, RSpec, Maven, PHPUnit, Cargo.
+- Vingt-deux séries de trois résultats qui avancent (compte à rebours, date ou heure dans le
+  texte, date seule, file d’attente, créneaux, octets reçus, étapes de journal) : continue
+  dans les deux langages.
+- Entrées hostiles de plusieurs centaines de milliers de caractères : un motif quadratique
+  trouvé pendant la correction, ancré en début de ligne et testé.
+
 ## Non testable, et pourquoi
 
-Ce qu’un modèle jugerait (lignes 9 et 10).
+Ce qu’un modèle jugerait (lignes 12 et 13).
 
 ## Infirmé, et ce que le code fait réellement
 
@@ -127,4 +150,4 @@ Rien.
 ## Défauts de production
 
 Rien de marqué. Limites connues et testées : reformulation, identifiant à format propre, étape
-intercalée, cycle de plus de cinq étapes, action répétée qui répond « ok » sans patience déclarée.
+intercalée, cycle de plus de cinq étapes, ligne de journal dont seule l’heure avance, action répétée qui répond « ok » sans patience déclarée.

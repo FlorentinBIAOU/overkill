@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { check, MAX_PERIOD, MAX_STEPS, REPEATS } from './n0.js';
+import { check, MAX_PERIOD, MAX_STEPS, REPEATS, VOLATILE } from './n0.js';
 
 // Aucun outil n'est appelé : les étapes sont des valeurs que check() lit.
 
-const MEME = 'the same call gave the same result again and again';
-const SUITE = 'the same sequence of calls and results keeps coming back';
+const MEME = 'the same call keeps giving the same result, apart from the values listed as volatile';
+const SUITE = 'the same calls and results keep coming back, apart from the values listed as volatile';
 const PLAFOND = 'the step cap is reached';
 const RIEN = 'no repeat long enough at the end of the run';
 const VIDE = 'there is no step yet';
@@ -114,14 +114,96 @@ test('les valeurs volatiles sont effacées', () => {
     ['# duration_ms 35.317731', '# duration_ms 51.165464'],
     ['ok (1.2ms)', 'ok (3ms)'],
     ['2026-12-22 22:04:03,445 connection refused', '2026-12-22 22:04:04,592 connection refused'],
-    ['2026-12-22T22:04:03Z down', '2026-12-23T01:00:00+01:00 down'],
-    ['[22:04:03] down', '[22:05:41] down'],
+    ['2026-12-22T22:04:03Z ERROR down', '2026-12-23T01:00:00+01:00 ERROR down'],
+    ['[22:04:03] ERROR down', '[22:05:41] ERROR down'],
     ['<object object at 0x79294bd8c1f0>', '<object object at 0x7d0b7c9801f0>'],
-    ['error 123e4567-e89b-12d3-a456-426614174000', 'error 00000000-0000-0000-0000-000000000000'],
   ];
   for (const [un, autre] of paires) {
     assert.equal(check([recherche('x', un), recherche('x', autre), recherche('x', un)]).decision, 'stop', un);
   }
+});
+
+// Le même échec, à la durée près. Jest, Vitest, Mocha, Gradle, Vite, npm, curl, wget et le shell :
+// formats relevés sur de vraies sorties ; les autres d'après le format de l'outil.
+const MEME_ECHEC = {
+  'Jest': ['Time:        0.412 s', 'Time:        0.398 s', 'Time:        0.405 s, estimated 1 s'],
+  'go test': ['FAIL example.com/total 0.003s', 'FAIL example.com/total 0.002s', 'FAIL example.com/total 0.004s'],
+  'go test, tabulations': ['--- FAIL: TestTotal (0.00s)\nFAIL\texample.com/total\t0.003s', '--- FAIL: TestTotal (0.01s)\nFAIL\texample.com/total\t0.012s', '--- FAIL: TestTotal (0.00s)\nFAIL\texample.com/total\t0.004s'],
+  'Vitest': ['Duration  312ms', 'Duration  298ms', 'Duration  305ms'],
+  'Vitest, sortie complète': [' ❯ total.test.mjs (1 test | 1 failed) 11ms\n   × total 10ms\n   Start at  22:41:00\n   Duration  466ms (transform 45%, tests 12%)', ' ❯ total.test.mjs (1 test | 1 failed) 37ms\n   × total 24ms\n   Start at  22:41:03\n   Duration  276ms (tests 44%, transform 33%)', ' ❯ total.test.mjs (1 test | 1 failed) 9ms\n   × total 8ms\n   Start at  22:41:06\n   Duration  1.20s (tests 40%, transform 30%)'],
+  'RSpec': ['Finished in 0.00212 seconds', 'Finished in 0.00198 seconds', 'Finished in 0.00205 seconds'],
+  'Maven': ['Time elapsed: 0.05 s', 'Time elapsed: 0.041 s', 'Time elapsed: 0.06 s'],
+  'PHPUnit': ['Time: 00:00.012', 'Time: 00:00.010', 'Time: 00:00.014'],
+  'curl': ['Connection timed out after 2002 milliseconds', 'Connection timed out after 2004 milliseconds', 'Connection timed out after 2002 milliseconds'],
+  'Mocha': ['  1 passing (70ms)\n  1 failing', '  1 passing (65ms)\n  1 failing', '  1 passing (1s)\n  1 failing'],
+  'Gradle': ['BUILD FAILED in 5s', 'BUILD FAILED in 3s', 'BUILD FAILED in 1m 2s'],
+  'Cargo': ['test result: FAILED. 0 passed; 1 failed; finished in 0.00s', 'test result: FAILED. 0 passed; 1 failed; finished in 0.01s', 'test result: FAILED. 0 passed; 1 failed; finished in 0.02s'],
+  'Vite': ['✓ built in 171ms', '✓ built in 75ms', '✓ built in 1.02s'],
+  'npm': ['up to date in 2s', 'up to date in 1s', 'up to date in 900ms'],
+  'shell': ['real\t0m0.013s', 'real\t0m0.012s', 'real\t0m1.200s'],
+  'wget': ['--2026-12-22 22:41:00--  http://127.0.0.1:9/', '--2026-12-22 22:41:01--  http://127.0.0.1:9/', '--2026-12-22 22:41:02--  http://127.0.0.1:9/'],
+  'valeur dans un objet': [{ exit_code: 1, duration_ms: 412, stdout: 'FAIL\n1 failed in 0.42s\n' }, { exit_code: 1, duration_ms: 398, stdout: 'FAIL\n1 failed in 0.39s\n' }, { exit_code: 1, duration_ms: 405, stdout: 'FAIL\n1 failed in 0.40s\n' }],
+};
+
+// Des résultats qui avancent : aucun ne doit être pris pour une répétition.
+const PROGRES = {
+  'compte à rebours': ['pending, ready in 45s', 'pending, ready in 30s', 'pending, ready in 15s'],
+  'date au milieu': ['importing, last row dated 2026-12-20 10:00:00', 'importing, last row dated 2026-12-21 10:00:00', 'importing, last row dated 2026-12-22 10:00:00'],
+  'heure au milieu': ['copied up to 08:00:00', 'copied up to 12:00:00', 'copied up to 16:00:00'],
+  'date seule': ['2026-12-20 10:00:00', '2026-12-21 10:00:00', '2026-12-22 10:00:00'],
+  'ligne datée sans niveau': ['2026-12-20 10:00:00 imported', '2026-12-21 10:00:00 imported', '2026-12-22 10:00:00 imported'],
+  'réessai annoncé': ['retry after 45s', 'retry after 30s', 'retry after 15s'],
+  'fin annoncée': ['will be done in 45s', 'will be done in 30s', 'will be done in 15s'],
+  'temps restant': ['Time remaining: 45 s', 'Time remaining: 30 s', 'Time remaining: 15 s'],
+  'file d’attente': [{ id: '123e4567-e89b-12d3-a456-426614174000', state: 'open' }, { id: '123e4567-e89b-12d3-a456-426614174001', state: 'open' }, { id: '123e4567-e89b-12d3-a456-426614174002', state: 'open' }],
+  'lecture en mémoire': ['read block at 0x1000', 'read block at 0x2000', 'read block at 0x3000'],
+  'échecs qui diminuent': ['3 failed in 0.42s', '2 failed in 0.42s', '1 failed in 0.42s'],
+  'créneaux': ['Time: 08:00', 'Time: 08:30', 'Time: 09:00'],
+  'position audio': ['transcribed up to 00:01:10.500', 'transcribed up to 00:02:10.500', 'transcribed up to 00:03:10.500'],
+  'copie en secondes': ['ok, 45s left', 'ok, 30s left', 'ok, 15s left'],
+  'étapes finies': ['Finished step 1 in 1.2s', 'Finished step 2 in 1.1s', 'Finished step 3 in 1.3s'],
+  'octets reçus': ['timed out after 2002 milliseconds with 0 bytes received', 'timed out after 2001 milliseconds with 512 bytes received', 'timed out after 2003 milliseconds with 900 bytes received'],
+  'page suivante': [{ next: '?after=2026-12-20T10:00:00Z', rows: 50 }, { next: '?after=2026-12-21T10:00:00Z', rows: 50 }, { next: '?after=2026-12-22T10:00:00Z', rows: 50 }],
+  'journal, étapes': ['2026-12-22 22:04:03 INFO step 1', '2026-12-22 22:04:04 INFO step 2', '2026-12-22 22:04:05 INFO step 3'],
+  'température': ['21.5', '21.7', '22.0'],
+  'pourcentage de déploiement': ['rollout 1 of 3 updated', 'rollout 2 of 3 updated', 'rollout 3 of 3 updated'],
+  'délai mesuré': ['latency 120 ms', 'latency 80 ms', 'latency 40 ms'],
+  'clé suivante': ['running, 45s remaining', 'running, 30s remaining', 'running, 15s remaining'],
+};
+
+test('le même échec, à la durée près, est arrêté à la troisième', () => {
+  for (const [outil, suite] of Object.entries(MEME_ECHEC)) {
+    assert.equal(premierArret(suite.map((r) => recherche('x', r))), 3, outil);
+    // La même sortie, rendue par un outil qui répond un objet.
+    assert.equal(premierArret(suite.map((stdout) => recherche('x', { code: 1, stdout }))), 3, outil);
+  }
+});
+
+test('un progrès daté ou minuté continue', () => {
+  for (const [cas, suite] of Object.entries(PROGRES)) {
+    assert.equal(premierArret(suite.map((r) => recherche('x', r))), null, cas);
+    assert.equal(premierArret(suite.map((stdout) => recherche('x', { code: 0, stdout }))), null, cas);
+  }
+});
+
+test('limite : une ligne de journal dont seule l’heure avance est arrêtée', () => {
+  const etapes = [10, 11, 12].map((h) => recherche('x', `${h}:00:00 INFO row imported`));
+  assert.equal(check(etapes).reason, MEME);
+  assert.equal(check(etapes, { patience: { search: 20 } }).decision, 'continue');
+  assert.equal(check(etapes, { volatile: VOLATILE.slice(1) }).decision, 'continue');
+});
+
+test('limite : une valeur inconnue cache la boucle, jusqu’à ce que son motif soit ajouté', () => {
+  for (const [motif, suite] of [
+    ['req_[0-9a-f]+', ['704bb5', '76fcbc', '9a01de'].map((n) => `503, request id req_${n}`)],
+    ['("timestamp": ")[^"]+', [3, 4, 5].map((n) => `{"timestamp": "2026-12-22T22:04:0${n}Z", "error": "down"}`)],
+  ]) {
+    const etapes = suite.map((r) => recherche('x', r));
+    assert.equal(check(etapes).reason, RIEN);
+    assert.equal(check(etapes, { volatile: [...VOLATILE, motif] }).reason, MEME);
+  }
+  // Sans aucun motif, seule l'égalité stricte compte.
+  assert.equal(check(fois([recherche('x')], 3), { volatile: [] }).reason, MEME);
 });
 
 test('les valeurs qui disent un progrès restent', () => {
@@ -162,6 +244,10 @@ test('production : très grande entrée', () => {
   const debut = performance.now();
   assert.equal(check(etapes).reason, PLAFOND);
   assert.equal(check([gros, gros, gros]).reason, MEME);
+  for (const hostile of ['ok '.repeat(100_000), '✓' + ' '.repeat(200_000), ' '.repeat(200_000), 'Finished in '.repeat(50_000),
+    '10:00:00 '.repeat(50_000), '1'.repeat(200_000), 'Time: ' + '1'.repeat(200_000), 'added '.repeat(50_000) + ' in '.repeat(50_000)]) {
+    assert.equal(check(fois([pas('read', {}, hostile)], 3)).reason, MEME);
+  }
   assert.ok(performance.now() - debut < 5000);
 });
 

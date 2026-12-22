@@ -14,12 +14,18 @@
  * "patience" with the number of identical answers you accept. Same for a tool
  * that answers "ok" to a repeated action, such as scrolling.
  *
- * Timestamps, clock times, UUIDs, memory addresses and run durations are blanked
- * in results before comparing, so "3 failed in 0.42s" matches "3 failed in
- * 0.39s". Any other value that changes on each call, such as a request number in
- * a format of your own, hides the loop from the first rule: only the cap stops it.
- * So does an agent that rewords its arguments at each try, or one that inserts a
- * different step between repeats. "No loop found" never means "making progress".
+ * Before comparing, results lose what VOLATILE lists: the run times that the
+ * tools named there print in their usual summary, a time such as 22:04:03 opening a
+ * log line that carries a level or a failure, the address of a Python object. So
+ * "3 failed in 0.42s" matches "3 failed in 0.39s". This errs both ways. Any other
+ * value that changes on each call, such as a request number or a date inside the
+ * text, hides the loop: only the cap stops it, until you add its pattern to
+ * "volatile". And when one of the listed values is the only sign of progress, as in
+ * "10:00:00 INFO row imported", the run is stopped by mistake: remove the pattern,
+ * or name the tool in "patience".
+ *
+ * An agent that rewords its arguments at each try, or inserts a different step
+ * between repeats, is not seen either. "No loop found" never means "making progress".
  *
  * Pass JSON-like values: what comes from a model or a tool call over JSON.
  */
@@ -28,29 +34,55 @@ export const MAX_STEPS = 50;
 export const REPEATS = 3;
 export const MAX_PERIOD = 5;
 
-// What changes from one run to the next without meaning anything changed.
-const VOLATILE = new RegExp(
-  [
-    '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}',
-    String.raw`[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(?::[0-9]{2}(?:[.,][0-9]+)?)?(?:Z|[+-][0-9]{2}:?[0-9]{2})?`,
-    String.raw`(?<![0-9:])[0-9]{2}:[0-9]{2}:[0-9]{2}(?:[.,][0-9]+)?(?![0-9:])`,
-    '(?<= at )0x[0-9a-fA-F]+',
-    String.raw`(?<=duration_ms:? )[0-9]+(?:\.[0-9]+)?`,
-    String.raw`(?<= in )[0-9]+(?:\.[0-9]+)? ?m?s(?![a-zA-Z])`,
-    String.raw`\([0-9]+(?:\.[0-9]+)?ms\)`,
-  ].join('|'),
-  'g',
-);
+const STAMP = String.raw`(?:[0-9]{4}[-/][0-9]{2}[-/][0-9]{2}[T ])?[0-9]{2}:[0-9]{2}:[0-9]{2}(?:[.,][0-9]+)?(?:Z|[+-][0-9]{2}:?[0-9]{2})?`;
+const RUN_TIME = String.raw`(?:[0-9]+[.][0-9]+ ?(?:seconds?|m?s)|[0-9]+ ?ms)`;
+// What changes from one run to the next without meaning anything changed. Text
+// in a capturing group is kept, the rest of the match is blanked. Lines are matched
+// one by one: "^" and "$" are the ends of a line.
+export const VOLATILE = [
+  // log line
+  String.raw`^(\[?)${STAMP}(?=.*\b(?:DEBUG|INFO|WARN|WARNING|ERROR|FATAL|[Ee]rror|[Ff]ailed|[Rr]efused|[Dd]enied|timed out)\b)`,
+  // wget
+  String.raw`^(--)${STAMP}(?=--)`,
+  // Python object
+  String.raw`( at )0x[0-9a-fA-F]+(?=>)`,
+  // node --test
+  String.raw`(duration_ms"?:? ?)[0-9.]+`,
+  // unittest
+  String.raw`^(Ran [0-9]+ tests? in )${RUN_TIME}`,
+  // pytest
+  String.raw`([0-9] (?:passed|failed|skipped|deselected|xfailed|xpassed|warnings?|errors?) in )[0-9.]+s(?: \([0-9:]+\))?`,
+  // go test, Jest, Vitest
+  String.raw`^( *(?:[✓✔✕×✖❯]|ok|PASS|FAIL|--- [A-Z]+:)(?:[ \t].*)?)[ \t]\(?${RUN_TIME}\)?$`,
+  // Mocha
+  String.raw`^( *[0-9]+ passing )\([0-9]+(?:ms|s|m)\)`,
+  // Jest, Vitest, PHPUnit
+  String.raw`^( *(?:Time:|Duration) +)(?:${RUN_TIME}|[0-9:]+[.][0-9]+)(?:, estimated [0-9]+ s| \((?:transform|import|setup|collect|tests|environment|prepare|worker) .*\))?`,
+  // Vitest
+  String.raw`^( *Start at +)[0-9:]+$`,
+  // Maven
+  String.raw`(Time elapsed: |Total time: +)[0-9.:]+ (?:s|min)|(Finished at: )${STAMP}`,
+  // RSpec, Cargo, Vite
+  String.raw`^([^\w\n]{0,4}(?:Finished|Done|built)(?: .*)? in |.*; finished in )(?:[0-9]+ minutes? )?${RUN_TIME}(?: \(files took .*\))?`,
+  // Gradle, npm
+  String.raw`^((?:BUILD [A-Z]+|up to date.*|added .*) in )(?:[0-9]+m )?[0-9]+m?s`,
+  // curl
+  String.raw`((?:timed out|port [0-9]+) after )[0-9]+ (?:ms|milliseconds)`,
+  // shell
+  String.raw`^((?:real|user|sys)\s)[0-9]+m[0-9.]+s`,
+];
 
 /**
  * Return { decision: 'continue' | 'stop', reason, cycle, repeats }.
  *
  * "steps" is the run so far, oldest first: { tool, args, result }.
  * "patience" maps a tool name to the identical repeats it is allowed to reach.
+ * "volatile" lists the regular expressions of what to blank in results.
  * "cycle" is the length of the block that repeats, null without a loop.
  */
-export function check(steps, { maxSteps = MAX_STEPS, repeats = REPEATS, patience = {} } = {}) {
+export function check(steps, { maxSteps = MAX_STEPS, repeats = REPEATS, patience = {}, volatile = VOLATILE } = {}) {
   if (!steps?.length) return answer('continue', 'there is no step yet');
+  const pattern = new RegExp(volatile.join('|'), 'gm');
   for (let period = 1; period <= Math.min(MAX_PERIOD, steps.length); period++) {
     let wanted;
     let keys;
@@ -59,15 +91,15 @@ export function check(steps, { maxSteps = MAX_STEPS, repeats = REPEATS, patience
         ...steps.slice(-period).map(({ tool }) => (Object.hasOwn(patience, tool) ? patience[tool] : repeats)),
       );
       if (steps.length < period * wanted) continue;
-      keys = steps.slice(-period * wanted).map(key);
+      keys = steps.slice(-period * wanted).map((step) => key(step, pattern));
     } catch {
       return answer('stop', 'a step cannot be read');
     }
     if (keys.every((k, i) => k === keys[i % period])) {
       const reason =
         period === 1
-          ? 'the same call gave the same result again and again'
-          : 'the same sequence of calls and results keeps coming back';
+          ? 'the same call keeps giving the same result, apart from the values listed as volatile'
+          : 'the same calls and results keep coming back, apart from the values listed as volatile';
       return answer('stop', reason, period, wanted);
     }
   }
@@ -75,18 +107,22 @@ export function check(steps, { maxSteps = MAX_STEPS, repeats = REPEATS, patience
   return answer('continue', 'no repeat long enough at the end of the run');
 }
 
-function key({ tool, args, result }) {
+function key({ tool, args, result }, pattern) {
   if (typeof tool !== 'string') throw new TypeError('a step needs a tool name');
-  const text = typeof result === 'string' ? result : stable(result);
-  return JSON.stringify([tool, stable(args), text.replace(VOLATILE, '~')]);
+  // The groups come first, then the position of the match, which is a number.
+  const blank = (text) =>
+    text.replace(pattern, (_, ...found) => found.slice(0, found.findIndex(Number.isInteger)).join(''));
+  return JSON.stringify([tool, stable(args), blank(stable(result, blank))]);
 }
 
 // JSON with object keys in order, so that {a, b} and {b, a} are the same call.
-const stable = (value) =>
-  JSON.stringify(value ?? null, (_, v) =>
-    v && typeof v === 'object' && !Array.isArray(v)
+// "blank" sees each text inside, where a line still starts and ends as printed.
+const stable = (value, blank = (text) => text) =>
+  JSON.stringify(value ?? null, (_, v) => {
+    if (typeof v === 'string') return blank(v);
+    return v && typeof v === 'object' && !Array.isArray(v)
       ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]]))
-      : v,
-  );
+      : v;
+  });
 
 const answer = (decision, reason, cycle = null, repeats = null) => ({ decision, reason, cycle, repeats });
