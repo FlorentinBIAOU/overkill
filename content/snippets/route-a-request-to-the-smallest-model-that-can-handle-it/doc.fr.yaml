@@ -1,0 +1,52 @@
+# Traductions des docstrings d'en-tête, servies sur les pages françaises.
+
+n0: |
+  Choisir le plus petit modèle par tâche, dans une table mesurée sur vos propres
+  exemples.
+
+  Niveau N0. Le code qui envoie une demande sait en général de quelle tâche il
+  s'agit : le bouton « résumer », l'écran « traduire », l'extraction de la nuit.
+  Le choix se fait donc par tâche, à l'avance, et rien ne devine la difficulté
+  d'une demande à ses mots.
+
+  build_table() reçoit des essais : les mêmes demandes données à chaque modèle et,
+  pour chaque réponse, si vous l'avez acceptée. Un modèle plus petit obtient la
+  tâche quand il coûte moins que le plus gros, ses échecs payés. « error_cost » est
+  ce que vous coûte une mauvaise réponse, dans l'unité de « prices ». L'estimation
+  est pessimiste pour le petit modèle et optimiste pour le plus gros (intervalle de
+  Wilson à 95 %) : une poignée d'exemples ne suffit pas, et plus une erreur coûte
+  cher, plus il en faut.
+
+  route() lit ensuite la table. Avant elle, « rules » attrape les phrases qui n'ont
+  besoin d'aucun modèle, et seulement quand la phrase est toute la demande. N'y
+  mettez que ce qui garde le même sens hors de sa conversation : ce n'est pas le cas
+  de « oui ». Une tâche jamais mesurée, ou une demande plus longue que tout ce que
+  le modèle choisi a réussi, va au plus gros modèle.
+
+  Passez dans « request » tout le texte que le modèle lira, conversation et pièces
+  jointes comprises. La table vaut ce que valent les personnes qui ont accepté les
+  réponses, et elle se périme quand un modèle, une consigne ou le genre de demandes
+  change.
+
+n1: |
+  Deviner, aux mots d'une demande, quel modèle vaut la peine d'être appelé.
+
+  Niveau N1. Pour la boîte ouverte, là où la tâche ne dit rien : une question y est
+  triviale, la suivante est difficile. Pour chaque modèle, un classifieur linéaire
+  sur TF-IDF apprend de vos essais à quelles demandes il a répondu de façon
+  acceptable, puis estime sa chance sur la nouvelle. La demande va là où le prix,
+  plus le coût attendu d'une mauvaise réponse, est le plus bas ; « error_cost » est
+  dans l'unité de « prices ».
+
+  Il lui faut bien plus d'essais qu'à la table de N0 : train() refuse moins de
+  « min_trials » demandes distinctes par modèle, parce qu'en dessous de quelques
+  centaines les mots n'apprennent guère plus que la longueur de la demande. Une
+  demande faite surtout de mots absents des essais va au plus gros modèle :
+  l'estimation y serait le taux de réussite moyen, pas un avis sur la demande.
+
+  Passez dans « request » tout le texte que le modèle lira. Un modèle plus petit est
+  écarté quand ce texte est plus long que tout ce qu'il a réussi.
+
+  Il lit des mots, pas une difficulté. Deux demandes faites des mêmes mots reçoivent
+  le même modèle, quoi que dise leur ordre. Et celui qui écrit la demande peut la
+  dévier, en ajoutant des mots que les essais associent à un modèle.

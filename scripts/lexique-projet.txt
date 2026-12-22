@@ -647,3 +647,4 @@ confirmed
 soleau
 openssl
 benali
+mixtral
