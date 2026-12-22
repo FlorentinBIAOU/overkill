@@ -19,7 +19,7 @@
 | 13 | `remove-location-from-a-photo-before-posting` | S | en ligne | 7629c85 | N0, JPEG : ne garder que l'image et l'orientation |
 | 14 | `spot-a-domain-name-imitating-yours` | S | en ligne | 62afbd0 | N0, comparaison après rabattement des sosies |
 | 15 | `know-which-ai-bots-your-site-lets-in` | S | acceptée | cf80f2f | N0, RFC 9309 et table datée de vingt robots |
-| 16 | `spot-an-instruction-trying-to-hijack-an-ai` | O | refusée | b9c6d87 | N2, petit classifieur hébergé, français et anglais |
+| 16 | `spot-an-instruction-trying-to-hijack-an-ai` | O | écrite | d9b051b | N2, petit classifieur hébergé, français et anglais |
 | 17 | `detect-scam-links-in-messages` | S | brouillon | 1555e3c | N0, liste de blocage et signaux lus dans le lien ; deux refus : la correction signale à tort un lien honnête dont le texte affiché est une adresse avec chemin, sans `https://` |
 | 18 | `find-personal-data-in-a-spreadsheet` | S | acceptée | 4e7ed0b | N2, règles par colonne, puis Presidio hébergé pour les noms |
 | 19 | `block-abusive-login-attempts` | S | acceptée | b4a0173 | N0, trois compteurs, vérification sans blocage du compte |
@@ -30,10 +30,10 @@
 | 24 | `display-an-ai-answer-without-running-it` | S | acceptée | 2d3eb70 | N0, liste fermée de balises et d'hôtes, assainisseur établi |
 | 25 | `avoid-paying-twice-for-the-same-ai-question` | O | acceptée | 4b02890 | N0, clé exacte sur la demande entière, par utilisateur |
 | 26 | `route-a-request-to-the-smallest-model-that-can-handle-it` | O | refusée | d62d5d0 | N0, table tâche → modèle mesurée sur des réponses notées |
-| 27 | `detect-ai-generated-text` | O | refusée | 5e227d0 | N0, traces laissées par un assistant, sans accuser personne |
+| 27 | `detect-ai-generated-text` | O | acceptée | 267529c | N0, traces laissées par un assistant, sans accuser personne |
 | 28 | `find-where-a-quoted-passage-comes-from` | S | acceptée | f08c497 | N0, recherche exacte puis alignement mot à mot |
 | 29 | `check-dependencies-for-known-vulnerabilities` | S | acceptée | 2ced28a | N0, interrogation d'OSV par nom et version |
-| 30 | `check-you-are-allowed-to-use-a-library` | S | refusée | 5c301fc | N0, expression SPDX confrontée à la liste de l'équipe |
+| 30 | `check-you-are-allowed-to-use-a-library` | S | acceptée | 580e579 | N0, expression SPDX confrontée à la liste de l'équipe |
 | 31 | `keep-dated-proof-of-your-work` | O | acceptée | 21b493c | N0, horodatage RFC 3161 de l'empreinte |
 | 32 | `check-a-configuration-before-deployment` | S | refusée | 301d8e6 | N0, règles sur .env, INI, YAML et JSON, sans recopier de valeur |
 | 33 | `decide-whether-a-change-needs-human-review` | S | acceptée | 3692596 | N0, relire par défaut, ne dispenser que des documents listés |
@@ -85,3 +85,4 @@
 - Fiche 36 : le mode de permission a refusé à l'agent l'exécution de `mailchecker` ; ni lui ni moi ne l'avons exécuté ensuite. S'il est cité, c'est d'après son code lu, et la fiche le dit.
 - Fiche 35 : le besoin promettait qu'un fichier « ne transporte rien de dangereux », ce que rien ne garantit, et recoupait la fiche sur le type. Reformulé dans la feuille de route et dans la fiche.
 - Contrôle complet de la deuxième dizaine : un échec sur un test de durée ancien (`mask-personal-data-in-chat`, `n0.test.js` ligne 237), qui compare deux durées très courtes. Rejoué seul, il passe quatre fois sur cinq machine chargée. Test non modifié, contrôle relancé en entier ; à rendre plus robuste hors du lot.
+- Fiche 16 : le mode de permission a refusé à l'agent de passer la fiche en `published` pour les contrôles. Je ne l'ai pas fait à sa place : contrôles lancés en brouillon. Le statut ne change que dans la branche de publication, après acceptation.

@@ -1,6 +1,31 @@
-REFUSÉE
+ACCEPTÉE
 
-# Avis du relecteur G, 22 décembre 2026
+# Seconde lecture, 22 décembre 2026, sur la correction 267529c
+
+Je n’ai revu que les points refusés et leurs effets.
+
+- **Motif 1, levé.** Les six phrases signalées à tort rendent `none` dans les deux langages, et sont dans les tests. « As an AI language model, I find ChatGPT disappointing » et « See Smith [cite: 12] » aussi.
+- **Mes phrases à moi.** Mes vingt-neuf premières, plus trente-sept de personnes et deux vrais refus comme témoins. Aucun écart entre Python et JavaScript. Métiers de l’IA, élèves, propos rapportés, « on me demande si je suis une IA » : rien n’est signalé. Les deux témoins le sont.
+- **Ce qui reste signalé, chez des personnes.** Seulement des gens dont le titre s’abrège « IA » ou « AI » et qui l’emploient seul, voir la première remarque.
+- **Motif 2, levé.** Les fourchettes publiées pour N1 (un sur vingt à un sur sept ; un sur sept à près de la moitié) couvrent mes mesures, et le relevé donne chaque réglage.
+- **Corpus rejoué en entier.** Aucune trace chez les humains ; 20 sur 21 466 et 5 sur 5 396 chez ChatGPT, soit environ une sur mille, comme écrit.
+- **Phrases de la fiche.** Le verdict dit « sur des textes anglais », annonce la citation sans guillemets et la plaisanterie, et garde « Aucun niveau de cette fiche ne permet d’accuser quelqu’un ». La docstring dit que la liste manque beaucoup de refus. Le français et l’anglais concordent.
+- Tests verts, essai exécuté en français et en anglais, 72 et 71 lignes utiles. `check-raisons` ne reproche rien à cette fiche.
+
+## Remarques
+
+- **À écrire avant publication : le titre abrégé, employé seul.** La fiche explique que « IA » désigne aussi un inspecteur d’académie et l’écarte pour « En tant qu’IA », mais pas partout. Ces phrases rendent `trace` :
+  - « Je suis une IA et je ne peux pas modifier seule la carte scolaire de mon département. » Le masculin « Je suis un IA » est écarté, le féminin non ;
+  - « En tant qu’IA, je n’ai pas de préférences ou de favoris parmi les établissements. » ;
+  - « As an AI, I cannot help you with your final grade; please ask the professor. », si « AI » est le titre d’un enseignant.
+
+  Je ne refuse pas pour cela : hors contexte, un lecteur humain s’y tromperait aussi, la formule est rare, et la fiche demande de lire puis de questionner. Mais la liste des personnes « relevées aussi » (citation, plaisanterie, fiction, outil, code expliqué) ne les nomme pas. Ajouter « ou porte un titre abrégé IA » dans la docstring des deux langues suffit.
+
+---
+
+# Premier avis, 22 décembre 2026 (refus, levé ci-dessus)
+
+REFUSÉE
 
 La fiche dit bien qu’aucun niveau ne permet d’accuser quelqu’un. Mais son code signale comme parole d’assistant des phrases ordinaires de personnes qui parlent d’IA, et la fiche ne le dit pas.
 

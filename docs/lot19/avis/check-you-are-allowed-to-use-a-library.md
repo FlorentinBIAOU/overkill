@@ -1,6 +1,23 @@
-REFUSÉE
+ACCEPTÉE
 
-# Avis du relecteur G, 22 décembre 2026
+# Seconde lecture, 22 décembre 2026, sur la correction 580e579
+
+Je n’ai revu que les points refusés et leurs effets.
+
+- **Motif 1, levé.** Avec `numpy@2.3.4`, `pandas@3.0.5` et `scipy@1.18.1` dans la table, les trois paquets installés passent, et les 16 autres refus restent, en Python comme en JavaScript. Avec `numpy@2.3.5`, numpy revient à l’examen.
+- **La nouvelle clé n’ouvre pas de trou.** Elle ne fait pas passer une expression lisible hors liste (« GPL-3.0-only »), ni une licence absente, ni un alias vers une licence hors liste. `numpy` sans version ne fait rien.
+- **La coupure se voit.** Le texte finit par « … » après 80 caractères, et la docstring dit qu’il ne peut pas servir de clé.
+- **L’essai** montre désormais jusText, dont c’est bien la déclaration, et non plus un faux texte de pandas.
+- **Motif 2, levé.** Le scénario n’attribue plus d’erreur à un modèle : il dit que « OR » passe et « AND » non avec MIT seule, ce que le code rend. La raison de N3 ne suppose plus rien d’un modèle non plus.
+- Le verdict dit la limite : une version vérifiée à la fois. Le français et l’anglais concordent. Aucun conseil juridique.
+- Mes trente-deux déclarations du premier avis : aucune acceptation à tort. La marque d’ordre des octets est maintenant traitée pareil dans les deux langages, et « MIT Or ISC » est expliqué.
+- Tests verts, essai exécuté en français et en anglais, 74 et 71 lignes utiles. `check-raisons` ne reproche rien à cette fiche.
+
+---
+
+# Premier avis, 22 décembre 2026 (refus, levé ci-dessus)
+
+REFUSÉE
 
 Le calcul des expressions est juste et ne laisse rien passer à tort. Le refus porte sur deux phrases de la page que les faits démentent ou ne soutiennent pas.
 
