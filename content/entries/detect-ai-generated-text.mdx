@@ -55,8 +55,8 @@ rungs:
   - level: N2
     available: false
     unavailable_reason:
-      fr: "Il existe un détecteur ouvert qui lit le français. Dans l’article de ses auteurs, il prend pour une machine près de quatre réponses humaines sur dix quand elles sont écrites à la manière de ChatGPT. En anglais, sept détecteurs ont signalé en moyenne 61,22 % de copies humaines du TOEFL, un examen pour non-natifs."
-      en: "An open detector that reads French does exist. In its authors’ own paper, it takes nearly four human answers in ten for a machine when they are written in the manner of ChatGPT. In English, seven detectors flagged on average 61.22% of human essays from the TOEFL, an exam for non-native speakers."
+      fr: "Il existe un détecteur ouvert qui lit le français. Dans l’article de ses auteurs, il prend pour une machine près de quatre réponses humaines sur dix quand elles sont écrites à la manière de ChatGPT. En anglais, sept détecteurs ont signalé en moyenne 61,22 % de copies humaines du TOEFL, un examen pour non-natifs. Une étude de l’université de Chicago mesure pour un détecteur commercial, Pangram, un taux de fausses alertes proche de zéro, mais aucune mesure indépendante n’a été trouvée pour le français de non-natifs."
+      en: "An open detector that reads French does exist. In its authors’ own paper, it takes nearly four human answers in ten for a machine when they are written in the manner of ChatGPT. In English, seven detectors flagged on average 61.22% of human essays from the TOEFL, an exam for non-native speakers. A University of Chicago study measures a false alarm rate close to zero for one commercial detector, Pangram, but no independent measurement was found for French written by non-native speakers."
 
   - level: N3
     available: false
@@ -65,8 +65,8 @@ rungs:
       en: "Asking a general-purpose model “did an AI write this?” returns an opinion with nothing to show for it and no known error rate on your texts. You would have to measure it like any detector, and the person’s text would go to a provider."
 
 verdict_rationale:
-  fr: "N0, faute de mieux : il rate presque tout, et une citation sans guillemets ou une plaisanterie peut le tromper, mais son alarme montre un passage que chacun peut lire. Sur des textes anglais, OpenAI annonçait pour son propre détecteur, retiré depuis, 26 % de textes de machine reconnus et 9 % de textes humains signalés à tort ; si un texte sur dix vient d’une machine, 76 % de ces alertes visent une personne. Aucun niveau de cette fiche ne permet d’accuser quelqu’un."
-  en: "N0, for want of better: it misses nearly everything, and a quotation without marks or a joke can fool it, but its alarm points to a passage anyone can read. On English texts, OpenAI reported that its own detector, since withdrawn, caught 26% of machine texts and wrongly flagged 9% of human ones; if one text in ten comes from a machine, 76% of those alarms land on a person. No level in this entry is grounds for accusing anyone."
+  fr: "N0, faute de mieux : il rate presque tout, et une citation sans guillemets ou une plaisanterie peut le tromper, mais son alarme montre un passage que chacun peut lire. Essayé sur des réponses de ChatGPT en français, il ne trouve une trace que dans environ une sur mille. Ces textes datent de 2023 et sont surtout traduits de l’anglais. Sur des textes anglais, OpenAI annonçait pour son propre détecteur, retiré depuis, 26 % de textes de machine reconnus et 9 % de textes humains signalés à tort ; si un texte sur dix vient d’une machine, 76 % de ces alertes visent une personne. Aucun niveau de cette fiche ne permet d’accuser quelqu’un."
+  en: "N0, for want of better: it misses nearly everything, and a quotation without marks or a joke can fool it, but its alarm points to a passage anyone can read. Tried on ChatGPT answers in French, it finds a trace in only about one in a thousand. Those texts date from 2023 and are mostly translated from English. On English texts, OpenAI reported that its own detector, since withdrawn, caught 26% of machine texts and wrongly flagged 9% of human ones; if one text in ten comes from a machine, 76% of those alarms land on a person. No level in this entry is grounds for accusing anyone."
 
 further_reading:
   - label: "Wikipédia (en anglais) — Signs of AI writing, et ce que ces signes ne prouvent pas"
@@ -98,18 +98,3 @@ sources:
   - label: "Pangram, rapport technique (lu, chiffres du vendeur) : aucune fausse alerte sur les mêmes 91 copies du TOEFL ; pour le français, un taux de bonnes réponses, sans taux de fausses alertes"
     url: "https://arxiv.org/abs/2402.14873"
 ---
-
-Le code a été passé sur près de cinquante mille réponses humaines en français et
-plus de vingt mille réponses de ChatGPT, à l’écart de celles qui ont servi à
-l’ajuster. Il n’a signalé aucune réponse humaine, et a trouvé une trace dans
-environ une réponse de ChatGPT sur mille. Ces textes datent de 2023 et sont
-pour la plupart traduits de l’anglais ; les codes de référence, apparus depuis, n’y
-figurent pas, et on y parle peu d’IA. Une soixantaine de phrases de personnes qui
-parlent d’IA ou de leur métier, écrites pour cette fiche, font donc partie des tests :
-aucune n’est signalée.
-
-Les détecteurs commerciaux ont progressé depuis 2023. Une étude de l’université de
-Chicago mesure pour l’un d’eux, Pangram, un taux de fausses alertes proche de zéro
-sur ses propres textes. Pour le français écrit par des non-natifs, cette fiche n’a
-pas trouvé de mesure indépendante. Un taux faible ne change pas la nature du
-résultat : c’est une raison de relire, pas une preuve contre quelqu’un.

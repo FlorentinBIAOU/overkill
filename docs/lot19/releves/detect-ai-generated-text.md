@@ -15,7 +15,7 @@
 | 8 | N1 | selon le réglage, d’un humain sur vingt à un sur sept ; au ton posé, d’un sur sept à près de la moitié | mesurée hors test, voir plus bas | — |
 | 9 | N2 | près de quatre réponses humaines sur dix | non testable : modèle non exécuté, tableau 3 d’Antoun et al. | — |
 | 10 | N3 | avis sans pièce ni taux connu | non testable : aucun appel de modèle | — |
-| 11 | corps | aucune réponse humaine signalée, une réponse de ChatGPT sur mille | mesurée hors test, voir plus bas | — |
+| 11 | verdict_rationale | une réponse de ChatGPT sur mille | mesurée hors test, voir plus bas | — |
 
 Choix R3 : le premier geste d’un développeur est un détecteur en ligne ou un modèle ouvert. Le
 premier envoie le texte à un tiers ; le second n’a pas été exécuté (ni torch ni transformers ici).
