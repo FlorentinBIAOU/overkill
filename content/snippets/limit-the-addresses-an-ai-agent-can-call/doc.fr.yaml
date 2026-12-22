@@ -5,7 +5,9 @@ n0: |
   s'il est public.
 
   Niveau N0. L'hôte est comparé à votre liste comme un nom entier : un texte qui
-  commence seulement par un nom autorisé est refusé. Le nom est ensuite résolu une
+  commence seulement par un nom autorisé est refusé. Un nom accentué se compare sous
+  la forme que garde le DNS, « xn--… » : « straße » et « strasse » restent deux noms
+  différents. Le nom est ensuite résolu une
   seule fois, toutes les adresses trouvées doivent être publiques, et la connexion
   va vers ces adresses-là : une réponse DNS qui change après coup reste sans effet.
   Le client ne suit jamais une redirection de lui-même : chacune repasse par les
@@ -15,7 +17,9 @@ n0: |
   aussi « www. », et l'hôte vers lequel les téléchargements redirigent. Un service
   interne est refusé même inscrit. Un site joint par une adresse 64:ff9b::, sur un
   réseau uniquement IPv6, l'est aussi. Seul GET en https sur le port 443 est
-  traité, sans identifiants et sans relais (proxy).
+  traité, sans identifiants et sans relais (proxy). Un nom qui contient un caractère
+  invisible ou un « ẞ » majuscule n'est accepté que sous sa forme « xn-- ». Une longue
+  page peut dépasser MAX_BYTES et revient en « failed » : relevez-le au besoin.
 
   Non vu : ce que l'agent écrit dans une adresse autorisée, qui part avec la
   demande ; ce qu'un site autorisé en fait, par exemple relayer vers un autre

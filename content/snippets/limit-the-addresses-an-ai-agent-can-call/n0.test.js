@@ -166,6 +166,31 @@ test('un nom accentué se compare sous ses deux écritures', async () => {
   }
 });
 
+test('deux noms que le DNS distingue restent deux noms', async () => {
+  // « ß » n'est pas « ss », ni « ς » « σ » : la demande part vers le nom inscrit, ou ne part pas.
+  for (const [inscrit, demande, envoye] of [
+    ['straße.example', 'straße.example', 'xn--strae-oqa.example'], ['xn--strae-oqa.example', 'STRAßE.example', 'xn--strae-oqa.example'],
+    ['straße.example', 'strasse.example', null], ['strasse.example', 'straße.example', null],
+    ['οδος.example', 'οδος.example', 'xn--pxavbm.example'], ['οδοσ.example', 'οδος.example', null],
+    ['οδοσ.example', 'ΟΔΟΣ.example', 'xn--pxavbq.example'], ['münchen.example', 'MÜNCHEN.example', 'xn--mnchen-3ya.example'],
+    ['strasse.example', 'stra\u1e9ee.example', null], ['strasse.example', 'stras\u00adse.example', null],
+    ['strasse.example', 'stras\u200dse.example', null]]) {
+    const m = monde();
+    assert.equal((await m.appeler(`https://${demande}/x`, [inscrit])).reason, envoye ? OUI : ABSENT, inscrit + demande);
+    assert.deepEqual(m.envois.map(([hote]) => hote), envoye ? [envoye] : [], inscrit + demande);
+  }
+  await assert.rejects(fetchAllowed('https://strasse.example/', ['stra\u1e9ee.example']), /allowedHosts must be/);
+});
+
+test("le chemin part tel que JavaScript l'écrit", async () => {
+  // Le même hôte, une écriture du chemin propre au langage : voir la suite Python.
+  for (const [suite, cible] of [['/a/../b', '/b'], ['/?q="a"|b{c}', '/?q=%22a%22|b{c}'], ["/?q=l'eau", '/?q=l%27eau'], ['/a?', '/a']]) {
+    const m = monde();
+    assert.equal((await m.appeler('https://api.meteo.example' + suite)).reason, OUI);
+    assert.deepEqual(m.envois, [['api.meteo.example', cible, [PUBLIQUE]]]);
+  }
+});
+
 test("ce qui n'est pas une adresse https simple", async () => {
   for (const url of ['', null, 12, 'api.meteo.example', 'http://api.meteo.example/', 'ftp://api.meteo.example/', 'file:///etc/hostname',
     'https://', 'https:///api.meteo.example/', 'https:api.meteo.example', 'https://api.meteo.example:8443/',

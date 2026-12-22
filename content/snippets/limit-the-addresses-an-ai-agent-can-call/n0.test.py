@@ -185,6 +185,30 @@ def test_un_nom_accentue_se_compare_sous_ses_deux_ecritures():
             assert Monde().appeler(url, [inscrit])["reason"] == OUI, (inscrit, url)
 
 
+def test_deux_noms_que_le_dns_distingue_restent_deux_noms():
+    """« ß » n'est pas « ss », ni « ς » « σ » : la demande part vers le nom inscrit, ou ne part pas."""
+    for inscrit, demande, envoye in [
+            ("straße.example", "straße.example", "xn--strae-oqa.example"), ("xn--strae-oqa.example", "STRAßE.example", "xn--strae-oqa.example"),
+            ("straße.example", "strasse.example", None), ("strasse.example", "straße.example", None),
+            ("οδος.example", "οδος.example", "xn--pxavbm.example"), ("οδοσ.example", "οδος.example", None),
+            ("οδοσ.example", "ΟΔΟΣ.example", "xn--pxavbq.example"), ("münchen.example", "MÜNCHEN.example", "xn--mnchen-3ya.example"),
+            ("strasse.example", "stra\u1e9ee.example", None), ("strasse.example", "stras\u00adse.example", None),
+            ("strasse.example", "stras\u200dse.example", None)]:
+        monde = Monde()
+        assert monde.appeler(f"https://{demande}/x", [inscrit])["reason"] == (OUI if envoye else ABSENT), (inscrit, demande)
+        assert [hote for hote, *_ in monde.envois] == ([envoye] if envoye else []), (inscrit, demande)
+    with pytest.raises(ValueError, match="allowed_hosts must be"):
+        fetch_allowed("https://strasse.example/", ["stra\u1e9ee.example"])
+
+
+def test_le_chemin_part_tel_que_python_l_ecrit():
+    """Le même hôte, une écriture du chemin propre au langage : voir la suite JavaScript."""
+    for suite, cible in [("/a/../b", "/a/../b"), ('/?q="a"|b{c}', "/?q=%22a%22%7Cb%7Bc%7D"), ("/?q=l'eau", "/?q=l'eau"), ("/a?", "/a?")]:
+        monde = Monde()
+        assert monde.appeler("https://api.meteo.example" + suite)["reason"] == OUI
+        assert monde.envois == [("api.meteo.example", cible, [PUBLIQUE])]
+
+
 def test_ce_qui_n_est_pas_une_adresse_https_simple():
     for url in ["", None, 12, "api.meteo.example", "http://api.meteo.example/", "ftp://api.meteo.example/", "file:///etc/hostname",
                 "https://", "https:///api.meteo.example/", "https:api.meteo.example", "https://api.meteo.example:8443/",

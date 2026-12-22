@@ -2,15 +2,18 @@
 Fetch a web address for an agent only if you listed its host and it is public.
 
 Rung N0. The host is compared with your list as a whole name: text that merely
-starts with an approved name is refused. The name is then resolved once, every
-address found must be public, and the connection goes to those same addresses, so
-a DNS answer that changes afterwards has no effect. The client never follows a
-redirect by itself: each one goes through the same checks.
+starts with an approved name is refused. An accented name is compared in the form
+DNS stores, "xn--...", so "straße" and "strasse" stay two different names. The name
+is then resolved once, every address found must be public, and the connection goes
+to those same addresses, so a DNS answer that changes afterwards has no effect. The
+client never follows a redirect by itself: each one goes through the same checks.
 
 The refusals you will meet first. A subdomain is another host: list "www." too,
 and the host that downloads redirect to. An internal service is refused even when
 listed. So is a site reached through 64:ff9b:: addresses, on IPv6-only networks.
-Only GET over https on port 443 is handled, with no credentials and no proxy.
+Only GET over https on port 443 is handled, with no credentials and no proxy. A
+name with an invisible character or a capital "ẞ" is accepted only in its "xn--"
+form. A long page can pass MAX_BYTES and comes back as "failed": raise it if needed.
 
 Not seen: what the agent writes into an approved address, which leaves with the
 request; what an approved site does with it, such as relaying to another site;
@@ -29,15 +32,17 @@ import re
 import socket
 import ssl
 from ipaddress import ip_address, ip_network
+from unicodedata import category, normalize
 from urllib.parse import quote, urljoin
 
 MAX_BYTES = 1_000_000
 MAX_REDIRECTS = 3
 TIMEOUT = 10
 # Host, optional port 443, then the path and query, then a fragment that is not sent.
-ADDRESS = re.compile(
-    r"https://([^\s\x00-\x1f\\/?#@:%\[\]]+)(?::443)?([/?][^\s\x00-\x1f\\#]*)?(?:#[^\s\x00-\x1f]*)?", re.IGNORECASE)
+ADDRESS = re.compile(r"(?i)https://([^\s\x00-\x1f\\/?#@:%\[\]]+)(?::443)?([/?][^\s\x00-\x1f\\#]*)?(?:#[^\s\x00-\x1f]*)?")
 HOST_NAME = re.compile(r"([a-z0-9_-]+\.)+[a-z][a-z0-9-]*")
+# With control and space characters, what URL libraries drop or read in different ways inside a name.
+INVISIBLE = re.compile("[\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u1e9e\u3164\ufe00-\ufe0f\uffa0\U000e0100-\U000e01ef]")
 # IANA special-purpose blocks, multicast, and 168.63.129.16, which serves Azure machines.
 NOT_PUBLIC = [ip_network(block) for block in (
     "0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 168.63.129.16/32 169.254.0.0/16 172.16.0.0/12 192.0.0.0/24 "
@@ -115,7 +120,9 @@ def https_get(host, target, addresses):
 
 
 def _ascii(name):
-    try:
-        return name.encode("idna").decode().lower().removesuffix(".")
-    except UnicodeError:
+    """The name as DNS stores it. Python's "idna" codec turns "ß" into "ss", another domain."""
+    if INVISIBLE.search(name) or any(category(c)[0] in "CZ" for c in name):
         return ""
+    folded = "".join(c if c in "ßς" else normalize("NFKC", c).casefold() for c in name)
+    labels = normalize("NFKC", folded).replace("。", ".").removesuffix(".").split(".")
+    return ".".join(name if name.isascii() else "xn--" + name.encode("punycode").decode() for name in labels)

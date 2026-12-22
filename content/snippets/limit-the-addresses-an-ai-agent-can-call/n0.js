@@ -2,15 +2,18 @@
  * Fetch a web address for an agent only if you listed its host and it is public.
  *
  * Rung N0. The host is compared with your list as a whole name: text that merely
- * starts with an approved name is refused. The name is then resolved once, every
- * address found must be public, and the connection goes to those same addresses, so
- * a DNS answer that changes afterwards has no effect. The client never follows a
- * redirect by itself: each one goes through the same checks.
+ * starts with an approved name is refused. An accented name is compared in the form
+ * DNS stores, "xn--...", so "straße" and "strasse" stay two different names. The name
+ * is then resolved once, every address found must be public, and the connection goes
+ * to those same addresses, so a DNS answer that changes afterwards has no effect. The
+ * client never follows a redirect by itself: each one goes through the same checks.
  *
  * The refusals you will meet first. A subdomain is another host: list "www." too,
  * and the host that downloads redirect to. An internal service is refused even when
  * listed. So is a site reached through 64:ff9b:: addresses, on IPv6-only networks.
- * Only GET over https on port 443 is handled, with no credentials and no proxy.
+ * Only GET over https on port 443 is handled, with no credentials and no proxy. A
+ * name with an invisible character or a capital "ẞ" is accepted only in its "xn--"
+ * form. A long page can pass MAX_BYTES and comes back as "failed": raise it if needed.
  *
  * Not seen: what the agent writes into an approved address, which leaves with the
  * request; what an approved site does with it, such as relaying to another site;
@@ -35,6 +38,8 @@ const TIMEOUT_MS = 10_000;
 // Host, optional port 443, then the path and query, then a fragment that is not sent.
 const ADDRESS = /^https:\/\/([^\s\x00-\x1f\\/?#@:%[\]]+)(?::443)?([/?][^\s\x00-\x1f\\#]*)?(?:#[^\s\x00-\x1f]*)?$/i;
 const HOST_NAME = /^([a-z0-9_-]+\.)+[a-z][a-z0-9-]*$/;
+// What cannot be in a host name, control and space characters, and what URL libraries drop or read in different ways inside a name.
+const UNSAFE = /[\p{C}\p{Z}\p{Default_Ignorable_Code_Point}\u1e9e\\/?#@:%[\]]/u;
 // IANA special-purpose blocks, multicast, and 168.63.129.16, which serves Azure machines.
 const NOT_PUBLIC = blockList(
   '0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 168.63.129.16/32 169.254.0.0/16 172.16.0.0/12 192.0.0.0/24 ' +
@@ -113,7 +118,6 @@ function blockList(blocks) {
   return list;
 }
 
-function ascii(name) {
-  const plain = !/[\s\x00-\x1f\\/?#@:%[\]]/.test(name) && URL.canParse(`https://${name}`);
-  return plain ? new URL(`https://${name}`).hostname.replace(/\.$/, '') : '';
-}
+/** The name as DNS stores it, or an empty text. */
+const ascii = (name) =>
+  !UNSAFE.test(name) && URL.canParse(`https://${name}`) ? new URL(`https://${name}`).hostname.replace(/\.$/, '') : '';

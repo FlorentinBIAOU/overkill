@@ -48,14 +48,37 @@ retenue : `~1 s`, dominée par le site appelé et par ce réseau.
 ## Essais hors tests
 
 - 40 000 adresses tirées au hasard et 43 856 adresses IP, dans les deux langages :
-  décisions, raisons et adresses IP identiques. Seul écart : un « ? » final sans
-  paramètre, gardé en Python, retiré en JavaScript.
+  décisions, raisons et adresses IP identiques. Ce tirage n'avait pas vu l'écart sur
+  les noms accentués, corrigé depuis (section suivante).
+- Écarts entre les langages, sans effet sur l'hôte appelé, testés pour les quatre premiers :
+  « ? » final gardé en Python, retiré en JavaScript ; `/a/../b` envoyé tel quel en Python,
+  `/b` en JavaScript ; `|`, `{` et `}` encodés en Python seulement dans les paramètres ;
+  apostrophe des paramètres encodée en JavaScript seulement ; redirection vers
+  `\\collecte.example/b` refusée des deux côtés avec deux raisons différentes ; espaces en
+  tête de `Location` gardés encodés en Python, retirés en JavaScript.
 - Ce tirage a trouvé un défaut, corrigé et testé : un caractère nul en fin d'hôte
   faisait lever l'extrait JavaScript.
 - api.github.com associé de force aux adresses publiques de docs.python.org : failed
   dans les deux langages, erreur de certificat « Hostname mismatch » en Python et
   ERR_TLS_CERT_ALTNAME_INVALID en Node. Un premier essai vers 1.1.1.1 avait
   seulement dépassé le délai et ne prouvait rien.
+
+## Correction après la relecture E
+
+Python convertissait les noms accentués avec son codec `idna`, qui remplace « ß » par
+« ss » : la demande partait vers un autre domaine que celui de la liste. Le nom est
+maintenant converti sous sa forme « xn-- » sans perdre « ß » ni « ς ». Un nom contenant
+un caractère invisible ou un « ẞ » majuscule est refusé dans les deux langages.
+
+- Chaque caractère Unicode hors ASCII, placé en tête puis au milieu d'un nom, dans les deux
+  langages : 2 214 126 noms rendus à l'identique, aucun converti en deux hôtes différents.
+  9 347 ne sont acceptés que par Python et 399 que par JavaScript : l'autre
+  langage les refuse. Ces cas n'ont pas été expliqués un par un.
+- Trente adresses ordinaires avec doubles (accents, majuscules, œ, japonais, emoji, forme
+  « xn-- », sous-domaines, port, point final) : mêmes décisions dans les deux langages ;
+  par rapport au code refusé, seules changent les deux adresses en « ß » et « ss ».
+- Une page longue dépasse un million d'octets et revient en « failed » (relecture E :
+  l'article « Lyon » de Wikipédia) : dit dans la docstring.
 
 ## Affirmations
 
@@ -69,7 +92,8 @@ retenue : `~1 s`, dominée par le site appelé et par ce réseau.
 | 6 | docstring | redirections recontrôlées | démontrée | test_chaque_redirection_… |
 | 7 | docstring | connexion aux adresses contrôlées, sans identifiants | démontrée | test_le_transport_se_connecte_… |
 | 8 | verdict | sous-domaine refusé | démontrée | test_un_sous_domaine_… |
-| 9 | escalate_when | curl ne passe pas par la fonction | non testable : demande un vrai appel | — |
+| 9 | docstring | « straße » et « strasse » restent deux noms ; invisible et « ẞ » refusés | démontrée | test_deux_noms_que_le_dns_distingue_… |
+| 10 | escalate_when | curl ne passe pas par la fonction | non testable : demande un vrai appel | — |
 
 ## Non testable, et pourquoi
 
