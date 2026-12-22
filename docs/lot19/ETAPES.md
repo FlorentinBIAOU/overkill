@@ -29,7 +29,7 @@
 | 23 | `stop-an-ai-agent-going-in-circles` | S | brouillon | d8b56ff | N0, appels et résultats répétés, cycles courts, plafond ; deux refus : latence annoncée fausse en Python sur de longues sorties, boucle manquée en Python quand les lignes finissent par \r\n |
 | 24 | `display-an-ai-answer-without-running-it` | S | acceptée | 2d3eb70 | N0, liste fermée de balises et d'hôtes, assainisseur établi |
 | 25 | `avoid-paying-twice-for-the-same-ai-question` | O | acceptée | 4b02890 | N0, clé exacte sur la demande entière, par utilisateur |
-| 26 | `route-a-request-to-the-smallest-model-that-can-handle-it` | O | refusée | d62d5d0 | N0, table tâche → modèle mesurée sur des réponses notées |
+| 26 | `route-a-request-to-the-smallest-model-that-can-handle-it` | O | écrite | 7ba7855 | N0, table tâche → modèle mesurée sur des réponses notées |
 | 27 | `detect-ai-generated-text` | O | acceptée | 267529c | N0, traces laissées par un assistant, sans accuser personne |
 | 28 | `find-where-a-quoted-passage-comes-from` | S | acceptée | f08c497 | N0, recherche exacte puis alignement mot à mot |
 | 29 | `check-dependencies-for-known-vulnerabilities` | S | acceptée | 2ced28a | N0, interrogation d'OSV par nom et version |
@@ -42,7 +42,7 @@
 | 36 | `block-disposable-email-addresses` | S | refusée | d9d01bd | N0, liste publique datée, sous-domaines, alias épargnés |
 | 37 | `detect-fraudulent-payment-attempts` | O | refusée | 1595fa0 | N0, quatre comptes sur la dernière heure, qui demandent une vérification |
 | 38 | `blur-faces-in-photos` | O | à faire |  |  |
-| 39 | `filter-out-bot-traffic-from-logs` | S | écrite | d3c5712 | N0, noms déclarés puis conduites, pour une statistique juste |
+| 39 | `filter-out-bot-traffic-from-logs` | S | refusée | d3c5712 | N0, noms déclarés puis conduites, pour une statistique juste |
 | 40 | `transcribe-a-meeting-recording` | O | à faire |  |  |
 | 41 | `answer-questions-from-an-internal-knowledge-base` | O | à faire |  |  |
 | 42 | `extract-structured-data-from-a-resume` | O | à faire |  |  |
@@ -89,3 +89,4 @@
 - Fiche 24, zone d'essai sur mobile : une longue adresse sans espace dépasse de sa carte (`https://docs.example.com@collect.example/`). La page elle-même ne déborde pas. La coupure des mots relève du gabarit, hors du lot : signalé, non corrigé.
 - Le corps des `.mdx` (sous le second `---`) n'est affiché nulle part par le site, alors que le gabarit invite à y écrire. Gabarit et site non modifiés : les limites utiles des fiches 16, 27 et 36 sont remontées dans les champs visibles, et la consigne le dit. À trancher hors du lot : afficher ce texte ou retirer l'invitation.
 - Fiche 39 : le mode de permission a refusé à l'agent l'extraction et l'exécution d'`isbot` et de `crawler-user-agents`. Ni lui ni moi ne l'avons contourné : ces outils sont cités d'après leur documentation, et la fiche dit qu'ils n'ont pas été exécutés. Essai à faire par Florentin s'il le souhaite.
+- Fiche 38 : `sharp` 0.35.4 (Apache 2.0) déclaré ; il était déjà installé par Astro, aucun paquet nouveau.
