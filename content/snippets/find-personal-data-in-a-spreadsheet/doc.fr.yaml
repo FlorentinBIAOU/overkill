@@ -1,0 +1,76 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+# Une clé par fichier.
+
+n0.py: |
+  Quelles colonnes d'un tableau contiennent des données personnelles, d'après l'en-tête et les valeurs.
+
+  Niveau N0. Déterministe, bibliothèque standard seule. Pour chaque colonne : ce que les valeurs
+  montrent (adresse électronique, téléphone, IBAN, numéro de sécurité sociale français, carte
+  bancaire, adresse IPv4), compté case par case, et ce que l'en-tête annonce (nom, adresse, date de
+  naissance, pièce d'identité, santé). IBAN, carte et numéro de sécurité sociale ne sont retenus que
+  si leur clé de contrôle est juste. Les valeurs sont aussi cherchées à l'intérieur d'une case : une
+  colonne de texte libre compte.
+
+  `header_only` liste les types que les valeurs ne servent jamais à chercher et que l'en-tête
+  n'annonce pas : pour ceux-là, « rien trouvé » veut dire « pas regardé ». Une colonne « Client »
+  pleine de noms sort donc vide, et une remarque de santé dans un commentaire aussi.
+
+  Un numéro de téléphone est reconnu quand il commence par 0, 00 ou + : les numéros nationaux écrits
+  autrement (Amérique du Nord, Espagne, mobiles italiens) sont manqués, comme un numéro saisi en
+  nombre, qui a perdu son zéro. Les tests de carte et d'IPv4 acceptent aussi certains numéros de
+  commande et de version : lisez les décomptes.
+
+n0.js: |
+  Quelles colonnes d'un tableau contiennent des données personnelles, d'après l'en-tête et les valeurs.
+
+  Niveau N0. Déterministe, bibliothèque standard seule. Pour chaque colonne : ce que les valeurs
+  montrent (adresse électronique, téléphone, IBAN, numéro de sécurité sociale français, carte
+  bancaire, adresse IPv4), compté case par case, et ce que l'en-tête annonce (nom, adresse, date de
+  naissance, pièce d'identité, santé). IBAN, carte et numéro de sécurité sociale ne sont retenus que
+  si leur clé de contrôle est juste. Les valeurs sont aussi cherchées à l'intérieur d'une case : une
+  colonne de texte libre compte.
+
+  `header_only` liste les types que les valeurs ne servent jamais à chercher et que l'en-tête
+  n'annonce pas : pour ceux-là, « rien trouvé » veut dire « pas regardé ». Une colonne « Client »
+  pleine de noms sort donc vide, et une remarque de santé dans un commentaire aussi.
+
+  Un numéro de téléphone est reconnu quand il commence par 0, 00 ou + : les numéros nationaux écrits
+  autrement (Amérique du Nord, Espagne, mobiles italiens) sont manqués, comme un numéro saisi en
+  nombre, qui a perdu son zéro. Les tests de carte et d'IPv4 acceptent aussi certains numéros de
+  commande et de version : lisez les décomptes.
+
+n2.py: |
+  Les règles de N0, plus un service Presidio auto-hébergé qui lit les valeurs à la recherche de noms.
+
+  Niveau N2. Chaque colonne dont l'en-tête n'annonce pas déjà un nom est envoyée au service : ses
+  valeurs distinctes qui contiennent une lettre, les 200 premières, chacune telle qu'elle est écrite
+  et avec une majuscule à chaque mot, parce que le modèle manque beaucoup de noms écrits tout en
+  capitales ou tout en minuscules. Le rapport le dit quand des valeurs ont été laissées de côté
+  (`skipped`), et quand le service n'a pas donné de réponse exploitable : les constats des règles
+  sont alors tout ce que vous avez pour cette colonne.
+
+  Le modèle devine : il prend des produits, des villes ou des sociétés pour des personnes et manque
+  des noms, surtout seuls dans une case, hors de toute phrase. Un nom signalé désigne une colonne à
+  ouvrir, et une colonne sans signalement n'est pas blanchie. Adresses, dates de naissance, pièces
+  d'identité et remarques de santé ne sont toujours vues que par l'en-tête.
+
+  Les valeurs partent en HTTP vers le service que vous faites tourner. Tel quel, il ne charge qu'un
+  modèle anglais : une autre langue demande son modèle dans la configuration du service.
+
+n2.js: |
+  Les règles de N0, plus un service Presidio auto-hébergé qui lit les valeurs à la recherche de noms.
+
+  Niveau N2. Chaque colonne dont l'en-tête n'annonce pas déjà un nom est envoyée au service : ses
+  valeurs distinctes qui contiennent une lettre, les 200 premières, chacune telle qu'elle est écrite
+  et avec une majuscule à chaque mot, parce que le modèle manque beaucoup de noms écrits tout en
+  capitales ou tout en minuscules. Le rapport le dit quand des valeurs ont été laissées de côté
+  (`skipped`), et quand le service n'a pas donné de réponse exploitable : les constats des règles
+  sont alors tout ce que vous avez pour cette colonne.
+
+  Le modèle devine : il prend des produits, des villes ou des sociétés pour des personnes et manque
+  des noms, surtout seuls dans une case, hors de toute phrase. Un nom signalé désigne une colonne à
+  ouvrir, et une colonne sans signalement n'est pas blanchie. Adresses, dates de naissance, pièces
+  d'identité et remarques de santé ne sont toujours vues que par l'en-tête.
+
+  Les valeurs partent en HTTP vers le service que vous faites tourner. Tel quel, il ne charge qu'un
+  modèle anglais : une autre langue demande son modèle dans la configuration du service.
