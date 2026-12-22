@@ -1,0 +1,32 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+
+n0: |
+  Appeler une adresse web pour un agent seulement si vous avez inscrit son hôte et
+  s'il est public.
+
+  Niveau N0. L'hôte est comparé à votre liste comme un nom entier : un texte qui
+  commence seulement par un nom autorisé est refusé. Le nom est ensuite résolu une
+  seule fois, toutes les adresses trouvées doivent être publiques, et la connexion
+  va vers ces adresses-là : une réponse DNS qui change après coup reste sans effet.
+  Le client ne suit jamais une redirection de lui-même : chacune repasse par les
+  mêmes contrôles.
+
+  Les refus que vous verrez d'abord. Un sous-domaine est un autre hôte : inscrivez
+  aussi « www. », et l'hôte vers lequel les téléchargements redirigent. Un service
+  interne est refusé même inscrit. Un site joint par une adresse 64:ff9b::, sur un
+  réseau uniquement IPv6, l'est aussi. Seul GET en https sur le port 443 est
+  traité, sans identifiants et sans relais (proxy).
+
+  Non vu : ce que l'agent écrit dans une adresse autorisée, qui part avec la
+  demande ; ce qu'un site autorisé en fait, par exemple relayer vers un autre
+  site ; un service interne qui répond sur une adresse publique, si vous
+  l'inscrivez. Le texte reçu n'est pas de confiance. Et une commande lancée par
+  l'agent ne passe pas du tout par cette fonction : là, ne laissez sortir le trafic
+  que par un relais qui filtre.
+
+  « refuse » veut dire qu'une règle a dit non. « failed » veut dire qu'aucune ne
+  l'a fait, et qu'aucune réponse utilisable n'est venue. Journalisez la raison et
+  rendez à l'agent la seule décision, car les raisons disent quels noms internes
+  existent. En Python, le délai porte sur chaque étape réseau, pas sur l'échange
+  entier ; en JavaScript, il porte sur un échange, sans compter les redirections ni
+  la recherche de l'adresse.

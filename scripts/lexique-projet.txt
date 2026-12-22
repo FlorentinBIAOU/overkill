@@ -629,3 +629,6 @@ policy
 refund
 refunds
 gemini
+curl
+smokescreen
+meteo
