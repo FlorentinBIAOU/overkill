@@ -1,0 +1,92 @@
+---
+id: check-whether-a-repository-reused-your-code
+family: detect-filter
+status: published
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Savoir si un dépôt a repris votre code"
+  en: "Check whether a repository reused your code"
+
+need:
+  fr: "Comparer son code à celui d’un dépôt soupçonné, y compris quand les noms ont été changés."
+  en: "Compare your code with that of a suspected repository, even when the names were changed."
+
+scenario:
+  fr: "On cherche d’abord ses propres lignes dans le dépôt soupçonné, et il suffit que les variables aient été renommées pour ne rien trouver. On colle ensuite les deux projets dans un assistant, qui rend un avis, pas une comparaison que l’on puisse refaire. Renommer ne change pourtant pas la forme du code : cette forme se compare exactement, ligne à l’appui."
+  en: "People start by searching the suspected repository for their own lines, and renamed variables are enough to find nothing. Then they paste both projects into an assistant, which returns an opinion, not a comparison anyone can run again. Yet renaming does not change the shape of the code, and that shape can be compared exactly, with line numbers to show for it."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Empreintes de la forme du code, noms neutralisés"
+      en: "Fingerprints of the code’s shape, names neutralised"
+    cost: nul
+    latency: "~100 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr:
+          - "Aucun périmètre spécifique ajouté"
+          - "Une ressemblance signalée ne dispense pas d’établir l’origine et la licence du code"
+        en:
+          - "No specific scope added"
+          - "A reported resemblance does not remove the need to establish where the code came from and under what licence"
+    code:
+      python: snippets/check-whether-a-repository-reused-your-code/n0.py
+      javascript: snippets/check-whether-a-repository-reused-your-code/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Le code réécrit au lieu d’être renommé : une boucle « for » devenue « filter » puis « reduce » ne donne aucun passage, alors que la fonction rend les mêmes montants. Le témoin : la même fonction, avec d’autres noms, d’autres nombres et d’autres textes, ressort en entier."
+      en: "Code that was rewritten instead of renamed: a “for” loop turned into “filter” then “reduce” yields no passage, although the function returns the same amounts. The witness: the same function with other names, other numbers and other strings is reported in full."
+    escalate_when:
+      fr: "Les passages trouvés s’arrêtent au milieu de fonctions qui, à la lecture, font la même chose dans le même ordre. Aucun niveau au-dessus ne tranche ce cas : c’est à une personne de comparer ces fonctions, l’historique des deux dépôts et les dates."
+      en: "The passages found stop in the middle of functions that, when you read them, do the same things in the same order. No higher level settles that case: a person has to compare those functions, the history of both repositories and the dates."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Un classifieur « copié ou non » demanderait des paires de code déjà jugées, que presque personne n’a. Il rendrait un score, quand la question suivante est toujours « quelles lignes ? » : l’empreinte y répond, le score non."
+      en: "A “copied or not” classifier would need pairs of code that have already been judged, which almost nobody has. It would return a score, when the next question is always “which lines?”: the fingerprint answers that, the score does not."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Un petit modèle de code rapproche les fonctions qui font la même chose, et jscpd en propose un, à titre expérimental. Dans nos deux essais à la main, il a retrouvé une réécriture qui gardait les noms de variables. Il a manqué celle dont les noms avaient changé, et signalé à sa place une fonction écrite à part pour le même besoin. Il peut donc suggérer des fonctions à relire, mais il faiblit là où ce besoin commence : quand les noms ont été changés."
+      en: "A small code model brings together functions that do the same thing, and jscpd offers one, marked experimental. In our two manual trials, it found a rewrite that kept the variable names. It missed the one whose names had changed, and reported instead a function written separately for the same need. So it can suggest functions to reread, but it weakens where this need begins: when the names were changed."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Comparer chaque fichier de l’un à chaque fichier de l’autre multiplie les appels, envoie les deux dépôts à un tiers, et rend un avis qui peut changer d’un appel à l’autre. Un modèle généraliste peut aider à lire un passage déjà trouvé, pas à le chercher."
+      en: "Comparing every file on one side with every file on the other multiplies the calls, sends both repositories to a third party, and returns an opinion that may change from one call to the next. A general-purpose model can help read a passage already found, not look for it."
+
+verdict_rationale:
+  fr: "N0 : le renommage disparaît dès qu’on compare la forme, et chaque passage donne les lignes à relire des deux côtés. Pour un grand dépôt ou d’autres langages, prenez jscpd, qui applique la même idée en ligne de commande ; l’extrait montre ce qu’il fait. Un passage n’est pas une preuve : dans les tests, deux projets sans lien se ressemblent parce que le même compilateur a écrit leurs lignes."
+  en: "N0: renaming disappears as soon as you compare the shape, and each passage gives the lines to reread on both sides. For a large repository or other languages, use jscpd, which applies the same idea from the command line; the snippet shows what it does. A passage is not proof: in the tests, two unrelated projects look alike because the same compiler wrote those lines."
+
+further_reading:
+  - label: "jscpd — l’outil en ligne de commande, et ses options pour le code renommé"
+    url: "https://github.com/kucherenko/jscpd"
+  - label: "Moss — ce que le service de Stanford dit de ses propres résultats"
+    url: "https://theory.stanford.edu/~aiken/moss/"
+  - label: "Dolos — comment un outil de comparaison de code calcule ses empreintes"
+    url: "https://dolos.ugent.be/about/algorithm.html"
+
+sources:
+  - label: "Moss (consultée) : les scores ne sont « certainly not a proof of plagiarism. Someone must still look at the code », et le code que l’on s’attend à partager peut être retiré"
+    url: "https://theory.stanford.edu/~aiken/moss/"
+  - label: "Schleimer, Wilkerson et Aiken, « Winnowing » (consulté) : « in matching software text it is desirable to make matching insensitive to variable names »"
+    url: "https://theory.stanford.edu/~aiken/publications/papers/sigmod03.pdf"
+  - label: "jscpd 5.4.4, licence MIT (consulté et lancé) : --ignore-identifiers avec --ignore-literals signale la fonction renommée, pas la fonction réécrite ; le modèle de --semantic, annoncé comme expérimental, a été lancé à la main dans deux essais, sur cinq fonctions en tout : il retrouve la réécriture aux noms de variables gardés, manque celle aux noms changés et signale une fonction écrite à part"
+    url: "https://github.com/kucherenko/jscpd"
+  - label: "Dolos (consultée) : l’analyse « masks specific naming of variables and functions » ; bibliothèque sous licence MIT"
+    url: "https://dolos.ugent.be/about/algorithm.html"
+---

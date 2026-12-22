@@ -1,0 +1,31 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+# Une clé par niveau quand les deux langages disent la même chose, une clé par
+# fichier — « n0.js » — quand ils diffèrent. Le code, lui, n'est pas traduit.
+
+n0: |
+  Interroger le registre sur un paquet conseillé avant que quiconque l'installe.
+
+  Niveau N0. Un assistant peut nommer un paquet qui n'existe pas, et la commande
+  qu'il écrit ressemble à toutes les autres. L'existence règle la moitié de la
+  question : npm et PyPI font autorité sur ce qu'ils contiennent, et tous deux
+  répondent sans compte. Elle n'en règle que la moitié, parce que n'importe qui
+  peut publier un nom inventé dès qu'on sait que des modèles le répètent. Le code
+  lit donc ce qu'un registre enregistre et qu'un nouveau venu ne peut pas
+  antidater : le jour de la première version encore proposée, le nombre de
+  versions, et si le projet a été retiré ou déprécié.
+
+  La première version est cherchée parmi celles qu'on peut encore installer, et
+  non dans le champ `created` de npm, qui survit à un paquet dépublié. Quand npm
+  a mis une version vide à la place d'un paquet qu'il a retiré, comme pour
+  `crossenv` en 2017, il n'y a rien à installer.
+
+  Un nom à une frappe d'un paquet que vous employez déjà est lui aussi envoyé à
+  une personne. Cela attrape `loadsh`, et peu de noms inventés : dans l'étude
+  USENIX, la plupart ne ressemblaient à aucun vrai nom. Cela interroge aussi
+  `preact` si vous employez `react`.
+
+  Ce que ce code ne fait pas, c'est lire le paquet. « no-objection » veut dire
+  qu'aucun de ces contrôles ne s'est déclenché, pas que le code est sûr ni que
+  c'est la bibliothèque que vous vouliez. Il ne regarde pas non plus l'âge de la
+  dernière version : pip, uv et les versions récentes de npm ont un réglage pour
+  cela, qui couvre aussi les dépendances.

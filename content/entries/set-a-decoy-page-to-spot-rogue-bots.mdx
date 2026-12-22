@@ -1,0 +1,96 @@
+---
+id: set-a-decoy-page-to-spot-rogue-bots
+family: detect-filter
+status: published
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Placer une page leurre pour repérer les robots qui ignorent vos règles"
+  en: "Set a decoy page to spot rogue bots"
+
+need:
+  fr: "Reconnaître les robots qui visitent une page que les règles du site leur interdisent, sans gêner les visiteurs."
+  en: "Recognise the bots that visit a page the site's rules forbid them, without getting in visitors' way."
+
+scenario:
+  fr: "Un site écrit dans un fichier « robots.txt » les pages que les programmes de collecte ne doivent pas visiter. La norme le précise : ces règles ne sont pas un contrôle d’accès, rien n’empêche un robot de passer outre. Juger chaque visiteur pour trouver ceux-là pèse aussi sur les humains, alors qu’une page interdite, reliée par un lien qu’ils ne voient pas, pose une question plus étroite : qui l’a demandée ?"
+  en: "A site writes in a “robots.txt” file which pages collecting programs must not visit. The standard says it plainly: these rules are not access control, and nothing stops a bot from ignoring them. Judging every visitor to find those bots weighs on humans too, while a forbidden page, linked by something they do not see, asks a narrower question: who requested it?"
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Page interdite, lien non affiché, lecture du journal d’accès"
+      en: "Forbidden page, link not displayed, reading the access log"
+    cost: nul
+    latency: "<1 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr:
+          - "Traitement d’adresses IP, qui sont des données personnelles, sur votre infrastructure"
+        en:
+          - "Processing of IP addresses, which are personal data, on your own infrastructure"
+    code:
+      python: snippets/set-a-decoy-page-to-spot-rogue-bots/n0.py
+      javascript: snippets/set-a-decoy-page-to-spot-rogue-bots/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Un aspirateur qui ne demande que les adresses de votre plan du site ne passe jamais par le leurre : 200 pages produit relevées, aucune ligne au rapport. Le témoin : la même adresse qui demande le leurre une fois y figure."
+      en: "A scraper that only requests the addresses in your sitemap never goes near the decoy: 200 product pages taken, not one line in the report. The witness: the same address requesting the decoy once is listed."
+    escalate_when:
+      fr: "Votre journal montre une adresse qui relève tout le catalogue sans apparaître au rapport. Il faut alors compter les pages demandées par visiteur, ce qui reste une règle et non un modèle."
+      en: "Your log shows an address collecting the whole catalogue without appearing in the report. You then need to count the pages each visitor requests, which is still a rule, not a model."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Le signal est une requête vers une adresse interdite : elle est là ou elle n’y est pas, il n’y a rien à apprendre. Un modèle du comportement de navigation répond à une autre question et demande des visites étiquetées."
+      en: "The signal is a request to a forbidden address: it is there or it is not, and there is nothing to learn. A model of browsing behaviour answers another question and needs labelled visits."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Un modèle hébergé chez vous lirait la même ligne de journal, où le chemin se compare déjà caractère pour caractère. Il ne verrait pas davantage un robot qui n’a jamais demandé le leurre."
+      en: "A self-hosted model would read the same log line, where the path is already compared character for character. It would see no more of a bot that never requested the decoy."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Il faudrait envoyer à un fournisseur des adresses IP et des textes que le visiteur écrit lui-même, dont le nom de son navigateur, pour répondre à une comparaison de chemins."
+      en: "You would send a provider IP addresses and text the visitor writes itself, such as its browser name, to answer a path comparison."
+
+verdict_rationale:
+  fr: "N0, pour signaler et non pour bloquer : une personne curieuse qui tape l’adresse, les visiteurs d’un autre site qui la charge comme image, ou beaucoup de monde derrière une même adresse se retrouvent au rapport. Le lien porte « hidden » et un style en ligne, car une règle de mise en page qui affiche les liens en bloc annule « hidden » seul. Si fail2ban tourne déjà chez vous, il lit le même journal, mais sa fonction est de bannir."
+  en: "N0, to report and not to block: a curious person typing the address, the visitors of another site that loads it as an image, or many people behind one address all end up in the report. The link carries both “hidden” and an inline style, because a layout rule that displays links as blocks cancels “hidden” on its own. If you already run fail2ban it reads the same log, but its job is to ban."
+
+further_reading:
+  - label: "RFC 9309 — le protocole robots.txt, groupes et règle la plus longue"
+    url: "https://www.rfc-editor.org/rfc/rfc9309.html"
+  - label: "MDN — l'attribut hidden"
+    url: "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/hidden"
+  - label: "Apache — le format de journal « combined »"
+    url: "https://httpd.apache.org/docs/current/logs.html"
+  - label: "fail2ban — lire un journal et bannir des adresses (GPL)"
+    url: "https://github.com/fail2ban/fail2ban"
+
+sources:
+  - label: "RFC 9309 : « These rules are not a form of access authorization » ; un robot obéit au groupe qui porte son nom, sinon au groupe « * » ; la règle la plus longue l'emporte, Allow à égalité ; un octet hors ASCII « MUST be percent-encoded […] prior to comparison » (2.2.2) ; « Crawlers SHOULD NOT use the cached version for more than 24 hours »"
+    url: "https://www.rfc-editor.org/rfc/rfc9309.html"
+  - label: "nginx, format du journal : par défaut, les caractères « with values less than 32 […] or above 126 […] are escaped as \\xXX », donc un « é » envoyé brut s'y lit en deux octets"
+    url: "https://nginx.org/en/docs/http/ngx_http_log_module.html"
+  - label: "Google, rel=nofollow : « Links marked with these rel attributes will generally not be followed » ; la page liée peut tout de même être explorée si elle est trouvée ailleurs"
+    url: "https://developers.google.com/search/docs/crawling-indexing/qualify-outbound-links"
+  - label: "MDN, hidden : masqué de toutes les présentations, lecteurs d'écran compris ; « changing the value of the CSS display property on a hidden element will override the hidden state »"
+    url: "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/hidden"
+  - label: "Google, robots déclenchés par un utilisateur : « these fetchers generally ignore robots.txt rules »"
+    url: "https://developers.google.com/crawling/docs/crawlers-fetchers/google-user-triggered-fetchers"
+  - label: "fail2ban : dernière version publiée 1.1.1 (août 2026), licence GPL version 2 ou ultérieure ; non essayé ici"
+    url: "https://github.com/fail2ban/fail2ban"
+---
