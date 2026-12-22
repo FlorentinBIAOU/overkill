@@ -58,7 +58,9 @@ def test_point_de_rupture_une_commande_remplacee_dans_le_readme_passe():
 def test_noms_gardes_quels_que_soient_les_motifs():
     for path in (".github/workflows/notes.md", "CLAUDE.md", "docs/AGENTS.md", "requirements.txt",
                  "requirements/prod.txt", "dev-requirements.txt", "CMakeLists.txt", "LICENSE.md",
-                 "public/robots.txt", ".claude/skills/a/SKILL.md", "constraints.txt", "llms.txt"):
+                 "public/robots.txt", ".claude/skills/a/SKILL.md", "constraints.txt", "llms.txt", "runtime.txt", "app/packages.txt",
+                 ".windsurf/rules/a.md", ".clinerules/a.md", ".kiro/steering/a.md", ".junie/guidelines.md",
+                 ".cursor/rules/a.md", "AGENTS.override.md", "prompts/system.md", "docs/.notes/a.md"):
         assert why(path, ["**"]) == "guarded-name", path
 
 
@@ -76,6 +78,32 @@ def test_motifs():
     assert why("src/docs/b.md", ["/docs/**"]) == "not-in-the-skip-list"
     assert why("docs/a.md", []) == "not-in-the-skip-list"
     assert why("docsXa.md", ["docs?a.md"]) == "can-skip"
+
+
+def test_une_exclusion_renvoie_tout_en_relecture():
+    """« Exclusions are not supported » : la modification entière part en relecture, jamais en silence."""
+    refused = [{"path": None, "reason": "exclusion-not-supported"}]
+    for skip, path in ((["*.txt", "!notes.txt"], "notes.txt"), (["*.md", "!SECURITY.md"], "SECURITY.md"),
+                       (["docs/**", "!docs/legal/**"], "docs/legal/cgv.md"), (["docs/**", "!docs/legal/"], "docs/legal/cgv.md"),
+                       (["!docs/legal/**", "docs/**"], "docs/guide.md"), (["*.md", " !SECURITY.md\r"], "SECURITY.md"),
+                       (["*.md", "\N{ZERO WIDTH NO-BREAK SPACE}!SECURITY.md"], "SECURITY.md"), (["*.md", "^SECURITY.md"], "SECURITY.md"),
+                       (["*.md", "-SECURITY.md"], "SECURITY.md"), (["*.md", ":!SECURITY.md"], "SECURITY.md"),
+                       (["*.md", ":(top,exclude)SECURITY.md"], "SECURITY.md")):
+        report = decide(diff(change(path)), skip)
+        assert (report["decision"], report["reasons"]) == ("review", refused), skip
+    assert why("runtime.txt", ["*.txt", "!runtime.txt"]) == "exclusion-not-supported"
+    assert why("SECURITY.md", ["*.md"]) == "can-skip"  # the same file, without the exclusion
+    assert why("docs/legal/cgv.md", ["docs/*", "docs/guides/**"]) == "not-in-the-skip-list"  # narrower patterns
+
+
+def test_un_motif_non_gere_ne_dispense_de_rien():
+    for pattern in ("docs/", "./docs/**", "*.{md,txt}", "docs/[ab].md", "docs/!(b).md", "docs/**\r", "# docs/**", ""):
+        assert why("docs/a.md", [pattern]) == "not-in-the-skip-list", pattern
+
+
+def test_un_seul_motif_donne_en_texte():
+    assert why("docs/a.md", "docs/**") == "can-skip"
+    assert why("notes/a.md", "docs/**") == "not-in-the-skip-list"
 
 
 def test_types_de_fichier_et_etats():
@@ -123,6 +151,7 @@ def test_production_enorme_et_hostile():
     start = time.perf_counter()
     assert len(decide(big, SKIP)["reasons"]) == 20001
     assert why("a/" * 5000 + "x.py", ["docs/**/a/**/*.md"]) == "not-a-text-document"
+    assert why("docs/" + "a/" * 2000 + "x.txt", ["docs/**/a/**/*.md"]) == "not-in-the-skip-list"
     assert time.perf_counter() - start < 30
 
 

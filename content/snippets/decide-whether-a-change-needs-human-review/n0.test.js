@@ -52,7 +52,9 @@ test('point de rupture : une commande remplacée dans le README passe', () => {
 test('noms gardés quels que soient les motifs', () => {
   for (const path of ['.github/workflows/notes.md', 'CLAUDE.md', 'docs/AGENTS.md', 'requirements.txt',
     'requirements/prod.txt', 'dev-requirements.txt', 'CMakeLists.txt', 'LICENSE.md', 'public/robots.txt',
-    '.claude/skills/a/SKILL.md', 'constraints.txt', 'llms.txt']) {
+    '.claude/skills/a/SKILL.md', 'constraints.txt', 'llms.txt', 'runtime.txt', 'app/packages.txt',
+    '.windsurf/rules/a.md', '.clinerules/a.md', '.kiro/steering/a.md', '.junie/guidelines.md',
+    '.cursor/rules/a.md', 'AGENTS.override.md', 'prompts/system.md', 'docs/.notes/a.md']) {
     assert.equal(why(path, ['**']), 'guarded-name', path);
   }
 });
@@ -72,6 +74,35 @@ test('motifs', () => {
   assert.equal(why('src/docs/b.md', ['/docs/**']), 'not-in-the-skip-list');
   assert.equal(why('docs/a.md', []), 'not-in-the-skip-list');
   assert.equal(why('docsXa.md', ['docs?a.md']), 'can-skip');
+});
+
+test('une exclusion renvoie tout en relecture', () => {
+  const refused = [{ path: null, reason: 'exclusion-not-supported' }];
+  for (const [skip, path] of [
+    [['*.txt', '!notes.txt'], 'notes.txt'], [['*.md', '!SECURITY.md'], 'SECURITY.md'],
+    [['docs/**', '!docs/legal/**'], 'docs/legal/cgv.md'], [['docs/**', '!docs/legal/'], 'docs/legal/cgv.md'],
+    [['!docs/legal/**', 'docs/**'], 'docs/guide.md'], [['*.md', ' !SECURITY.md\r'], 'SECURITY.md'],
+    [['*.md', '\u{feff}!SECURITY.md'], 'SECURITY.md'], [['*.md', '^SECURITY.md'], 'SECURITY.md'],
+    [['*.md', '-SECURITY.md'], 'SECURITY.md'], [['*.md', ':!SECURITY.md'], 'SECURITY.md'],
+    [['*.md', ':(top,exclude)SECURITY.md'], 'SECURITY.md']]) {
+    const report = decide(diff(change(path)), skip);
+    assert.equal(report.decision, 'review', String(skip));
+    assert.deepEqual(report.reasons, refused, String(skip));
+  }
+  assert.equal(why('runtime.txt', ['*.txt', '!runtime.txt']), 'exclusion-not-supported');
+  assert.equal(why('SECURITY.md', ['*.md']), 'can-skip'); // the same file, without the exclusion
+  assert.equal(why('docs/legal/cgv.md', ['docs/*', 'docs/guides/**']), 'not-in-the-skip-list'); // narrower patterns
+});
+
+test('un motif non géré ne dispense de rien', () => {
+  for (const pattern of ['docs/', './docs/**', '*.{md,txt}', 'docs/[ab].md', 'docs/!(b).md', 'docs/**\r', '# docs/**', '']) {
+    assert.equal(why('docs/a.md', [pattern]), 'not-in-the-skip-list', pattern);
+  }
+});
+
+test('un seul motif donné en texte', () => {
+  assert.equal(why('docs/a.md', 'docs/**'), 'can-skip');
+  assert.equal(why('notes/a.md', 'docs/**'), 'not-in-the-skip-list');
 });
 
 test('types de fichier et états', () => {
@@ -118,6 +149,7 @@ test('production : énorme et hostile', () => {
   const start = performance.now();
   assert.equal(decide(big, SKIP).reasons.length, 20001);
   assert.equal(why(`${'a/'.repeat(5000)}x.py`, ['docs/**/a/**/*.md']), 'not-a-text-document');
+  assert.equal(why(`docs/${'a/'.repeat(2000)}x.txt`, ['docs/**/a/**/*.md']), 'not-in-the-skip-list');
   assert.ok(performance.now() - start < 30000);
 });
 

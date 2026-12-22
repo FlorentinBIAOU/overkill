@@ -16,7 +16,7 @@ need:
 
 scenario:
   fr: "Une équipe qui relit tout finit par approuver sans lire, et la tentation est de dispenser les petites modifications. Or une seule ligne peut suffire à ouvrir un accès à tout le monde : la taille ne dit pas la gravité, et un test touché non plus. La question à poser est inversée : qu’est-ce qui peut se passer d’un relecteur ? Tout le reste se relit."
-  en: "A team that reviews everything ends up approving without reading, and the temptation is to exempt small changes. Yet a single line can be enough to open an account to everyone: size does not tell how serious a change is, and neither does a touched test. Ask the question the other way round: what can do without a reviewer? Everything else gets one."
+  en: "A team that reviews everything ends up approving without reading, and the temptation is to exempt small changes. Yet a single line can be enough to open access to everyone: size does not tell how serious a change is, and neither does a touched test. Ask the question the other way round: what can do without a reviewer? Everything else gets one."
 
 rungs:
   - level: N0
@@ -47,8 +47,8 @@ rungs:
       fr: "Le texte n’est jamais lu : une adresse remplacée sur la ligne « curl … | sh » d’un README listé passe sans relecture. Le témoin : une modification d’une ligne dans « install.sh » part en relecture."
       en: "The text is never read: a swapped address on the “curl … | sh” line of a listed README passes without review. The witness: a one-line change in “install.sh” is sent to review."
     escalate_when:
-      fr: "Une modification qui a passé sans relecture a causé un problème par son contenu. Aucun niveau de cette fiche ne lit ce contenu de façon sûre : retirez le fichier des motifs."
-      en: "A change that passed without review caused a problem through its content. No level on this page reads that content reliably: take the file out of your patterns."
+      fr: "Une modification qui a passé sans relecture a causé un problème par son contenu. Aucun niveau de cette fiche ne lit ce contenu de façon sûre : écrivez des motifs plus étroits, qui ne couvrent plus ce fichier."
+      en: "A change that passed without review caused a problem through its content. No level on this page reads that content reliably: write narrower patterns that no longer cover the file."
 
   - level: N1
     available: false

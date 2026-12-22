@@ -4,7 +4,7 @@
  */
 import { decide } from '../../snippets/decide-whether-a-change-needs-human-review/n0.js';
 
-const SKIP = ['docs/**', '*.md'];
+const SKIP = ['docs/**', 'README.md'];
 const T = {
   fr: {
     reason: {
