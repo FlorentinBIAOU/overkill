@@ -169,6 +169,16 @@ test('une tâche peu essayée est jugée surtout sur les autres', () => {
   assert.deepEqual([avec(120).to, avec(120).reason], ['small', MOINS_CHER.reason]);
 });
 
+test('une tâche ratée huit fois sur huit peut aller au petit modèle', () => {
+  const ligne = (n, cout) => buildTable([...essais('facile', 200, 190, 198), ...essais('t', n, 0, n)], PRIX, cout).tasks.get('t');
+  for (const [n, cout] of [[8, 50], [3, 100]]) {
+    const { to, examples, passed, reason } = ligne(n, cout);
+    assert.deepEqual([to, examples, passed, reason], ['small', n, 0, PEU_ESSAYEE]);
+  }
+  // Témoin : ratée vingt fois sur vingt, elle va au gros modèle.
+  assert.equal(ligne(20, 50).to, 'large');
+});
+
 test('vingt exemples est la limite', () => {
   const raison = (n) => buildTable([...essais('autre', 200, 190, 195), ...essais('t', n, n, n)], PRIX, 100).tasks.get('t').reason;
   assert.deepEqual([19, 20].map(raison), [PEU_ESSAYEE, MOINS_CHER.reason]);

@@ -13,7 +13,9 @@ failures paid for. `error_cost` is what one bad answer costs you, in the unit of
 no routing at all.
 
 A task tried only a few times proves little, so each one borrows twenty examples
-at the model's success rate over all tasks. A model with fewer than a hundred
+at the model's success rate over all tasks. Next to an easy task, the smallest model
+can therefore get a task it failed on every one of a few tries: the reason then says
+that a model has fewer than twenty examples. A model with fewer than a hundred
 examples in total is refused. With few examples and a high `error_cost`, the table
 can still cost more than sending everything to the largest model: keep some trials
 aside and compare.

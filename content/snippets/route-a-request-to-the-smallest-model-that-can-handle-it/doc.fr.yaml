@@ -16,8 +16,10 @@ n0: |
   aller au plus petit modèle : vous n'avez alors rien à aiguiller.
 
   Une tâche essayée quelques fois ne prouve pas grand-chose : chacune emprunte donc
-  vingt exemples, au taux de réussite du modèle sur toutes les tâches. Un modèle qui
-  a moins de cent exemples en tout est refusé. Avec peu d'exemples et une erreur qui
+  vingt exemples, au taux de réussite du modèle sur toutes les tâches. À côté d'une
+  tâche facile, le plus petit modèle peut donc recevoir une tâche qu'il a ratée à
+  chacun de ses quelques essais : la raison rendue dit alors qu'un modèle a moins de
+  vingt exemples. Un modèle qui a moins de cent exemples en tout est refusé. Avec peu d'exemples et une erreur qui
   coûte cher, la table peut encore revenir plus cher que de tout envoyer au plus gros
   modèle : gardez des essais de côté et comparez.
 

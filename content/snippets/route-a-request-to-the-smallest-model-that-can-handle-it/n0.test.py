@@ -217,6 +217,16 @@ def test_une_tache_peu_essayee_est_jugee_surtout_sur_les_autres():
     assert (ligne["to"], ligne["reason"]) == ("small", MOINS_CHER["reason"])
 
 
+def test_une_tache_ratee_huit_fois_sur_huit_peut_aller_au_petit_modele():
+    """Docstring : « can therefore get a task it failed on every one of a few tries »."""
+    facile = essais("facile", 200, 190, 198)
+    for n, cout in ((8, 50), (3, 100)):
+        ligne = build_table(facile + essais("t", n, 0, n), PRIX, cout)["tasks"]["t"]
+        assert (ligne["to"], ligne["examples"], ligne["passed"], ligne["reason"]) == ("small", n, 0, PEU_ESSAYEE)
+    # Témoin : ratée vingt fois sur vingt, elle va au gros modèle.
+    assert build_table(facile + essais("t", 20, 0, 20), PRIX, 50)["tasks"]["t"]["to"] == "large"
+
+
 def test_vingt_exemples_est_la_limite():
     autres = essais("autre", 200, 190, 195)
     raisons = [build_table(autres + essais("t", n, n, n), PRIX, 100)["tasks"]["t"]["reason"] for n in (19, 20)]
