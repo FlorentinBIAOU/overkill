@@ -14,11 +14,11 @@
 | 8 | `check-whether-a-repository-reused-your-code` | O | acceptée | acacd60 | N0, empreintes de jetons, noms neutralisés |
 | 9 | `spot-a-visitor-scraping-a-whole-catalogue` | O | acceptée | 4b7fd6f | N0, couverture, répartition et ordre des pages par visiteur |
 | 10 | `set-a-decoy-page-to-spot-rogue-bots` | S | acceptée | c2acd63 | N0, page interdite dans robots.txt, lecture du journal |
-| 11 | `redact-a-pdf-so-it-cannot-be-read-back` | O | écrite | b78bff7 | N0, noircir puis remplacer la page par son image, avec relecture ; corrigée, à revérifier par un relecteur |
+| 11 | `redact-a-pdf-so-it-cannot-be-read-back` | O | acceptée | b78bff7 | N0, noircir puis remplacer la page par son image, avec relecture |
 | 12 | `find-a-database-table-open-to-everyone` | O | écrite | 246df84 | N0, lecture de l'export du schéma ; relecture D interrompue, à relancer |
 | 13 | `remove-location-from-a-photo-before-posting` | S | acceptée | 7629c85 | N0, JPEG : ne garder que l'image et l'orientation |
 | 14 | `spot-a-domain-name-imitating-yours` | S | acceptée | 62afbd0 | N0, comparaison après rabattement des sosies |
-| 15 | `know-which-ai-bots-your-site-lets-in` | S | écrite | cf80f2f | N0, RFC 9309 et table datée de vingt robots ; corrigée, à revérifier par un relecteur |
+| 15 | `know-which-ai-bots-your-site-lets-in` | S | acceptée | cf80f2f | N0, RFC 9309 et table datée de vingt robots |
 | 16 | `spot-an-instruction-trying-to-hijack-an-ai` | O | à faire |  | rédaction interrompue, fichiers éventuels non commités et non vérifiés |
 | 17 | `detect-scam-links-in-messages` | S | écrite | 449785c | N0, liste de blocage et signaux lus dans le lien ; relecture D interrompue, à relancer |
 | 18 | `find-personal-data-in-a-spreadsheet` | S | à faire |  | rédaction interrompue, fichiers éventuels non commités et non vérifiés |
