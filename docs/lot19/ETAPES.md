@@ -5,7 +5,7 @@
 | # | Fiche | M | État | Commit | Note |
 |---|---|---|---|---|---|
 | 1 | `check-a-package-suggested-by-an-ai` | O | acceptée | e9bfb53 | N0, lecture du registre : âge, versions, nom proche |
-| 2 | `find-hidden-text-in-a-document` | O | écrite | 008262e | N0, page dessinée puis comparée à son texte |
+| 2 | `find-hidden-text-in-a-document` | O | acceptée | 008262e | N0, page dessinée puis comparée à son texte |
 | 3 | `stop-an-ai-agent-running-a-destructive-command` | O | acceptée | 7ba42bf | N0, liste d'autorisés, options comprises, sans shell |
 | 4 | `replace-personal-data-before-a-model-call` | O | brouillon | 7ced3c9 | N2, jetons stables, noms repérés par un petit modèle hébergé ; deux refus : de deux téléphones séparés par « / » ou « - », le second part à moitié en clair |
 | 5 | `cap-what-a-user-can-cost-in-ai-calls` | S | acceptée | 6aebffa | N0, réservation conditionnelle dans SQLite |
