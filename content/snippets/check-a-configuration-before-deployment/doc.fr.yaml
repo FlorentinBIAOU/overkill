@@ -1,0 +1,29 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+
+n0: |
+  Contrôler un fichier de configuration avant qu'il parte en production.
+
+  Niveau N0. Donnez-lui le texte d'un fichier .env ou INI, ou d'un fichier YAML
+  ou JSON, et les noms des réglages attendus. Il signale les réglages absents ou
+  vides, les valeurs d'exemple oubliées, les secrets devinables, les réglages de
+  mise au point ou de développement, une liste CORS ou d'hôtes ouverte à tous,
+  les vérifications de certificat coupées, les adresses de la machine elle-même
+  et une variable donnée deux fois avec deux valeurs. Une liste
+  « environment » de Compose et une paire « name/value » de Kubernetes sont lues
+  comme des variables.
+
+  Le rapport donne les noms de clés et les numéros de ligne, jamais une valeur.
+  Un secret écrit à la place d'un nom de clé serait recopié. Ce qu'il n'a pas lu
+  figure dans « skipped » : les valeurs posées hors du fichier, les lignes qu'il
+  ne comprend pas, la fin d'un fichier après un guillemet laissé ouvert, et un
+  fichier qui ne s'analyse pas.
+
+  « ok » veut dire que rien de tout cela n'a été trouvé, pas que le fichier est
+  juste. Il ne sait rien de vos serveurs : un mauvais nom de base passe. Un
+  interrupteur dangereux sous un nom qu'il ne connaît pas passe aussi. Il ne lit
+  pas de code. Un fichier dont le premier réglage porte « = » est lu ligne à
+  ligne, sans les sections ; les autres vont à l'analyseur YAML, où une clé
+  écrite deux fois garde sa dernière valeur. En Python (YAML 1.1), une clé
+  écrite yes, no, on ou off devient True ou False ; la version JavaScript garde
+  le mot. Il lit un fichier, pas les variables que le serveur ajoute ou
+  remplace.

@@ -663,3 +663,5 @@ most
 turn
 into
 query
+localhost
+deploy
