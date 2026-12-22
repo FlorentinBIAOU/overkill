@@ -1,0 +1,121 @@
+---
+id: replace-personal-data-before-a-model-call
+family: transform
+status: draft
+verdict: N2
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Remplacer les données personnelles avant un appel de modèle, puis les remettre"
+  en: "Swap personal data out before a model call, then back"
+
+need:
+  fr: "Envoyer un texte à un modèle sans les données personnelles qu’il contient, puis les remettre dans la réponse."
+  en: "Send a text to a model without the personal data it holds, then put that data back in the answer."
+
+scenario:
+  fr: "Un message de client part chez un fournisseur de modèle pour être résumé, traduit ou pour préparer une réponse. Le nom, le téléphone et l’IBAN partent avec, alors que le modèle n’en a pas besoin : un jeton comme « [PERSON_1] » lui suffit pour écrire sa phrase. Remplacer un numéro et le remettre est un travail de règle. Savoir que « Léa » est un nom n’en est pas un, et c’est là que tout se joue."
+  en: "A customer’s message goes to a model provider to be summarised, translated or answered. The name, the phone number and the IBAN go with it, though the model has no use for them: a token such as “[PERSON_1]” is enough for it to write its sentence. Replacing a number and putting it back is work for a rule. Knowing that “Léa” is a name is not, and everything hinges on that."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Motifs et liste de noms connus, remplacés par des jetons numérotés"
+      en: "Patterns and a list of known names, swapped for numbered tokens"
+    cost: nul
+    latency: "<1 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr:
+          - "Le remplacement se fait chez vous ; le texte remplacé part ensuite chez le fournisseur du modèle, avec tout ce que ce niveau n’a pas reconnu"
+          - "Un texte où les noms sont devenus des jetons est pseudonymisé, pas anonymisé : selon la CNIL, les données gardent un caractère personnel"
+          - "Le coffre qui relie jetons et valeurs est lui-même une donnée personnelle"
+        en:
+          - "The swap happens on your side; the swapped text then goes to the model provider, with everything this level did not recognise"
+          - "A text whose names became tokens is pseudonymised, not anonymised: according to the CNIL, the French regulator, the data remain personal"
+          - "The vault linking tokens to values is personal data in itself"
+    code:
+      python: snippets/replace-personal-data-before-a-model-call/n0.py
+      javascript: snippets/replace-personal-data-before-a-model-call/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Un nom que vous n’avez pas fourni part en clair, sans un signal : dans « je vous écris pour ma fille Léa », Léa reste écrite. La cliente qui signe, « Claire Fontaine », est remplacée parce que sa fiche a donné son nom."
+      en: "A name you did not supply goes out in clear, with no warning: in “I am writing about my daughter Lea”, Lea stays written. The customer who signs, “Claire Fontaine”, is replaced because her record gave her name."
+    escalate_when:
+      fr: "Les textes sont écrits librement par des gens, qui citent un proche, un collègue ou un voisin absent de vos fiches."
+      en: "The texts are written freely by people, who mention a relative, a colleague or a neighbour your records do not hold."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Une liste de prénoms confond le nom et le mot : elle remplace « une pierre rose » en entier et ne contient pas « Ramel ». Un classifieur léger lirait mieux le contexte, mais il lui faut des phrases annotées nom par nom, alors qu’un modèle déjà entraîné pour cela se télécharge au niveau N2."
+      en: "A list of first names cannot tell a name from a word: it replaces both words of “une pierre rose” (a pink stone) and does not hold “Ramel”. A light classifier would read context better, but it needs sentences annotated name by name, when a model already trained for this can be downloaded at level N2."
+
+  - level: N2
+    available: true
+    name:
+      fr: "Reconnaissance de noms auto-hébergée, ajoutée aux motifs et aux noms connus"
+      en: "Self-hosted name recognition, added to the patterns and the known names"
+    cost: faible
+    latency: "~100 ms"
+    risks:
+      data_egress: own-infra
+      deterministic: true
+      testability: statistical
+      vendor_lock: library
+      footprint: moderate
+      regulatory:
+        fr:
+          - "Le modèle de noms tourne chez vous ; le texte remplacé part ensuite chez le fournisseur du modèle généraliste, avec les noms qui n’ont pas été reconnus"
+          - "Pseudonymisation, pas anonymisation : une situation racontée en détail peut suffire à reconnaître quelqu’un"
+          - "Ne vous dispense pas de l’encadrement contractuel du fournisseur"
+        en:
+          - "The name model runs on your side; the swapped text then goes to the general-purpose model’s provider, with any name that was not recognised"
+          - "Pseudonymisation, not anonymisation: a situation told in detail can be enough to recognise somebody"
+          - "Does not excuse you from the contractual framing with the provider"
+    code:
+      python: snippets/replace-personal-data-before-a-model-call/n2.py
+      javascript: snippets/replace-personal-data-before-a-model-call/n2.js
+      verification: stubbed
+    breaking_point:
+      fr: "Un prénom que le modèle ne reconnaît pas part en clair, sans un signal : le message qui commence par « Bonjour Ramel » sort intact. Le même message adressé à Karim est remplacé."
+      en: "A first name the model does not recognise goes out in clear, with no warning: the message that opens with “Hello Ramel” comes out untouched. The same message addressed to Karim is replaced."
+    escalate_when:
+      fr: "Un seul nom oublié est inacceptable : aucun niveau ne le garantit. N’envoyez pas ces textes, ou faites tourner le modèle généraliste chez vous."
+      en: "A single missed name is unacceptable: no level guarantees that. Do not send those texts, or run the general-purpose model on your own machines."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Demander à un modèle hébergé ailleurs de trouver les données personnelles lui envoie le texte entier : c’est ce que le besoin cherche à éviter. Un modèle généraliste hébergé chez vous lèverait l’objection, mais il pourrait alors traiter le texte d’origine directement, et il n’y aurait plus rien à remplacer."
+      en: "Asking a model hosted elsewhere to find the personal data sends it the whole text, which is what the need sets out to avoid. A general-purpose model on your own machines would lift the objection, but it could then process the original text directly, and there would be nothing left to swap."
+
+verdict_rationale:
+  fr: "N2, parce que les noms sont le point dur et qu’une règle ne les voit pas. Sur quatorze messages ordinaires écrits pour cette fiche, N0 laisse un nom en clair dans dix, même en connaissant l’expéditeur ; N2 dans aucun. Ce n’est pas une garantie : un prénom rare lui échappe, à N0 aussi, et seuls les noms que vous fournissez sont sûrs d’être remplacés. Donnez donc toujours la fiche client, et restez à N0 si vos textes ne citent que des personnes que vous connaissez déjà."
+  en: "N2, because names are the hard part and a rule does not see them. On fourteen ordinary messages written for this page, N0 leaves a name in clear in ten, even knowing the sender; N2 in none. That is no guarantee: a rare first name escapes it, and N0 too, and only the names you supply are certain to be replaced. So always pass the customer record, and stay at N0 if your texts only mention people you already know."
+
+further_reading:
+  - label: "Presidio — pseudonymiser puis rétablir les valeurs, l’exemple officiel en Python"
+    url: "https://github.com/microsoft/presidio/blob/main/docs/samples/python/pseudonymization.ipynb"
+  - label: "CNIL — L’anonymisation de données personnelles, et ce qui la sépare de la pseudonymisation"
+    url: "https://www.cnil.fr/fr/technologies/lanonymisation-de-donnees-personnelles"
+
+sources:
+  - label: "Fiche du modèle Davlan/bert-base-multilingual-cased-ner-hrl — « Named Entity Recognition model for 10 high resourced languages », trois étiquettes, licence AFL 3.0"
+    url: "https://huggingface.co/Davlan/bert-base-multilingual-cased-ner-hrl"
+  - label: "Xenova/bert-base-multilingual-cased-ner-hrl — les mêmes poids convertis pour Transformers.js"
+    url: "https://huggingface.co/Xenova/bert-base-multilingual-cased-ner-hrl"
+  - label: "Transformers, pipeline token-classification — l’entrée est tronquée à la longueur maximale du modèle"
+    url: "https://github.com/huggingface/transformers/blob/main/src/transformers/pipelines/token_classification.py"
+  - label: "Presidio, langues — « In its default configuration, it contains recognizers and models for English. »"
+    url: "https://github.com/microsoft/presidio/blob/main/docs/analyzer/languages.md"
+  - label: "CNIL — « les données concernées conservent donc un caractère personnel », à propos de la pseudonymisation"
+    url: "https://www.cnil.fr/fr/technologies/lanonymisation-de-donnees-personnelles"
+---

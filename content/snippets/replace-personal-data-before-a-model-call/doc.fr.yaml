@@ -1,0 +1,124 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+# Une clé par fichier : les noms de fonctions diffèrent d'un langage à l'autre.
+
+n0.py: |
+  Remplacer les données personnelles par des jetons numérotés avant un appel de
+  modèle, puis les remettre.
+
+  Niveau N0. Déterministe, bibliothèque standard seule. `swap_out` rend le texte à envoyer et un coffre ;
+  `put_back` prend la réponse et le coffre. L'appel, entre les deux, est le vôtre :
+  rien ici n'ouvre de connexion.
+
+  Sont remplacés ce qui a une forme (adresse électronique, numéro de téléphone,
+  IBAN, longue suite de chiffres comme une carte ou un numéro de sécurité
+  sociale) et ce que vous connaissez déjà : passez les noms et adresses de la
+  fiche client dans `known`. Ne sont pas vus un nom que vous n'avez pas passé,
+  une adresse postale, une date de naissance, un pseudonyme, ni ce que le texte
+  raconte de quelqu'un.
+
+  Chaque écriture a son propre jeton, et c'est ce qui rend le retour exact :
+  « Claire » et « CLAIRE » sont deux jetons. Comme une valeur remplacée par
+  erreur revient aussi, les motifs sont larges à dessein : un faux positif coûte
+  un mot au modèle, un oubli envoie les données de quelqu'un.
+
+  Gardez un coffre par conversation, chez vous, et repassez-le à chaque tour pour
+  que les jetons restent stables. Un coffre partagé entre deux personnes
+  permettrait à l'une de taper « [PERSON_1] » et de lire le nom de l'autre. Si la
+  réponse est du JSON ou du HTML, décodez-la ou échappez les valeurs avant de les
+  remettre.
+
+n0.js: |
+  Remplacer les données personnelles par des jetons numérotés avant un appel de
+  modèle, puis les remettre.
+
+  Niveau N0. Déterministe, sans dépendance. `swapOut` rend le texte à envoyer et un coffre ;
+  `putBack` prend la réponse et le coffre. L'appel, entre les deux, est le vôtre :
+  rien ici n'ouvre de connexion.
+
+  Sont remplacés ce qui a une forme (adresse électronique, numéro de téléphone,
+  IBAN, longue suite de chiffres comme une carte ou un numéro de sécurité
+  sociale) et ce que vous connaissez déjà : passez les noms et adresses de la
+  fiche client dans `known`. Ne sont pas vus un nom que vous n'avez pas passé,
+  une adresse postale, une date de naissance, un pseudonyme, ni ce que le texte
+  raconte de quelqu'un.
+
+  Chaque écriture a son propre jeton, et c'est ce qui rend le retour exact :
+  « Claire » et « CLAIRE » sont deux jetons. Comme une valeur remplacée par
+  erreur revient aussi, les motifs sont larges à dessein : un faux positif coûte
+  un mot au modèle, un oubli envoie les données de quelqu'un.
+
+  Gardez un coffre par conversation, chez vous, et repassez-le à chaque tour pour
+  que les jetons restent stables. Un coffre partagé entre deux personnes
+  permettrait à l'une de taper « [PERSON_1] » et de lire le nom de l'autre. Si la
+  réponse est du JSON ou du HTML, décodez-la ou échappez les valeurs avant de les
+  remettre.
+
+n2.py: |
+  Trouver les noms que personne ne vous a donnés avec un petit modèle
+  auto-hébergé, puis les remplacer comme le reste.
+
+  Niveau N2. `swap_out`, du niveau N0, fait le remplacement et le retour ; ce niveau
+  ne fait qu'ajouter des noms à ce qu'il connaît. Le modèle est un BERT
+  multilingue entraîné à étiqueter personnes, lieux et organisations dans dix
+  langues, dont le français et l'anglais. Il tourne dans votre processus : aucun
+  texte n'en sort, seuls les poids sont téléchargés, une fois.
+
+  Quatre défauts de l'appel simple sont traités ici.
+
+  Le modèle coupe son entrée à 512 jetons sans le dire : la fin d'un long
+  courriel partirait sans avoir été lue. Le texte est donc lu par fenêtres de
+  500 caractères qui se recouvrent.
+
+  Il rend des morceaux : « E » et « ##vica » pour un prénom rare, ou « Nor » pour
+  « Noris ». Les jetons qui se suivent sont joints, puis élargis au mot entier du
+  texte. Un morceau introuvable lève une erreur : un nom a été vu et ne peut pas
+  être caché.
+
+  Il lit les majuscules plus que les noms : « karim benali » ou « DUPONT », tapés
+  dans une seule casse, passent inaperçus. Chaque fenêtre est donc lue deux fois,
+  la seconde avec une capitale à chaque mot, et seules les personnes sont gardées
+  de cette seconde lecture.
+
+  Il confond les étiquettes : un prénom rare revient souvent en organisation ou en
+  lieu. Les trois étiquettes sont remplacées ; grâce au retour, cela ne coûte rien
+  à votre lecteur, et coûte au modèle le nom d'une ville.
+
+  Il rate encore des noms. Ce que vous savez avec certitude va dans `known`,
+  toujours. En Python, Presidio met la même idée en paquet ; sa configuration par
+  défaut porte des détecteurs et des modèles pour l'anglais, et les autres langues
+  sont à configurer.
+
+n2.js: |
+  Trouver les noms que personne ne vous a donnés avec un petit modèle
+  auto-hébergé, puis les remplacer comme le reste.
+
+  Niveau N2. `swapOut`, du niveau N0, fait le remplacement et le retour ; ce niveau
+  ne fait qu'ajouter des noms à ce qu'il connaît. Le modèle est un BERT
+  multilingue entraîné à étiqueter personnes, lieux et organisations dans dix
+  langues, dont le français et l'anglais. Il tourne dans votre processus : aucun
+  texte n'en sort, seuls les poids sont téléchargés, une fois.
+
+  Quatre défauts de l'appel simple sont traités ici.
+
+  Le modèle coupe son entrée à 512 jetons sans le dire : la fin d'un long
+  courriel partirait sans avoir été lue. Le texte est donc lu par fenêtres de
+  500 caractères qui se recouvrent.
+
+  Il rend des morceaux : « E » et « ##vica » pour un prénom rare, ou « Nor » pour
+  « Noris ». Les jetons qui se suivent sont joints, puis élargis au mot entier du
+  texte. Un morceau introuvable lève une erreur : un nom a été vu et ne peut pas
+  être caché.
+
+  Il lit les majuscules plus que les noms : « karim benali » ou « DUPONT », tapés
+  dans une seule casse, passent inaperçus. Chaque fenêtre est donc lue deux fois,
+  la seconde avec une capitale à chaque mot, et seules les personnes sont gardées
+  de cette seconde lecture.
+
+  Il confond les étiquettes : un prénom rare revient souvent en organisation ou en
+  lieu. Les trois étiquettes sont remplacées ; grâce au retour, cela ne coûte rien
+  à votre lecteur, et coûte au modèle le nom d'une ville.
+
+  Il rate encore des noms. Ce que vous savez avec certitude va dans `known`,
+  toujours. En Python, Presidio met la même idée en paquet ; sa configuration par
+  défaut porte des détecteurs et des modèles pour l'anglais, et les autres langues
+  sont à configurer.
