@@ -61,7 +61,7 @@ export default {
     },
     {
       label: { fr: 'Licence absente ou écrite en toutes lettres', en: 'Licence missing or written out in words' },
-      input: 'pandas: BSD 3-Clause License\ndateparser: BSD\nma-lib:',
+      input: 'jusText: The BSD 2-Clause License\ndateparser: BSD\nma-lib:',
     },
     {
       label: { fr: 'Du code embarqué sous d’autres termes', en: 'Code shipped inside under other terms' },

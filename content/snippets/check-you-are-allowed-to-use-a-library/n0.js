@@ -8,17 +8,26 @@
  * whoever writes the list. Nothing here says what a licence permits or requires.
  *
  * Each library that does not pass is listed with one reason: no licence found, a
- * text that is not an SPDX expression ("Apache 2.0", "SEE LICENSE IN LICENSE"), or
- * an expression your list does not satisfy. An `aliases` table, written by you, turns
- * a wording you have checked into an expression; nothing is guessed. A bare name
- * such as "BSD" reads as an identifier and is refused unless you list it.
+ * text that is not an SPDX expression ("Apache 2.0", "SEE LICENSE IN LICENSE", or
+ * "MIT Or ISC", since operators are all capitals or all lower case), or an
+ * expression your list does not satisfy. A bare name such as "BSD" reads as an
+ * identifier and is refused unless you list it.
+ *
+ * An `aliases` table, written by you, turns what you have checked into an
+ * expression; nothing is guessed. A key is a wording ("MIT License"), or a library
+ * and its version ("numpy@2.3.4") for those that declare a whole licence text. The
+ * second kind only serves when the declaration cannot be read as an expression, and
+ * the next version comes back for review. An absent licence stays flagged whatever
+ * the table says. The report puts the declared text on one line and cuts it after 80
+ * characters, with "…" at the end: that cut text is no use as a key.
+ *
  * When a Python package carries both a License field and licence classifiers, only
  * the field is read, even if they disagree.
  *
  * Only the declaration is read, never the files: code shipped inside a library
  * under other terms passes unseen. An expression longer than 200 characters is not
- * read. There is no per-library exception list. For an npm project, licensee does
- * this check ready-made.
+ * read. There is no way to except one library whose declared expression your list
+ * does not satisfy. For an npm project, licensee does this check ready-made.
  */
 const MAX_LENGTH = 200;
 const TOKEN = /\(|\)|[^\s()]+/g;
@@ -78,19 +87,26 @@ export function readLock(text) {
   }));
 }
 
+/** The text on one line, without byte order mark, so that two copies match. */
+const clean = (text) => String(text || '').replace(/\u{feff}/gu, '').trim().split(/\s+/).join(' ');
+
 export function checkLicences(packages, accepted, aliases = {}) {
-  const list = new Set([...accepted].map((entry) => entry.toLowerCase().trim().split(/\s+/).join(' ')));
-  const known = new Map(Object.entries(aliases).map(([key, value]) => [key.trim().toLowerCase(), value]));
+  const list = new Set([...accepted].map((entry) => clean(entry).toLowerCase()));
+  const known = new Map(Object.entries(aliases).map(([key, value]) => [clean(key).toLowerCase(), value]));
   const flagged = [];
   for (const { name, version, licence } of packages) {
-    const declared = String(licence || '').trim();
-    const verdict = evaluate(known.get(declared.toLowerCase()) ?? declared, list);
+    const declared = clean(licence);
+    // When it cannot be read: was this very version checked by hand?
+    const verdict = evaluate(known.get(declared.toLowerCase()) ?? declared, list)
+      ?? evaluate(known.get(clean(`${name}@${version}`).toLowerCase()) ?? '', list);
     let reason;
     if (NOTHING.has(declared.toLowerCase())) reason = 'no-licence-found';
     else if (verdict === null) reason = 'not-an-spdx-expression';
     else if (!verdict) reason = 'not-in-the-accepted-list';
     else continue;
-    flagged.push({ name, version, licence: declared.slice(0, 80), reason });
+    const letters = [...declared];
+    const shown = letters.length > 80 ? `${letters.slice(0, 80).join('')}…` : declared;
+    flagged.push({ name, version, licence: shown, reason });
   }
   const decision = flagged.length ? 'to-review' : packages.length ? 'all-accepted' : 'nothing-checked';
   return { decision, checked: packages.length, flagged };

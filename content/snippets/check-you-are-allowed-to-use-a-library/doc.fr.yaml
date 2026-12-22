@@ -12,13 +12,25 @@ n0: |
 
   Chaque bibliothèque qui ne passe pas figure avec une raison : aucune licence
   trouvée, un texte qui n'est pas une expression SPDX (« Apache 2.0 », « SEE LICENSE
-  IN LICENSE »), ou une expression que votre liste ne satisfait pas. Une table
-  `aliases`, écrite par vous, traduit une formule que vous avez vérifiée ; rien n'est
-  deviné. Un nom nu comme « BSD » se lit comme un identifiant et il est refusé s'il
-  n'est pas dans la liste. Quand un paquet Python porte à la fois un champ License et
-  des classifieurs de licence, seul le champ est lu, même s'ils se contredisent.
+  IN LICENSE », ou « MIT Or ISC », car les opérateurs s'écrivent tout en majuscules
+  ou tout en minuscules), ou une expression que votre liste ne satisfait pas. Un nom
+  nu comme « BSD » se lit comme un identifiant et il est refusé s'il n'est pas dans
+  la liste.
+
+  Une table `aliases`, écrite par vous, traduit en expression ce que vous avez
+  vérifié ; rien n'est deviné. Une clé est une formule (« MIT License »), ou une
+  bibliothèque et sa version (« numpy@2.3.4 ») pour celles qui déclarent le texte
+  entier d'une licence. La seconde forme ne sert que si la déclaration ne se lit pas
+  comme une expression, et la version suivante revient à l'examen. Une licence
+  absente reste signalée quoi que dise la table. Le rapport met le texte déclaré sur
+  une ligne et le coupe après 80 caractères, avec « … » à la fin : ce texte coupé ne
+  peut pas servir de clé.
+
+  Quand un paquet Python porte à la fois un champ License et des classifieurs de
+  licence, seul le champ est lu, même s'ils se contredisent.
 
   Seule la déclaration est lue, jamais les fichiers : du code livré à l'intérieur
   d'une bibliothèque sous d'autres termes passe sans être vu. Une expression de plus
-  de 200 caractères n'est pas lue. Il n'y a pas de liste d'exceptions par
-  bibliothèque. Pour un projet npm, licensee fait ce contrôle tout prêt.
+  de 200 caractères n'est pas lue. Rien ne permet d'excepter une bibliothèque dont
+  l'expression déclarée ne satisfait pas votre liste. Pour un projet npm, licensee
+  fait ce contrôle tout prêt.

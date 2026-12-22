@@ -31,6 +31,11 @@ test('entrées ordinaires des métadonnées', () => {
   assert.equal(reason('UNLICENSED'), 'not-in-the-accepted-list');
 });
 
+test('scénario : un mot change la réponse', () => {
+  assert.equal(reason('MIT OR Apache-2.0', ['MIT']), 'accepted');
+  assert.equal(reason('MIT AND Apache-2.0', ['MIT']), 'not-in-the-accepted-list');
+});
+
 test('ET avant OU, et parenthèses', () => {
   assert.equal(reason('MIT OR GPL-3.0-only AND AGPL-3.0-only'), 'accepted');
   assert.equal(reason('(MIT OR GPL-3.0-only) AND AGPL-3.0-only'), 'not-in-the-accepted-list');
@@ -51,6 +56,39 @@ test('alias écrit par l’équipe', () => {
   assert.equal(reason('', OK, { '': 'MIT' }), 'no-licence-found');
 });
 
+test('alias d’une version vérifiée', () => {
+  // numpy, pandas et scipy déclarent un texte entier : la clé est « nom@version ».
+  const whole = `BSD 3-Clause License\r\n\r\nCopyright (c) 2008-2011\r\n${'Redistribution and use. '.repeat(2_000)}`;
+  const packages = [['numpy', '2.3.4'], ['scipy', '1.18.1'], ['pandas', '3.0.5']]
+    .map(([name, version]) => ({ name, version, licence: whole }));
+  const before = checkLicences(packages, OK);
+  assert.deepEqual(before.flagged.map((f) => [f.name, f.reason]),
+    ['numpy', 'scipy', 'pandas'].map((name) => [name, 'not-an-spdx-expression']));
+  // Le texte rendu par le rapport, recopié comme clé, ne règle rien.
+  const copied = Object.fromEntries(before.flagged.map((f) => [f.licence, 'BSD-3-Clause']));
+  assert.deepEqual(checkLicences(packages, OK, copied), before);
+  const checked = Object.fromEntries(before.flagged.map((f) => [`${f.name}@${f.version}`, 'BSD-3-Clause']));
+  assert.equal(checkLicences(packages, OK, checked).decision, 'all-accepted');
+  assert.equal(checkLicences(packages, ['MIT'], checked).flagged[0].reason, 'not-in-the-accepted-list');
+  const later = [{ ...packages[2], version: '3.0.6' }];
+  assert.equal(checkLicences(later, OK, checked).flagged[0].reason, 'not-an-spdx-expression');
+});
+
+test('alias de version : ne couvre ni une expression lisible ni une absence', () => {
+  const checked = { 'lib@1.0.0': 'MIT' };
+  assert.equal(reason('Dual License', OK, checked), 'accepted');
+  assert.equal(reason('Dual License', OK, { ' Lib@1.0.0 ': 'MIT' }), 'accepted');
+  assert.equal(reason('GPL-3.0-only', OK, checked), 'not-in-the-accepted-list');
+  assert.equal(reason('', OK, checked), 'no-licence-found');
+});
+
+test('texte coupé dans le rapport', () => {
+  const shown = (licence) => checkLicences([{ licence }], OK).flagged[0].licence;
+  assert.equal(shown('é'.repeat(80)), 'é'.repeat(80));
+  assert.equal(shown('👍'.repeat(81)), `${'👍'.repeat(80)}…`);
+  assert.equal(shown('Dual\r\n  License'), 'Dual License');
+});
+
 test('production : vide', () => {
   assert.deepEqual(checkLicences([], OK), { decision: 'nothing-checked', checked: 0, flagged: [] });
   for (const licence of [undefined, null, '', '   ', 'UNKNOWN', 'NOASSERTION']) {
@@ -64,7 +102,7 @@ test('production : grand volume et entrées hostiles', () => {
   assert.equal(checkLicences(many, OK).decision, 'all-accepted');
   assert.equal(reason('('.repeat(100_000)), 'not-an-spdx-expression');
   assert.equal(reason('('.repeat(200)), 'not-an-spdx-expression');
-  for (const broken of ['MIT OR', 'OR MIT', 'MIT ISC', '(MIT', 'MIT)', 'MIT WITH', 'GPL-3.0 OR Apache 2.0']) {
+  for (const broken of ['MIT OR', 'OR MIT', 'MIT ISC', '(MIT', 'MIT)', 'MIT WITH', 'MIT Or ISC', 'GPL-3.0 OR Apache 2.0']) {
     assert.equal(reason(broken), 'not-an-spdx-expression', broken);
   }
   assert.equal(reason({ type: 'MIT' }), 'not-an-spdx-expression');
@@ -80,6 +118,8 @@ test('production : valeurs aux limites', () => {
 test('production : encodage', () => {
   assert.equal(reason('\u00a0MIT\u00a0'), 'accepted');
   assert.equal(reason('M\u200bIT'), 'not-an-spdx-expression');
+  assert.equal(reason('\u{feff}MIT'), 'accepted');
+  assert.equal(reason('Apache License\r\n Version 2.0', OK, { 'Apache License\nVersion 2.0': 'Apache-2.0' }), 'accepted');
   assert.equal(reason('Licence propriétaire 🔒'), 'not-an-spdx-expression');
 });
 

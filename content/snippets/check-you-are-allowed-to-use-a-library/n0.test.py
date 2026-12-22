@@ -41,6 +41,11 @@ def test_entrees_ordinaires_des_metadonnees():
     assert reason("UNLICENSED") == "not-in-the-accepted-list"
 
 
+def test_scenario_un_mot_change_la_reponse():
+    assert reason("MIT OR Apache-2.0", ["MIT"]) == "accepted"
+    assert reason("MIT AND Apache-2.0", ["MIT"]) == "not-in-the-accepted-list"
+
+
 def test_et_avant_ou_et_parentheses():
     assert reason("MIT OR GPL-3.0-only AND AGPL-3.0-only") == "accepted"
     assert reason("(MIT OR GPL-3.0-only) AND AGPL-3.0-only") == "not-in-the-accepted-list"
@@ -61,6 +66,39 @@ def test_alias_ecrit_par_l_equipe():
     assert reason("", aliases={"": "MIT"}) == "no-licence-found"
 
 
+def test_alias_d_une_version_verifiee():
+    """numpy, pandas et scipy déclarent un texte entier : la clé est « nom@version »."""
+    installed = read_installed([metadata.distribution("numpy"), metadata.distribution("scipy")])
+    whole = "BSD 3-Clause License\r\n\r\nCopyright (c) 2008-2011\r\n" + "Redistribution and use. " * 2_000
+    packages = installed + [{"name": "pandas", "version": "3.0.5", "licence": whole}]
+    before = check_licences(packages, OK)
+    assert [(f["name"], f["reason"]) for f in before["flagged"]] == [
+        (name, "not-an-spdx-expression") for name in ("numpy", "scipy", "pandas")]
+    # Le texte rendu par le rapport, recopié comme clé, ne règle rien.
+    assert check_licences(packages, OK, {f["licence"]: "BSD-3-Clause" for f in before["flagged"]}) == before
+    checked = {f"{f['name']}@{f['version']}": "BSD-3-Clause" for f in before["flagged"]}
+    assert check_licences(packages, OK, checked)["decision"] == "all-accepted"
+    assert check_licences(packages, ["MIT"], checked)["flagged"][0]["reason"] == "not-in-the-accepted-list"
+    later = [{**packages[2], "version": "3.0.6"}]
+    assert check_licences(later, OK, checked)["flagged"][0]["reason"] == "not-an-spdx-expression"
+
+
+def test_alias_de_version_ne_couvre_ni_une_expression_lisible_ni_une_absence():
+    checked = {"lib@1.0.0": "MIT"}
+    assert reason("Dual License", aliases=checked) == "accepted"
+    assert reason("Dual License", aliases={" Lib@1.0.0 ": "MIT"}) == "accepted"
+    assert reason("GPL-3.0-only", aliases=checked) == "not-in-the-accepted-list"
+    assert reason("", aliases=checked) == "no-licence-found"
+
+
+def test_texte_coupe_dans_le_rapport():
+    def shown(licence):
+        return check_licences([{"licence": licence}], OK)["flagged"][0]["licence"]
+    assert shown("é" * 80) == "é" * 80
+    assert shown("👍" * 81) == "👍" * 80 + "…"
+    assert shown("Dual\r\n  License") == "Dual License"
+
+
 def test_production_vide():
     assert check_licences([], OK) == {"decision": "nothing-checked", "checked": 0, "flagged": []}
     for licence in (None, "", "   ", "UNKNOWN", "NOASSERTION"):
@@ -73,7 +111,7 @@ def test_production_grand_volume_et_entrees_hostiles():
     assert check_licences(many, OK)["decision"] == "all-accepted"
     assert reason("(" * 100_000) == "not-an-spdx-expression"
     assert reason("(" * 200) == "not-an-spdx-expression"
-    for broken in ("MIT OR", "OR MIT", "MIT ISC", "(MIT", "MIT)", "MIT WITH", "GPL-3.0 OR Apache 2.0"):
+    for broken in ("MIT OR", "OR MIT", "MIT ISC", "(MIT", "MIT)", "MIT WITH", "MIT Or ISC", "GPL-3.0 OR Apache 2.0"):
         assert reason(broken) == "not-an-spdx-expression", broken
 
 
@@ -85,7 +123,8 @@ def test_production_valeurs_aux_limites():
 
 def test_production_encodage():
     assert reason("\u00a0MIT\u00a0") == "accepted"
-    assert reason("\ufeffMIT") == "not-an-spdx-expression"
+    assert reason("\ufeffMIT") == "accepted"
+    assert reason("Apache License\r\n Version 2.0", aliases={"Apache License\nVersion 2.0": "Apache-2.0"}) == "accepted"
     assert reason("M\u200bIT") == "not-an-spdx-expression"
     assert reason("Licence propriétaire 🔒") == "not-an-spdx-expression"
 
