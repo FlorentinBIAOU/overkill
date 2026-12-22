@@ -13,9 +13,9 @@ import { DatabaseSync } from 'node:sqlite';
 import { after, test } from 'node:test';
 
 import { FakeLLM } from '../_harness/fake-llm.mjs';
-import { FakeSDK } from '../_harness/fake-sdk.mjs';
+import { FakeSDK, FakeSDKError } from '../_harness/fake-sdk.mjs';
 import {
-  MAX_ANSWER, MAX_LENGTH, MAX_ROWS, MODEL, NoUsableQuery, RefusedAnswer, ask, buildPrompt, check, providerClient, readAnswer,
+  MAX_ANSWER, MAX_LENGTH, MAX_ROWS, MODEL, RefusedAnswer, ask, buildPrompt, check, providerClient,
 } from './n3.js';
 
 const BASE = `
@@ -57,15 +57,8 @@ function ouvrir(contenu = BASE) {
 }
 const run = ouvrir();
 
-const reponse = (sql) => new FakeLLM({ response: JSON.stringify({ sql }) });
+const reponse = (sql) => new FakeLLM({ response: sql });
 
-/** Double qui rend une réponse différente à chaque appel. */
-function successives(...reponses) {
-  const prompts = [];
-  return { prompts, async complete({ prompt }) { prompts.push(prompt); return reponses.shift(); } };
-}
-
-const echoue = (raison) => (erreur) => erreur instanceof NoUsableQuery && erreur.message === raison;
 const refuse = (raison) => (erreur) => erreur instanceof RefusedAnswer && erreur.message === raison;
 
 test('point de rupture : une requête valide compte deux fois la même commande', async () => {
@@ -105,7 +98,7 @@ test("une requête hors de la liste n'est jamais lancée", async () => {
   ]) {
     assert.throws(() => check(sql, SCHEMA), refuse(raison), sql);
     const lancees = [];
-    await assert.rejects(ask(QUESTION, SCHEMA, (q) => lancees.push(q), { client: reponse(sql) }), echoue(raison));
+    await assert.rejects(ask(QUESTION, SCHEMA, (q) => lancees.push(q), { client: reponse(sql) }), refuse(raison));
     assert.deepEqual(lancees, []);
   }
 });
@@ -164,51 +157,54 @@ test('la demande porte le schéma et aucune ligne', async () => {
   const demande = client.lastRequest;
   assert.equal(demande.prompt, buildPrompt(QUESTION, SCHEMA, 'SQLite', '2026-12-22'));
   assert.equal(demande.temperature, 0);
-  assert.ok(demande.prompt.includes('- customers: id (key); city (exact values: Paris, Lyon)'));
+  assert.ok(demande.prompt.includes(JSON.stringify(SCHEMA)));
   assert.ok(demande.prompt.includes('Today is 2026-12-22.'));
   assert.ok(demande.prompt.endsWith(`Question: "${QUESTION}"`));
   assert.ok(!/example\.test|email/.test(demande.prompt));
 });
 
-test('un refus est expliqué au modèle, puis la réponse corrigée passe', async () => {
-  const client = successives('{"sql": "SELECT email FROM customers"}', JSON.stringify({ sql: JUSTE }));
-  assert.deepEqual((await ask(QUESTION, SCHEMA, run, { client })).rows, [[230, 8]]);
-  assert.equal(client.prompts[1], `${client.prompts[0]}\nYour previous answer was refused: words not allowed: email.`);
+test('une question fait un seul appel, même après un refus', async () => {
+  const client = reponse('SELECT email FROM customers');
+  await assert.rejects(ask(QUESTION, SCHEMA, run, { client }), refuse('words not allowed: email'));
+  assert.equal(client.callCount, 1);
 });
 
-test("l'erreur de la base n'est pas envoyée au modèle", async () => {
+test("l'erreur de la base arrive telle quelle à l'appelant", async () => {
   const casse = () => { throw new Error("invalid input: 'un@example.test'"); };
-  const client = successives(JSON.stringify({ sql: JUSTE }), JSON.stringify({ sql: JUSTE }));
-  await assert.rejects(ask(QUESTION, SCHEMA, casse, { client }), echoue('the database did not run the query'));
-  assert.ok(client.prompts[1].endsWith('refused: the database did not run the query.'));
-  assert.ok(!client.prompts[1].includes('example.test'));
+  const client = reponse(JUSTE);
+  await assert.rejects(ask(QUESTION, SCHEMA, casse, { client }), /un@example\.test/);
+  assert.equal(client.callCount, 1);
 });
 
 test('le modèle peut ne donner aucune requête', async () => {
   const lancees = [];
-  assert.deepEqual(await ask('Quel temps fait-il ?', SCHEMA, (q) => lancees.push(q), { client: reponse(null) }),
+  assert.deepEqual(await ask('Quel temps fait-il ?', SCHEMA, (q) => lancees.push(q), { client: reponse('NONE\n') }),
     { sql: null, rows: [], truncated: false });
   assert.deepEqual(lancees, []);
 });
 
-test('production : une réponse inutilisable est refusée', () => {
+test('production : une réponse inutilisable est refusée', async () => {
   for (const [texte, raison] of [
-    [null, 'the model returned no text'],
-    ['', 'the answer is not JSON'],
-    ['Voici : {"sql": "SELECT 1"}', 'the answer is not JSON'],
-    ['{"sql": "SELECT', 'the answer is not JSON'],
-    ['```json\n{"sql": "SELECT 1"}', 'the answer is not JSON'],
-    ['```\n{}\n```\n```\n{}\n```', 'the answer is not JSON'],
-    ['[]', 'the answer carries no sql field'],
-    ['{}', 'the answer carries no sql field'],
-    ['{"sql": 3}', 'the answer carries no sql field'],
-    ['x'.repeat(MAX_ANSWER + 1), 'the answer is too long'],
-  ]) assert.throws(() => readAnswer(texte), refuse(raison));
+    [null, 'no text, or too much of it'],
+    ['x'.repeat(MAX_ANSWER + 1), 'no text, or too much of it'],
+    ['x'.repeat(MAX_ANSWER), 'not a SELECT query'],
+    ['', 'not a SELECT query'],
+    ['Voici : SELECT id FROM orders', 'a sign that is not allowed'],
+    ['SELECT id FROM orders\nCette requête liste tout.', 'words not allowed: liste, requête, tout'],
+    ['```sql\nSELECT id FROM orders', 'a sign that is not allowed'],
+    ['```\nSELECT id FROM orders\n```\n```\nSELECT id FROM orders\n```', 'a sign that is not allowed'],
+  ]) {
+    const lancees = [];
+    const client = await providerClient(new FakeSDK({ content: texte }));
+    await assert.rejects(ask(QUESTION, SCHEMA, (q) => lancees.push(q), { client }), refuse(raison));
+    assert.deepEqual(lancees, []);
+  }
 });
 
-test('production : une seule clôture de code est tolérée', () => {
-  assert.equal(readAnswer('```json\n{"sql": "SELECT id FROM orders;\\n"}\n```'), 'SELECT id FROM orders');
-  assert.equal(readAnswer('{"sql": "SELECT id FROM orders ; "}'), 'SELECT id FROM orders');
+test('production : une clôture de code et un point-virgule final sont tolérés', async () => {
+  for (const texte of ['```sql\nSELECT id FROM orders;\n```', '```\nSELECT id FROM orders\n```', ' SELECT id FROM orders;\n']) {
+    assert.equal((await ask(QUESTION, SCHEMA, run, { client: reponse(texte) })).sql, 'SELECT id FROM orders');
+  }
 });
 
 test("production : question vide ou trop longue refusée avant l'appel", async () => {
@@ -238,7 +234,7 @@ test('production : une requête au plafond se contrôle vite', () => {
 });
 
 test("production : l'adaptateur appelle la surface du vrai kit", async () => {
-  const sdk = new FakeSDK({ content: JSON.stringify({ sql: JUSTE }) });
+  const sdk = new FakeSDK({ content: JUSTE });
   const client = await providerClient(sdk);
   assert.deepEqual((await ask(QUESTION, SCHEMA, run, { client, today: '2026-12-22' })).rows, [[230, 8]]);
   assert.deepEqual(sdk.lastRequest, {
@@ -249,14 +245,8 @@ test("production : l'adaptateur appelle la surface du vrai kit", async () => {
   });
 });
 
-test('production : contenu nul et panne, deux essais, pas un de plus', async () => {
-  let sdk = new FakeSDK({ content: null });
-  await assert.rejects(ask(QUESTION, SCHEMA, run, { client: await providerClient(sdk) }), echoue('the model returned no text'));
-  assert.equal(sdk.requests.length, 2);
-  sdk = new FakeSDK({ content: JSON.stringify({ sql: JUSTE }), failTimes: 1 });
-  assert.deepEqual((await ask(QUESTION, SCHEMA, run, { client: await providerClient(sdk) })).rows, [[230, 8]]);
-  assert.deepEqual(sdk.requests[0], sdk.requests[1]);
-  sdk = new FakeSDK({ content: JSON.stringify({ sql: JUSTE }), failTimes: 2 });
-  await assert.rejects(ask(QUESTION, SCHEMA, run, { client: await providerClient(sdk) }), echoue('the call to the model failed'));
-  assert.equal(sdk.requests.length, 2);
+test('production : une panne du modèle arrive telle quelle', async () => {
+  const sdk = new FakeSDK({ content: JUSTE, failTimes: 1 });
+  await assert.rejects(ask(QUESTION, SCHEMA, run, { client: await providerClient(sdk) }), FakeSDKError);
+  assert.equal(sdk.requests.length, 1);
 });

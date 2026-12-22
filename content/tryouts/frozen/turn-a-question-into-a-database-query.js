@@ -7,7 +7,7 @@
  */
 import { DatabaseSync } from 'node:sqlite';
 import { FakeLLM } from '../../snippets/_harness/fake-llm.mjs';
-import { NoUsableQuery, ask } from '../../snippets/turn-a-question-into-a-database-query/n3.js';
+import { RefusedAnswer, ask } from '../../snippets/turn-a-question-into-a-database-query/n3.js';
 
 const BASE = `
 CREATE TABLE customers (id INTEGER, city TEXT, email TEXT);
@@ -41,9 +41,9 @@ async function run(input, lang, cas) {
   const t = T[lang];
   const db = new DatabaseSync(':memory:');
   db.exec(BASE);
-  const client = new FakeLLM({ response: JSON.stringify({ sql: cas.sql }) });
+  const client = new FakeLLM({ response: cas.sql });
   try {
-    const { sql, rows } = await ask(input, SCHEMA, (query) => db.prepare(query).all(), { client, attempts: 1 });
+    const { sql, rows } = await ask(input, SCHEMA, (query) => db.prepare(query).all(), { client });
     if (sql === null) return { verdict: { label: t.none, detail: t.noneDetail } };
     return {
       output: sql,
@@ -51,7 +51,7 @@ async function run(input, lang, cas) {
       verdict: { label: t.ran },
     };
   } catch (error) {
-    if (!(error instanceof NoUsableQuery)) throw error;
+    if (!(error instanceof RefusedAnswer)) throw error;
     return { output: cas.sql, verdict: { label: t.refused, detail: `${t.why} ${error.message}` } };
   } finally {
     db.close();
@@ -89,7 +89,7 @@ export default {
     {
       label: { fr: 'Une question hors des tables', en: 'A question the tables cannot answer' },
       input: { fr: 'Combien de visites sur le site hier ?', en: 'How many visits did the site get yesterday?' },
-      sql: null,
+      sql: 'NONE',
     },
     {
       label: { fr: 'Une requête valide, et un total faux', en: 'A valid query, and a wrong total' },

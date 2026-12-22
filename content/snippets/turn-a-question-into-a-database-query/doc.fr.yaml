@@ -38,24 +38,26 @@ n3: |
   question et la description des tables, jamais les lignes : les résultats restent
   chez vous.
 
-  Trois barrières, de la plus solide à la plus faible :
-  1. le compte utilisé par `run`. En lecture seule, limité aux vues que cette
-     fonction peut montrer, avec un temps maximal (`statement_timeout` dans
-     PostgreSQL). C'est la part de l'appelant, et la seule vraie frontière ;
-  2. `check`, qui refuse une requête dont un mot n'est ni dans le schéma décrit, ni
-     dans une courte liste de mots SQL. Ce n'est pas un analyseur : une colonne
-     cachée du même nom qu'une colonne décrite, ou qu'un alias, lui échappe ;
-  3. la limite de lignes, posée autour de la requête.
+  Le compte utilisé par `run` est la seule vraie frontière, et c'est votre part :
+  en lecture seule, limité aux vues que cette fonction peut montrer, avec un temps
+  maximal (`statement_timeout` dans PostgreSQL). Le code ne règle rien de tout cela.
 
-  Aucune ne dit que la requête répond à la question. Une requête peut être valide,
-  autorisée, et compter deux fois la même commande. Affichez le SQL à côté du
-  résultat, et faites approuver les questions importantes par quelqu'un qui le lit.
+  Ce que le code ajoute :
+  - `check` refuse une requête dont un mot n'est ni dans le schéma décrit, ni dans
+    une courte liste de mots SQL. Ce n'est pas un analyseur : une colonne cachée du
+    même nom qu'une colonne décrite, ou qu'un alias, lui échappe ;
+  - le nombre de lignes est limité, autour de la requête.
+
+  Aucun des deux ne dit que la requête répond à la question. Une requête peut être
+  valide, autorisée, et compter deux fois la même commande. Affichez le SQL à côté
+  du résultat, et faites approuver les questions importantes par quelqu'un qui le
+  lit.
 
   `truncated` ne voit que la limite posée ici : si le modèle écrit son propre LIMIT,
   le résultat est coupé et seul le SQL le montre. Une valeur mal écrite (« paris »
   pour « Paris ») donne un résultat vide, pas une erreur : mettez les valeurs
   exactes dans les notes.
 
-  Le texte d'erreur de la base n'est pas renvoyé au modèle, car il peut citer une
-  valeur de vos lignes. `{"sql": null}` veut dire que le modèle n'a donné aucune
-  requête.
+  Une question fait un seul appel, sans nouvel essai. Une panne du modèle ou de la
+  base vous arrive telle quelle. Ne renvoyez pas le message de la base au modèle :
+  il peut citer une valeur de vos lignes.

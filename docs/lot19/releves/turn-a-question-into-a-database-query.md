@@ -14,7 +14,7 @@
 | 10 | N3 breaking_point | 350 au lieu de 230 | démontrée | point de rupture : une requête valide compte deux fois… |
 | 11 | N3 docstring | le compte est la seule vraie frontière ; colonne cachée qui échappe à `check` | démontrée | la vraie barrière est le compte |
 | 12 | N3 docstring | limite signalée, sauf si le modèle écrit la sienne ; valeur mal écrite = résultat vide | démontrée | la limite de lignes… ; une valeur mal écrite… |
-| 13 | N3 docstring, regulatory | ni ligne ni erreur de la base envoyées au modèle | démontrée | la demande porte le schéma… ; l’erreur de la base… |
+| 13 | N3 docstring, regulatory | aucune ligne envoyée au modèle ; un seul appel par question, pannes rendues telles quelles | démontrée | la demande porte le schéma… ; une question fait un seul appel… ; l’erreur de la base… ; une panne du modèle… |
 | 14 | verdict | N0 : 230 là où une requête acceptée en N3 donne 350 ; la question refusée par N0 passe en N3 | démontrée | verdict : … dans les deux suites |
 | 15 | verdict | meilleurs modèles près de neuf sur dix, d’autres à peine un sur cinq | lue dans BIRD Mini-Dev 2026, non rejouée | — |
 
@@ -86,6 +86,7 @@ Rien dans les phrases publiées.
 
 ## Défauts de production
 
-Rien de marqué. Corrigé en cours de route : en JavaScript, un catalogue sans `ignore` levait une exception. Limites
+Rien de marqué. Raccourci après une remarque de longueur : N3 ne retente plus, et le modèle rend du SQL nu au lieu de JSON.
+Le contrôle des mots n’a pas changé de portée : taux remesurés après coup, identiques (422 et 482 sur 500). Corrigé en cours de route : en JavaScript, un catalogue sans `ignore` levait une exception. Limites
 connues : PostgreSQL n’a pas été essayé, seulement SQLite ; le temps maximal d’une requête dépend du compte, l’extrait
 n’en pose pas.

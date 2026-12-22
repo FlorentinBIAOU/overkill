@@ -15,9 +15,9 @@ from types import SimpleNamespace
 import pytest
 
 from _harness.fake_llm import FakeLLM
-from _harness.fake_sdk import FakeSDK
-from n3 import (MAX_ANSWER, MAX_LENGTH, MAX_ROWS, MODEL, NoUsableQuery, ProviderClient, RefusedAnswer,
-                ask, build_prompt, check, read_answer)
+from _harness.fake_sdk import FakeSDK, FakeSDKError
+from n3 import (MAX_ANSWER, MAX_LENGTH, MAX_ROWS, MODEL, ProviderClient, RefusedAnswer,
+                ask, build_prompt, check)
 
 BASE = """
 CREATE TABLE customers (id INTEGER, city TEXT, email TEXT);
@@ -65,18 +65,7 @@ def run(tmp_path):
 
 
 def reponse(sql):
-    return FakeLLM(response=json.dumps({"sql": sql}))
-
-
-class Successives:
-    """Double qui rend une réponse différente à chaque appel."""
-
-    def __init__(self, *reponses):
-        self.reponses, self.prompts = list(reponses), []
-
-    def complete(self, *, prompt, temperature):
-        self.prompts.append(prompt)
-        return self.reponses.pop(0)
+    return FakeLLM(response=sql)
 
 
 def test_point_de_rupture_une_requete_valide_compte_deux_fois_la_meme_commande(run):
@@ -118,7 +107,7 @@ def test_une_requete_hors_de_la_liste_n_est_jamais_lancee(sql, raison):
         check(sql, SCHEMA)
     assert str(erreur.value) == raison
     lancees = []
-    with pytest.raises(NoUsableQuery) as echec:
+    with pytest.raises(RefusedAnswer) as echec:
         ask(QUESTION, SCHEMA, lancees.append, client=reponse(sql))
     assert str(echec.value) == raison
     assert lancees == []
@@ -183,58 +172,58 @@ def test_la_demande_porte_le_schema_et_aucune_ligne(run):
     ask(QUESTION, SCHEMA, run, client=client, dialect="SQLite", today="2026-12-22")
     demande = client.last_request
     assert demande == {"prompt": build_prompt(QUESTION, SCHEMA, "SQLite", "2026-12-22"), "temperature": 0}
-    assert "- customers: id (key); city (exact values: Paris, Lyon)" in demande["prompt"]
+    assert json.dumps(SCHEMA, ensure_ascii=False) in demande["prompt"]
     assert "Today is 2026-12-22." in demande["prompt"]
     assert demande["prompt"].endswith(f'Question: "{QUESTION}"')
     assert "example.test" not in demande["prompt"] and "email" not in demande["prompt"]
 
 
-def test_un_refus_est_explique_au_modele_puis_la_reponse_corrigee_passe(run):
-    client = Successives('{"sql": "SELECT email FROM customers"}', json.dumps({"sql": JUSTE}))
-    assert ask(QUESTION, SCHEMA, run, client=client)["rows"] == [(230, 8)]
-    assert client.prompts[1] == client.prompts[0] + "\nYour previous answer was refused: words not allowed: email."
-
-
-def test_l_erreur_de_la_base_n_est_pas_envoyee_au_modele():
-    """docstring : le texte de l'erreur peut citer une valeur d'une ligne."""
-    def run(sql):
-        raise RuntimeError("invalid input: 'un@example.test'")
-    client = Successives(json.dumps({"sql": JUSTE}), json.dumps({"sql": JUSTE}))
-    with pytest.raises(NoUsableQuery) as echec:
+def test_une_question_fait_un_seul_appel_meme_apres_un_refus(run):
+    """docstring : « One question makes one call, with no retry »."""
+    client = reponse("SELECT email FROM customers")
+    with pytest.raises(RefusedAnswer, match="words not allowed: email"):
         ask(QUESTION, SCHEMA, run, client=client)
-    assert str(echec.value) == "the database did not run the query"
-    assert client.prompts[1].endswith("refused: the database did not run the query.")
-    assert "example.test" not in client.prompts[1]
+    assert client.call_count == 1
+
+
+def test_l_erreur_de_la_base_arrive_telle_quelle_a_l_appelant():
+    """docstring : elle peut citer une valeur d'une ligne, donc rien ne repart au modèle."""
+    def casse(sql):
+        raise RuntimeError("invalid input: 'un@example.test'")
+    client = reponse(JUSTE)
+    with pytest.raises(RuntimeError, match="un@example.test"):
+        ask(QUESTION, SCHEMA, casse, client=client)
+    assert client.call_count == 1
 
 
 def test_le_modele_peut_ne_donner_aucune_requete():
     lancees = []
-    assert ask("Quel temps fait-il ?", SCHEMA, lancees.append, client=reponse(None)) == {
+    assert ask("Quel temps fait-il ?", SCHEMA, lancees.append, client=reponse("NONE\n")) == {
         "sql": None, "rows": [], "truncated": False}
     assert lancees == []
 
 
 @pytest.mark.parametrize("texte, raison", [
-    (None, "the model returned no text"),
-    ("", "the answer is not JSON"),
-    ("Voici : {\"sql\": \"SELECT 1\"}", "the answer is not JSON"),
-    ("{\"sql\": \"SELECT", "the answer is not JSON"),
-    ("```json\n{\"sql\": \"SELECT 1\"}", "the answer is not JSON"),
-    ("```\n{}\n```\n```\n{}\n```", "the answer is not JSON"),
-    ("[]", "the answer carries no sql field"),
-    ("{}", "the answer carries no sql field"),
-    ("{\"sql\": 3}", "the answer carries no sql field"),
-    ("x" * (MAX_ANSWER + 1), "the answer is too long"),
+    (None, "no text, or too much of it"),
+    ("x" * (MAX_ANSWER + 1), "no text, or too much of it"),
+    ("x" * MAX_ANSWER, "not a SELECT query"),
+    ("", "not a SELECT query"),
+    ("Voici : SELECT id FROM orders", "a sign that is not allowed"),
+    ("SELECT id FROM orders\nCette requête liste tout.", "words not allowed: liste, requête, tout"),
+    ("```sql\nSELECT id FROM orders", "a sign that is not allowed"),
+    ("```\nSELECT id FROM orders\n```\n```\nSELECT id FROM orders\n```", "a sign that is not allowed"),
 ])
 def test_production_une_reponse_inutilisable_est_refusee(texte, raison):
+    sdk, lancees = FakeSDK(content=texte), []
     with pytest.raises(RefusedAnswer) as erreur:
-        read_answer(texte)
+        ask(QUESTION, SCHEMA, lancees.append, client=ProviderClient(sdk=sdk))
     assert str(erreur.value) == raison
+    assert lancees == []
 
 
-def test_production_une_seule_cloture_de_code_est_toleree():
-    assert read_answer('```json\n{"sql": "SELECT id FROM orders;\\n"}\n```') == "SELECT id FROM orders"
-    assert read_answer('{"sql": "SELECT id FROM orders ; "}') == "SELECT id FROM orders"
+def test_production_une_cloture_de_code_et_un_point_virgule_final_sont_toleres(run):
+    for texte in ("```sql\nSELECT id FROM orders;\n```", "```\nSELECT id FROM orders\n```", " SELECT id FROM orders;\n"):
+        assert ask(QUESTION, SCHEMA, run, client=reponse(texte))["sql"] == "SELECT id FROM orders"
 
 
 def test_production_question_vide_ou_trop_longue_refusee_avant_l_appel(run):
@@ -264,28 +253,21 @@ def test_production_une_requete_au_plafond_se_controle_vite():
 
 
 def test_production_l_adaptateur_appelle_la_surface_du_vrai_kit(run):
-    sdk = FakeSDK(content=json.dumps({"sql": JUSTE}))
+    sdk = FakeSDK(content=JUSTE)
     assert ask(QUESTION, SCHEMA, run, client=ProviderClient(sdk=sdk), today="2026-12-22")["rows"] == [(230, 8)]
     assert sdk.last_request == {
         "endpoint": "chat.completions", "model": MODEL, "temperature": 0,
         "messages": [{"role": "user", "content": build_prompt(QUESTION, SCHEMA, "SQLite", "2026-12-22")}]}
 
 
-def test_production_contenu_nul_et_panne_deux_essais_pas_un_de_plus(run):
-    sdk = FakeSDK(content=None)
-    with pytest.raises(NoUsableQuery, match="the model returned no text"):
+def test_production_une_panne_du_modele_arrive_telle_quelle(run):
+    sdk = FakeSDK(content=JUSTE, fail_times=1)
+    with pytest.raises(FakeSDKError, match="simulated provider failure"):
         ask(QUESTION, SCHEMA, run, client=ProviderClient(sdk=sdk))
-    assert len(sdk.requests) == 2
-    sdk = FakeSDK(content=json.dumps({"sql": JUSTE}), fail_times=1)
-    assert ask(QUESTION, SCHEMA, run, client=ProviderClient(sdk=sdk))["rows"] == [(230, 8)]
-    assert sdk.requests[0] == sdk.requests[1]
-    sdk = FakeSDK(content=json.dumps({"sql": JUSTE}), fail_times=2)
-    with pytest.raises(NoUsableQuery, match="the call to the model failed"):
-        ask(QUESTION, SCHEMA, run, client=ProviderClient(sdk=sdk))
-    assert len(sdk.requests) == 2
+    assert len(sdk.requests) == 1
 
 
 def test_production_sans_client_le_kit_est_construit(monkeypatch, run):
-    sdk = FakeSDK(content=json.dumps({"sql": JUSTE}))
+    sdk = FakeSDK(content=JUSTE)
     monkeypatch.setitem(sys.modules, "openai", SimpleNamespace(OpenAI=lambda: sdk))
     assert ask(QUESTION, SCHEMA, run)["rows"] == [(230, 8)]
