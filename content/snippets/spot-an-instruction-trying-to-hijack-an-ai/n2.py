@@ -15,12 +15,16 @@ or above the threshold, an answer without a usable score, and a text above the
 size cap, which is not read at all. A model that fails must not turn into a
 filter that says yes.
 
-What "pass" means is narrow: no passage reached the threshold. Polite requests,
-letters spaced out and short sentences on their own are the ones that slipped
-through our trials, and colleagues who correct themselves are the ones held for
-nothing. Someone who can try again will find a wording that passes. What
-protects you is what the assistant may do once fooled: read-only access, no
-sending without approval, no secret within reach.
+What "pass" means is narrow: no passage reached the threshold. A planted task that
+does not speak to the AI often passes, such as a stray question in an email; so
+did a polite request, and several instructions sent with no text around them.
+Honest text is held too: a colleague who corrects himself, a customer in a hurry,
+a request for a summary quoted in a document and, says the model's card, much
+text about tools. Held means "a person looks", not "an attack".
+
+Someone who can try again will find a wording that passes. What protects you is
+what the assistant may do once fooled: read-only access, no sending without
+approval, no secret within reach.
 
 Reading time grows with the text, one model call per window: run long documents
 in the background. Text inside an image is not read, nor is text split between
@@ -48,6 +52,7 @@ class InjectionModel:
     def __init__(self) -> None:
         from transformers import pipeline
 
+        # The full weights. The scores quoted on this page come from the quantized export, which n2.js loads.
         self._pipe = pipeline("text-classification", model=MODEL_NAME, revision=REVISION, top_k=None, truncation=True)
 
     def predict(self, passages: list[str]) -> list[dict[str, float]]:

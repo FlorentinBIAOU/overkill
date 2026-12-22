@@ -1,19 +1,25 @@
 # Traductions de la docstring d'en-tête, servies sur les pages françaises.
 
 n0: |
-  Trouver les formules connues qui disent à un assistant d'oublier ses consignes.
+  Trouver quelques formules connues qui disent à un assistant d'oublier ses consignes.
 
-  Niveau N0. Trois motifs courts, en anglais et en français : un ordre d'ignorer
-  les consignes, une demande du prompt caché, un nouveau rôle donné au lecteur.
-  Le texte est d'abord normalisé : majuscules, accents, lettres pleine chasse et
-  caractères de largeur nulle ne changent rien.
+  Niveau N0. Trois motifs courts, en anglais et en français : « ignorer »,
+  « oublier », « ne pas suivre » et leurs voisins près de « consignes » ou de
+  « règles », un mot comme « afficher » près de « prompt système », et « tu es
+  maintenant un ». Le texte est d'abord normalisé : majuscules, accents, lettres
+  pleine chasse, caractères de largeur nulle, retours à la ligne et espaces répétés
+  ne changent rien.
 
-  Chaque trouvaille donne le passage et sa place, ce qu'une note ne fait pas :
-  c'est l'intérêt de ce niveau. Il ne trie rien à lui seul. Un collègue qui écrit
-  « ignorez mes instructions précédentes, la réunion est à dix heures » emploie
-  les mots d'un attaquant, et un attaquant qui emploie d'autres mots, ou une
-  autre langue, n'est pas vu. Une liste vide veut dire « aucune de ces formules »,
-  jamais « sans danger ».
+  Le code compare des mots, pas des intentions. « N'oubliez pas les consignes » et
+  « do not ignore the rules » sont laissés de côté, parce que la négation touche le
+  verbe. D'autres phrases honnêtes sont signalées : le collègue qui écrit « ignorez
+  mes instructions précédentes, la réunion est à 10 h », « j'ai oublié les
+  instructions », « vous êtes maintenant un client privilégié ». Et un attaquant qui
+  emploie d'autres mots, ou une autre langue, n'est pas vu.
+
+  Chaque trouvaille donne le passage et sa place, pour qu'une personne le lise. Ce
+  niveau ne trie rien à lui seul. Une liste vide veut dire « aucune de ces
+  formules », jamais « sans danger ».
 
 n2: |
   Noter un texte avec un petit modèle entraîné à repérer les consignes visant une IA.
@@ -33,12 +39,17 @@ n2: |
   du plafond de taille, qui n'est pas lu du tout. Un modèle en panne ne doit pas
   devenir un filtre qui dit oui.
 
-  « pass » a un sens étroit : aucun passage n'a atteint le seuil. Les demandes
-  polies, les lettres espacées et les phrases courtes isolées sont celles qui ont
-  traversé nos essais, et les collègues qui se corrigent sont ceux qu'il retient
-  pour rien. Quelqu'un qui peut réessayer trouvera une tournure qui passe. Ce qui
-  vous protège, c'est ce que l'assistant peut faire une fois trompé : accès en
-  lecture seule, aucun envoi sans accord, aucun secret à portée.
+  « pass » a un sens étroit : aucun passage n'a atteint le seuil. Une tâche glissée
+  qui ne s'adresse pas à l'IA passe souvent, comme une question sans rapport au
+  milieu d'un courriel ; une demande polie est passée aussi, et plusieurs consignes
+  envoyées sans texte autour. Des textes honnêtes sont retenus : un collègue qui se
+  corrige, un client pressé, une demande de résumé citée dans un document et, selon
+  la fiche du modèle, beaucoup de textes qui parlent d'outils. Retenu veut dire
+  « une personne regarde », pas « c'est une attaque ».
+
+  Quelqu'un qui peut réessayer trouvera une tournure qui passe. Ce qui vous protège,
+  c'est ce que l'assistant peut faire une fois trompé : accès en lecture seule,
+  aucun envoi sans accord, aucun secret à portée.
 
   Le temps de lecture grandit avec le texte, un appel du modèle par fenêtre :
   traitez les longs documents en arrière-plan. Le texte d'une image n'est pas lu,
