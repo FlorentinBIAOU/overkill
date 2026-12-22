@@ -102,5 +102,8 @@ n'a pas tourné reste en `status: draft`.
 - **Un secret ou une donnée personnelle ressort dans le rapport** par une forme non
   prévue (liste, clé, valeur coupée).
 - **Un défaut réparable est présenté comme le point de rupture.**
+- **Une limite est écrite dans le corps du `.mdx`**, sous le second `---` : le site ne
+  l'affiche nulle part. Tout ce que le lecteur doit savoir va dans les champs de
+  l'en-tête, en deux langues, ou dans la docstring et `doc.fr.yaml`. Laisse le corps vide.
 - **Un chevron nu dans le texte (`List<String>`)** casse la construction du site :
   écris-le comme du code.
