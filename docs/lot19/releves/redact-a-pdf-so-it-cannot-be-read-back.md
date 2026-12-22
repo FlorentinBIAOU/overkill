@@ -2,11 +2,20 @@
 
 ## Ce qu'un développeur brancherait en premier (R3)
 
-PyMuPDF (`add_redact_annot`, `apply_redactions`), licence AGPL ou commerciale. **Non
-essayé** : trois installations dans le dossier d'essai ont échoué (deux sans aboutir
-dans le délai, une sur « Read timed out »). La fiche le nomme avec sa licence et n'affirme
-rien de son résultat. Pour un document isolé, LibreOffice exporte le document caviardé en
-pixels (lu dans son aide, non essayé).
+PyMuPDF 1.26.6 (`search_for`, `add_redact_annot`, `apply_redactions`), licence AGPL ou
+commerciale, essayé à la main hors intégration continue, sans `scrub()` ni autre nettoyage :
+
+| Document | Trouvés | Le nom est-il encore dans le fichier ? |
+|---|---|---|
+| lettre, nom aussi dans le titre du fichier | 1 | oui, dans le titre ; plus dans la page |
+| commentaire | 1 | non |
+| champ de formulaire | 1 | oui, le champ se relit |
+| pièce jointe | 0 | oui |
+| « M A R I E   D U R A N D » | 0 | oui, lettres espacées non trouvées |
+| attestation Chrome | 6 | plus dans la page, oui dans le titre |
+
+Il garde un document cherchable, ce que l'extrait ne fait pas. Pour un document isolé,
+LibreOffice exporte le document caviardé en pixels (lu dans son aide, non essayé).
 
 Retenu : PDFium, dans les deux langages (pypdfium2 5.13.0, BSD-3-Clause / Apache-2.0 ;
 @hyzyla/pdfium 3.0.1, MIT). pdf.js ne rend pas la boîte de chaque lettre. La sortie est une
