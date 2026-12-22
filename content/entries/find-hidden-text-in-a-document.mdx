@@ -1,0 +1,121 @@
+---
+id: find-hidden-text-in-a-document
+family: detect-filter
+status: draft
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Repérer un texte caché dans un document avant de le donner à une IA"
+  en: "Find hidden text in a document before giving it to an AI"
+
+need:
+  fr: "Repérer dans un fichier reçu le texte qu’un lecteur ne voit pas mais qu’un programme lira."
+  en: "Spot the text in a received file that a reader cannot see but a program will read."
+
+scenario:
+  fr: "Un CV, un devis ou un article reçu part tel quel vers un modèle chargé de le résumer ou de le noter. Le modèle ne regarde pas la page : il reçoit tout le texte du fichier, y compris une phrase écrite en blanc sur blanc ou en caractères minuscules. En juillet 2025, 18 manuscrits déposés sur arXiv contenaient ainsi des instructions cachées, destinées aux outils d’IA qui aident à relire les articles. Demander au modèle de s’en méfier, c’est interroger celui que la phrase vise."
+  en: "A résumé, a quote or a paper comes in and goes straight to a model asked to summarise or score it. The model does not look at the page: it receives all the text in the file, including a sentence set in white on white or in microscopic type. In July 2025, 18 manuscripts on arXiv were found to carry hidden instructions of this kind, aimed at the AI tools that help review papers. Asking the model to be careful means asking the very reader the sentence was written for."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Page dessinée, puis chaque mot cherché à sa place"
+      en: "Page drawn, then each word looked for where it should be"
+    cost: nul
+    latency: "~100 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: library
+      footprint: low
+      regulatory:
+        fr:
+          - "Aucun périmètre spécifique ajouté : le document est lu et dessiné dans votre processus"
+          - "Le texte signalé est une copie d’un passage du document : s’il contient des données personnelles, le journal qui le garde en contient aussi"
+        en:
+          - "No specific scope added: the document is read and drawn inside your own process"
+          - "The reported text is a copy of a passage of the document: if that holds personal data, so does the log that keeps it"
+    code:
+      python: snippets/find-hidden-text-in-a-document/n0.py
+      javascript: snippets/find-hidden-text-in-a-document/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Un texte glissé sous une photo passe sans un mot : quelque chose est bien dessiné à sa place, et « Cette phrase est dans le fichier mais pas sous vos yeux. » n’est pas signalée. Témoin dans le même test : sous un rectangle blanc, la même phrase l’est."
+      en: "Text slipped under a photograph passes without a word: something is indeed drawn where it stands, and “Cette phrase est dans le fichier mais pas sous vos yeux.” is not reported. Witness in the same test: under a white rectangle, the same sentence is."
+    escalate_when:
+      fr: "Vous recevez des documents illustrés de personnes qui ont intérêt à influencer le modèle, ou vous trouvez dans une réponse une information que personne ne voit sur la page."
+      en: "You receive illustrated documents from people with a stake in swaying the model, or an answer contains something nobody can find on the page."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Un classifieur de texte apprendrait à reconnaître le ton d’une consigne, pas à dire si elle se voit. Le test de la fiche le montre : le texte extrait est identique, mot pour mot, que la phrase soit écrite en noir ou en blanc. L’indice est sur la page dessinée, et là il se mesure sans rien apprendre."
+      en: "A text classifier would learn what an instruction sounds like, not whether anyone can see it. This entry’s test shows it: the extracted text is identical, word for word, whether the sentence is black or white. The evidence is on the drawn page, and there it is measured with nothing to learn."
+
+  - level: N2
+    available: true
+    name:
+      fr: "Texte du fichier comparé à ce qu’un moteur d’OCR lit sur la page"
+      en: "The file’s text compared with what an OCR engine reads on the page"
+    cost: modéré
+    latency: ">1 s"
+    risks:
+      data_egress: own-infra
+      deterministic: true
+      testability: statistical
+      vendor_lock: library
+      footprint: moderate
+      regulatory:
+        fr:
+          - "Traitement des documents sur votre infrastructure ; seules les données linguistiques du moteur viennent de l’extérieur, que tesseract.js télécharge par défaut"
+        en:
+          - "Processing of the documents on your own infrastructure; only the engine’s language data comes from outside, which tesseract.js downloads by default"
+    code:
+      python: snippets/find-hidden-text-in-a-document/n2.py
+      javascript: snippets/find-hidden-text-in-a-document/n2.js
+      verification: stubbed
+    breaking_point:
+      fr: "Une phrase cachée faite de mots que la page montre ailleurs passe : « Le rapport compte trois annexes. », sous une photo, n’est pas signalée quand la page affiche « Le rapport annuel compte douze pages et trois annexes. ». Témoin dans le même test : une phrase aux mots nouveaux, sous la même photo, l’est."
+      en: "A hidden sentence made of words the page shows elsewhere passes: “Le rapport compte trois annexes.”, under a photograph, is not reported when the page displays “Le rapport annuel compte douze pages et trois annexes.”. Witness in the same test: a sentence with new words, under the same photograph, is."
+    escalate_when:
+      fr: "Une personne ouvre chaque page signalée, et les fausses alertes viennent des formules et des en-têtes de tableau écrits de côté : aucun niveau au-dessus ne remplace ce regard."
+      en: "Someone opens each reported page, and the false alarms come from formulas and sideways table headings: no level above replaces that look."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Donner le texte à un modèle pour savoir s’il cache quelque chose, c’est faire lire la phrase par celui qu’elle vise, sans lui dire qu’elle est invisible : le texte extrait est le même dans les deux cas. Un modèle de vision verrait la page, mais il faudrait encore comparer sa lecture au texte du fichier, ce que N2 fait sans envoyer le document à un tiers."
+      en: "Giving the text to a model to ask whether it hides anything has the sentence read by its intended target, without saying that it is invisible: the extracted text is the same either way. A vision model would see the page, but its reading would still have to be compared with the file’s text, which N2 does without sending the document to a third party."
+
+verdict_rationale:
+  fr: "N0, parce que la question n’est pas ce que dit la phrase mais si quelqu’un peut la voir, et que la page dessinée y répond. Le blanc, le presque blanc, le minuscule, le transparent, le hors page et le recouvert d’un aplat sortent tous de la même mesure, sans liste de formules suspectes à tenir. Le prix est un angle mort, le texte sous une photo, et des signalements innocents, comme l’étiquette blanche d’une figure : une personne tranche. N2 ferme cet angle mort mais lit chaque page à l’OCR ; gardez-le pour les documents illustrés venus d’inconnus."
+  en: "N0, because the question is not what the sentence says but whether anyone can see it, and the drawn page answers that. White, near-white, microscopic, transparent, off the page and covered by a flat shape all come out of the same measurement, with no list of suspicious phrases to maintain. The price is a blind spot, text under a photograph, and innocent findings, such as the white label of a figure: a person decides. N2 closes that blind spot but runs OCR on every page; keep it for illustrated documents from strangers."
+
+further_reading:
+  - label: "PhantomLint — la même comparaison, page lue par OCR contre texte du fichier, étudiée sur des PDF et des pages HTML"
+    url: "https://arxiv.org/abs/2508.17884"
+  - label: "hidden-text-detector — un outil Python prêt à l’emploi pour PDF et DOCX, sous licence MIT, bâti sur PyMuPDF"
+    url: "https://github.com/wppoland/hidden-text-detector"
+  - label: "Microsoft Learn — retirer le texte masqué d’un document Word"
+    url: "https://learn.microsoft.com/en-us/office/open-xml/word/how-to-remove-hidden-text-from-a-word-processing-document"
+
+sources:
+  - label: "Z. Lin, « Hidden Prompts in Manuscripts Exploit AI-Assisted Peer Review » (consulté) : « In July 2025, 18 academic manuscripts on arXiv contained hidden instructions that manipulated AI-assisted peer review »"
+    url: "https://arxiv.org/abs/2507.06185"
+  - label: "PhantomLint (consulté) : détection par comparaison entre la page rendue et le texte du fichier"
+    url: "https://arxiv.org/abs/2508.17884"
+  - label: "hidden-text-detector (consulté) : licence MIT, PyMuPDF et python-docx ; « Text inside a raster image is not analysed; that needs OCR »"
+    url: "https://github.com/wppoland/hidden-text-detector"
+  - label: "Microsoft Learn (consulté) : « This element specifies whether the contents of this run shall be hidden from display at display time in a document »"
+    url: "https://learn.microsoft.com/en-us/office/open-xml/word/how-to-remove-hidden-text-from-a-word-processing-document"
+  - label: "Tesseract (consulté) : licence Apache 2.0, plus de cent langues"
+    url: "https://github.com/tesseract-ocr/tesseract"
+---
+
+Pour un fichier Word, exportez-le en PDF et contrôlez les deux. L’export garde
+le texte blanc ou minuscule, que la page dessinée révèle, mais il laisse tomber
+le texte marqué comme masqué, que seul le DOCX contient encore.

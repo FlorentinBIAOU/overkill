@@ -1,0 +1,86 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+# Le JavaScript de N0 a sa propre clé : pdf.js ne rend pas le texte hors page.
+
+n0.py: |
+  Lister le texte d'un PDF qu'un programme lit et qu'un lecteur ne voit pas.
+
+  Niveau N0. L'extraction de texte prend tout ce qu'un fichier contient : la
+  phrase blanche en bas de page, la ligne écrite en un dixième de point, le
+  paragraphe posé à côté de la feuille. Le lecteur n'en voit rien ; le modèle à
+  qui vous donnez le fichier lit tout.
+
+  Juger sur la couleur déclarée trompe dans les deux sens : du blanc sur un
+  en-tête de tableau bleu est ordinaire, du presque blanc sur du blanc ne l'est
+  pas. La page est donc dessinée, et chaque mot est cherché là où le fichier dit
+  qu'il se trouve. Aucun écart de couleur à cet endroit, et personne ne peut le
+  lire, quel que soit le procédé : couleur, transparence, calque masqué,
+  rectangle blanc par-dessus. Le texte invisible posé sur un scan passe, puisque
+  le scan met lui-même de l'encre à cet endroit.
+
+  Un DOCX n'a pas de page tant qu'un traitement de texte ne l'a pas mis en page.
+  Exportez-le en PDF et donnez les deux fichiers : l'export garde le texte blanc
+  et minuscule, mais laisse tomber le texte marqué comme masqué. C'est cette
+  marque qui est cherchée dans le DOCX, sur le texte lui-même : posée par un
+  style nommé, elle n'est pas vue. `checked` reste faux pour un DOCX, puisque
+  l'autre moitié de la réponse est dans son export.
+
+  Ce qui n'est pas vu : un texte sous une photo ou sur un autre texte, les mots
+  d'une image, et dans un DOCX les commentaires et le texte alternatif.
+
+  Un signalement n'est pas une accusation : des figures d'articles honnêtes
+  portent des étiquettes blanches. Montrez-le à une personne, et ne lisez jamais
+  `checked: false` comme un fichier sain.
+
+n0.js: |
+  Lister le texte d'un PDF qu'un programme lit et qu'un lecteur ne voit pas.
+
+  Niveau N0. L'extraction de texte prend tout ce qu'un fichier contient : la
+  phrase blanche en bas de page, la ligne écrite en un dixième de point, le
+  paragraphe posé à côté de la feuille. Le lecteur n'en voit rien ; le modèle à
+  qui vous donnez le fichier lit tout.
+
+  Juger sur la couleur déclarée trompe dans les deux sens : du blanc sur un
+  en-tête de tableau bleu est ordinaire, du presque blanc sur du blanc ne l'est
+  pas. La page est donc dessinée, et chaque mot est cherché là où le fichier dit
+  qu'il se trouve. Aucun écart de couleur à cet endroit, et personne ne peut le
+  lire, quel que soit le procédé : couleur, transparence, calque masqué,
+  rectangle blanc par-dessus. Le texte invisible posé sur un scan passe, puisque
+  le scan met lui-même de l'encre à cet endroit.
+
+  Un DOCX n'a pas de page tant qu'un traitement de texte ne l'a pas mis en page.
+  Exportez-le en PDF et donnez les deux fichiers : l'export garde le texte blanc
+  et minuscule, mais laisse tomber le texte marqué comme masqué. C'est cette
+  marque qui est cherchée dans le DOCX, sur le texte lui-même : posée par un
+  style nommé, elle n'est pas vue. `checked` reste faux pour un DOCX, puisque
+  l'autre moitié de la réponse est dans son export.
+
+  pdf.js ne dit pas quel est le texte qui dépasse du bord, seulement qu'il y en a
+  eu de tracé : le signalement donne son nombre de lettres, là où la version
+  Python donne le texte.
+
+  Ce qui n'est pas vu : un texte sous une photo ou sur un autre texte, les mots
+  d'une image, et dans un DOCX les commentaires et le texte alternatif.
+
+  Un signalement n'est pas une accusation : des figures d'articles honnêtes
+  portent des étiquettes blanches. Montrez-le à une personne, et ne lisez jamais
+  `checked: false` comme un fichier sain.
+
+n2: |
+  Comparer ce que dit le fichier à ce qu'un moteur de lecture voit sur la page.
+
+  Niveau N2. N0 demande si quelque chose est dessiné à la place d'un mot ; une
+  phrase sous une photo passe donc, puisque quelque chose y est dessiné. Ce
+  niveau pose la question plus forte. Chaque page devient une image, un moteur
+  d'OCR lit cette image comme le ferait une personne, et toute suite de mots du
+  fichier que le moteur n'a jamais vue est signalée, quoi qui la couvre.
+
+  La comparaison porte sur des suites de mots, parce qu'un moteur en lit un de
+  travers ici ou là : quatre mots de suite qui n'apparaissent nulle part dans sa
+  lecture. Les nombres et les mots courts ne comptent pas et n'interrompent pas
+  une suite. Deux prix en découlent : une phrase cachée faite seulement de mots
+  que la page montre aussi est manquée, et une formule ou un en-tête de tableau
+  écrit de côté, que le moteur ne sait pas lire, est signalé alors qu'il se voit.
+
+  Le moteur est Tesseract, sur votre machine : rien n'en sort. Un DOCX passe
+  d'abord par un export PDF, et un export laisse tomber le texte marqué comme
+  masqué : gardez N0 devant ce niveau, pas derrière.
