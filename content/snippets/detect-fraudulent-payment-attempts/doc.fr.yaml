@@ -1,0 +1,107 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+# Une clé par niveau quand les deux langages disent la même chose, une clé par
+# fichier quand ils diffèrent. Le code, lui, n'est pas traduit.
+
+n0: |
+  Compter les tentatives de paiement récentes avant de débiter une carte, et
+  demander une vérification quand un compte est inhabituel.
+
+  Niveau N0. Quatre comptes sur la dernière heure, sans dépendance ni données
+  d'entraînement : cartes différentes sur un compte client, comptes clients
+  différents sur une carte, refus sur une carte, cartes refusées différentes
+  depuis une adresse réseau. Rien ici ne refuse un paiement. « verify »
+  demande une étape de plus : 3-D Secure, ou le regard d'une personne. Toutes
+  les cartes n'acceptent pas 3-D Secure : décidez d'avance de la suite.
+
+  « no-signal » ne veut pas dire « honnête ». Une carte volée qui passe du
+  premier coup ne laisse rien à compter. Un script qui change de carte, de
+  compte et d'adresse à chaque essai non plus, ni celui qui attend plus d'une
+  heure entre deux essais.
+
+  Les limites sont des points de départ, pas des mesures. Passez-les sur vos
+  commandes passées avant de les activer. Un opérateur mobile, un bureau ou une
+  université met beaucoup d'acheteurs derrière une même adresse : seules les
+  cartes refusées y comptent donc. Des commandes saisies par téléphone sous une
+  seule adresse e-mail déclenchent la première règle, et un foyer de trois
+  comptes sur une même carte la deuxième.
+
+  Ce qu'il faut fournir. « card » est l'empreinte que votre prestataire de
+  paiement donne pour une carte, jamais son numéro, ni un identifiant de
+  paiement à usage unique : celui-là change à chaque essai et cache une carte
+  qui revient. La même carte, passée par un portefeuille de téléphone, peut
+  porter une seconde empreinte. « ip » est l'adresse vue par votre propre serveur, pas une
+  adresse que le navigateur peut écrire. « at » et « now » sont en secondes.
+  « declined » vaut faux tant que la banque n'a pas répondu.
+
+  Le temps de calcul croît avec la liste : ne passez que la dernière heure. À
+  des milliers de tentatives par heure, faites compter votre base de données.
+
+  « incomplete » : rien d'inhabituel n'a été compté, mais une partie des
+  données n'a pas pu être lue. « missing » nomme ce qui est illisible sur cette
+  commande, « skipped » compte les tentatives passées inutilisables, et
+  « partial » celles à qui il manquait une carte, une adresse e-mail ou une
+  adresse réseau exploitable.
+
+  Les refus d'une carte au même instant comptent une fois, parce que les avis
+  de paiement arrivent souvent en double. Les points d'un nom Gmail sont
+  gardés : ils font donc deux comptes.
+
+n1.py: |
+  Noter une commande avec un petit modèle entraîné sur vos propres fraudes
+  passées, puis comparer la note à ce que coûte chaque erreur.
+
+  Niveau N1. Six nombres par commande : les quatre comptes de N0, le montant
+  divisé par le montant habituel de la boutique, et le fait que le compte soit
+  neuf ou non. Une régression logistique donne un poids à chacun et rend la
+  probabilité que la commande soit une fraude.
+
+  Les fraudes sont rares, ce qui tend deux pièges. Un modèle qui ne signale
+  rien a raison presque à chaque fois : le taux de bonnes réponses ne dit donc
+  rien. Et le remède courant, donner aux fraudes et aux commandes honnêtes le
+  même poids total, gonfle les notes : ce ne sont plus des probabilités, et les
+  comparer à vos coûts n'a plus de sens. Ici, pas de rééquilibrage. C'est le
+  seuil qui bouge, commande par commande.
+
+  Une commande passe en « verify » quand la perte attendue si on la laisse
+  passer dépasse la perte attendue si on dérange un acheteur honnête. Les deux
+  montants sont les vôtres, dans la plus petite unité de votre monnaie. Comptez
+  les frais de litige dans la perte : avec une commande gratuite et sans frais,
+  il n'y aurait rien à perdre.
+
+  L'entraînement demande au moins cinquante fraudes confirmées, une règle
+  d'usage plutôt qu'une garantie. Un litige peut arriver des mois après la
+  commande : écartez les commandes trop récentes pour avoir été contestées,
+  sinon le modèle apprend qu'elles étaient honnêtes. Vérifiez-le sur des
+  commandes plus récentes que celles qu'il a apprises.
+
+n1.js: |
+  Noter une commande avec un petit modèle entraîné sur vos propres fraudes
+  passées, puis comparer la note à ce que coûte chaque erreur.
+
+  Niveau N1. Six nombres par commande : les quatre comptes de N0, le montant
+  divisé par le montant habituel de la boutique, et le fait que le compte soit
+  neuf ou non. Une régression logistique donne un poids à chacun et rend la
+  probabilité que la commande soit une fraude.
+
+  Les fraudes sont rares, ce qui tend deux pièges. Un modèle qui ne signale
+  rien a raison presque à chaque fois : le taux de bonnes réponses ne dit donc
+  rien. Et le remède courant, donner aux fraudes et aux commandes honnêtes le
+  même poids total, gonfle les notes : ce ne sont plus des probabilités, et les
+  comparer à vos coûts n'a plus de sens. Ici, pas de rééquilibrage. C'est le
+  seuil qui bouge, commande par commande.
+
+  Une commande passe en « verify » quand la perte attendue si on la laisse
+  passer dépasse la perte attendue si on dérange un acheteur honnête. Les deux
+  montants sont les vôtres, dans la plus petite unité de votre monnaie. Comptez
+  les frais de litige dans la perte : avec une commande gratuite et sans frais,
+  il n'y aurait rien à perdre.
+
+  L'entraînement demande au moins cinquante fraudes confirmées, une règle
+  d'usage plutôt qu'une garantie. Un litige peut arriver des mois après la
+  commande : écartez les commandes trop récentes pour avoir été contestées,
+  sinon le modèle apprend qu'elles étaient honnêtes. Vérifiez-le sur des
+  commandes plus récentes que celles qu'il a apprises.
+
+  Écrit en entier plutôt que tiré d'une bibliothèque : la méthode de Newton sur
+  sept coefficients tient dans ce fichier, et arrive au même point que
+  scikit-learn.
