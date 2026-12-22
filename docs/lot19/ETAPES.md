@@ -25,7 +25,7 @@
 | 19 | `block-abusive-login-attempts` | S | acceptée | b4a0173 | N0, trois compteurs, vérification sans blocage du compte |
 | 20 | `check-a-bot-is-who-it-claims-to-be` | S | acceptée | 6d65b92 | N0, DNS inverse puis direct, listes d'adresses publiées |
 | 21 | `limit-the-files-an-ai-agent-can-read` | S | acceptée | 031113a | N0, chemin résolu puis comparé au dossier autorisé |
-| 22 | `limit-the-addresses-an-ai-agent-can-call` | O | écrite | 98def21 | N0, liste d'hôtes, adresses publiques, connexion à l'adresse contrôlée |
+| 22 | `limit-the-addresses-an-ai-agent-can-call` | O | acceptée | 98def21 | N0, liste d'hôtes, adresses publiques, connexion à l'adresse contrôlée |
 | 23 | `stop-an-ai-agent-going-in-circles` | S | écrite | d8b56ff | N0, appels et résultats répétés, cycles courts, plafond |
 | 24 | `display-an-ai-answer-without-running-it` | S | acceptée | 2d3eb70 | N0, liste fermée de balises et d'hôtes, assainisseur établi |
 | 25 | `avoid-paying-twice-for-the-same-ai-question` | O | acceptée | 4b02890 | N0, clé exacte sur la demande entière, par utilisateur |
@@ -79,3 +79,4 @@
 - Fiche 30 : `pillow` arrivait déjà par `pdfplumber`, sans version fixée, et un test lit sa licence. Version installée épinglée (12.3.0), aucun paquet nouveau.
 - Relectures E, F et G lancées avec quatre, trois et trois fiches au lieu de cinq : une place d'agent était libre et rien d'autre ne pouvait l'occuper. L'exigence de relecture est la même.
 - Fiche 32 : `pyyaml` 6.0.3 (MIT, aucune faille signalée au registre) déclaré pour lire le YAML avec un vrai analyseur ; il était déjà installé sur la machine, mais pas déclaré.
+- Fiche 23 : second refus, donc brouillon, comme le veut la règle. Motifs : latence annoncée « <1 ms » fausse en Python (jusqu'à 203 ms sur de longues sorties) et boucle manquée en Python quand les lignes finissent par \r\n. Le relecteur juge les deux corrigibles en peu de lignes : bonne candidate à une reprise hors du lot.
