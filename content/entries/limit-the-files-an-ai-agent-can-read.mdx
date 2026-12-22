@@ -1,0 +1,101 @@
+---
+id: limit-the-files-an-ai-agent-can-read
+family: decide-validate
+status: published
+verdict: N0
+
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Limiter les fichiers qu’un agent IA peut lire"
+  en: "Limit the files an AI agent can read"
+
+need:
+  fr: "Ouvrir un seul dossier à un assistant autonome et refuser tout ce qui se trouve en dehors."
+  en: "Open a single folder to an autonomous assistant and refuse everything outside it."
+
+scenario:
+  fr: "Le premier réflexe est d’écrire dans la consigne « ne lis que le dossier du projet », ou de vérifier que le chemin demandé commence par le nom du dossier. La consigne n’empêche rien, et la comparaison de texte se trompe : « .. », un lien symbolique ou un dossier voisin nommé « projet-ancien » mènent ailleurs."
+  en: "The first reflex is to write “only read the project folder” in the prompt, or to check that the requested path starts with the folder name. The prompt prevents nothing, and comparing text gets it wrong: “..”, a symbolic link or a sister folder named “projet-ancien” all lead elsewhere."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Chemin résolu par le système, comparé au dossier ouvert"
+      en: "A path resolved by the system, checked against the open folder"
+    cost: nul
+    latency: "<1 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr: ["Aucun périmètre spécifique ajouté"]
+        en: ["No specific scope added"]
+    code:
+      python: snippets/limit-the-files-an-ai-agent-can-read/n0.py
+      javascript: snippets/limit-the-files-an-ai-agent-can-read/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Un programme lancé par l’agent ouvre ses fichiers sans passer par cette fonction : un script de test placé dans le dossier lit le fichier voisin, situé dehors. Le témoin : ce même chemin, « ../secret.txt », demandé à la fonction, est refusé."
+      en: "A program the agent starts opens files without going through this function: a test script inside the folder reads the neighbouring file outside it. The witness: that same path, “../secret.txt”, requested from the function, is refused."
+    escalate_when:
+      fr: "L’agent peut exécuter du code ou des commandes, et pas seulement demander un fichier. Aucun modèle ne règle ce cas : il faut l’isolement du système, c’est-à-dire un conteneur ou un bac à sable où seul ce dossier est monté, en lecture seule si l’agent n’a rien à y écrire."
+      en: "The agent can run code or commands, not just ask for a file. No model settles that case; what it takes is operating system isolation, meaning a container or sandbox where only this folder is mounted, read-only if the agent has nothing to write there."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Un classifieur de chemins lirait la demande, et la demande ne dit pas où elle mène : dans les tests, « rapport.txt » est autorisé, puis refusé une fois remplacé sur le disque par un lien vers l’extérieur. La réponse est dans le système de fichiers, que la comparaison du chemin résolu interroge."
+      en: "A path classifier would read the request, and the request does not say where it leads: in the tests, “rapport.txt” is allowed, then refused once it is replaced on disk by a link pointing outside. The answer lives in the file system, which checking the resolved path asks."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Un petit modèle hébergé chez vous recevrait la même chaîne, sans savoir si « rapport.txt » est un fichier ou un lien. Il ajouterait un service à exploiter et un seuil à défendre pour une question à laquelle le système répond exactement."
+      en: "A small self-hosted model would receive the same string, without knowing whether “rapport.txt” is a file or a link. It would add a service to run and a threshold to defend, for a question the system answers exactly."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Un modèle généraliste à qui l’on demande si une lecture est permise juge un texte rédigé par l’agent lui-même, et ne voit pas le disque : le même « rapport.txt » reste dedans ou mène dehors selon ce qu’il y a derrière."
+      en: "A general-purpose model asked whether a read is allowed judges text written by the agent itself, and does not see the disk: the same “rapport.txt” stays inside or leads outside depending on what is behind it."
+
+verdict_rationale:
+  fr: "N0, avec l’isolement du système dès que l’agent exécute quelque chose. Dans les tests, la comparaison de texte laisse passer un lien symbolique et un dossier voisin au nom plus long, que le chemin résolu arrête. Tout ce qui est dans le dossier reste lisible, fichier « .env » compris : n’y laissez aucun secret."
+  en: "N0, with operating system isolation as soon as the agent runs anything. In the tests, text comparison lets through a symbolic link and a sister folder with a longer name, which the resolved path stops. Everything inside the folder stays readable, the “.env” file included: keep secrets out of it."
+
+further_reading:
+  - label: "Python — os.path.realpath et commonpath"
+    url: "https://docs.python.org/3/library/os.path.html"
+  - label: "Linux — openat2 et RESOLVE_BENEATH, la résolution bornée par le noyau"
+    url: "https://man7.org/linux/man-pages/man2/openat2.2.html"
+  - label: "bubblewrap — construire un bac à sable sous Linux"
+    url: "https://github.com/containers/bubblewrap"
+  - label: "Docker — monter un dossier en lecture seule"
+    url: "https://docs.docker.com/engine/storage/bind-mounts/"
+  - label: "Serveur de fichiers MCP — les dossiers autorisés, si votre agent parle ce protocole"
+    url: "https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem"
+
+sources:
+  - label: "Avis GHSA-hc55-p739-j48w, CVE-2025-53110 (consulté) : le serveur de fichiers MCP laissait sortir du dossier autorisé par un préfixe de chemin commun ; corrigé dans les versions 0.6.3 et 2025.7.1"
+    url: "https://github.com/advisories/GHSA-hc55-p739-j48w"
+  - label: "Avis GHSA-q66q-fx2p-7w4m, CVE-2025-53109 (consulté) : le même serveur, contourné par un lien symbolique"
+    url: "https://github.com/advisories/GHSA-q66q-fx2p-7w4m"
+  - label: "Python, os.path (consultée) : commonprefix « is not safe to use for path prefixes » ; commonpath compare des chemins"
+    url: "https://docs.python.org/3/library/os.path.html"
+  - label: "Node 22, modèle de permissions (consultée) : « Symbolic links will be followed even to locations outside of the set of paths that access has been granted to » ; « This feature does not protect against malicious code »"
+    url: "https://nodejs.org/docs/latest-v22.x/api/permissions.html"
+  - label: "Node 22, fs (consultée) : fs.realpathSync.native est « Synchronous realpath(3) »"
+    url: "https://nodejs.org/docs/latest-v22.x/api/fs.html"
+  - label: "Claude Code, permissions (consultée) : les règles d’interdiction de lecture ne s’appliquent pas à « a Python or Node script that opens files itself »"
+    url: "https://code.claude.com/docs/en/permissions"
+  - label: "openat2(2) (consultée) : appel apparu dans Linux 5.6"
+    url: "https://man7.org/linux/man-pages/man2/openat2.2.html"
+  - label: "bubblewrap (consultée) : « not a complete, ready-made sandbox with a specific security policy »"
+    url: "https://github.com/containers/bubblewrap"
+---

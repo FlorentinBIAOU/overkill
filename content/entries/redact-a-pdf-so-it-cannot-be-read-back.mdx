@@ -1,0 +1,96 @@
+---
+id: redact-a-pdf-so-it-cannot-be-read-back
+family: transform
+status: published
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Masquer une information dans un PDF sans qu’on puisse la relire"
+  en: "Redact a PDF so it cannot be read back"
+
+need:
+  fr: "Retirer pour de bon un nom ou un montant d’un PDF avant de le transmettre, sans qu’il reste sous le cache."
+  en: "Remove a name or an amount from a PDF for good before sending it, with nothing left under the box."
+
+scenario:
+  fr: "On pose un rectangle noir sur un nom, on enregistre, on envoie. Le nom est toujours dans le fichier : il suffit de sélectionner la ligne et de la coller ailleurs pour le lire. Confier le document à un modèle en ligne pour qu’il le nettoie ne vaut pas mieux : c’est transmettre l’information qu’on voulait retenir."
+  en: "Someone draws a black rectangle over a name, saves, and sends. The name is still in the file: select the line, paste it elsewhere, and there it is. Handing the document to an online model to clean it up is no better: it passes on the very information you meant to hold back."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Mots recouverts, puis pages remplacées par leur image"
+      en: "Words blacked out, then pages replaced by their picture"
+    cost: nul
+    latency: "~100 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: library
+      footprint: negligible
+      regulatory:
+        fr:
+          - "Traitement de données personnelles sur votre infrastructure, si le document en contient"
+          - "Ne vous dispense pas de vérifier que le reste du texte ne permet plus de reconnaître la personne"
+        en:
+          - "Personal data processed on your own infrastructure, if the document holds any"
+          - "Does not exempt you from checking that the rest of the text no longer identifies the person"
+    code:
+      python: snippets/redact-a-pdf-so-it-cannot-be-read-back/n0.py
+      javascript: snippets/redact-a-pdf-so-it-cannot-be-read-back/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Un nom écrit autrement reste lisible sans avertissement : demandez « Marie Durand », et « Mme Durand » reste en clair une ligne plus bas ; en ajoutant « Durand » à la liste, les deux sont noircis. Un nom en image ou en tracés, comme une signature, n’est pas lu non plus, mais la page est signalée, sauf s’il est fait de traits droits séparés."
+      en: "A name written another way stays readable, with no warning: ask for “Marie Durand” and “Mme Durand” stays in clear one line below; add “Durand” to the list and both are blacked out. A name in an image or drawn as shapes, such as a signature, is not read either, but the page is flagged, except for separate straight strokes."
+    escalate_when:
+      fr: "Il n’y a pas de niveau au-dessus pour effacer. Si, à la relecture, vous trouvez des noms que personne n’avait listés, c’est la liste qu’il faut compléter, à la main ou avec un repérage de noms qui tourne chez vous."
+      en: "There is no level above this one for erasing. If proofreading turns up names nobody had listed, it is the list that needs work, by hand or with a name finder running on your own machines."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Il n’y a rien à apprendre : la position de chaque lettre est écrite dans le fichier. Un modèle ne pourrait que l’estimer, et une lettre qui dépasse du cache suffit à trahir un nom."
+      en: "There is nothing to learn: the position of every letter is written in the file. A model could only estimate it, and one letter sticking out of the box is enough to give a name away."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Un petit modèle peut proposer des noms à masquer, pas les effacer : il allonge la liste des termes, et l’effacement reste celui du niveau N0. Un nom qu’il manque part en clair, donc la relecture humaine reste entière."
+      en: "A small model can suggest names to hide, not erase them: it makes the list of terms longer, and the erasing is still level N0’s. A name it misses goes out in clear, so the human proofreading remains in full."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Pour qu’un modèle généraliste traite le document, il faut le lui envoyer avant caviardage, avec tout ce qu’on voulait cacher. Et sa réponse serait un texte à remettre en page, pas le document d’origine."
+      en: "For a general-purpose model to process the document, it has to receive it before redaction, with everything you meant to hide. And its answer would be text to lay out again, not the original document."
+
+verdict_rationale:
+  fr: "Des règles, et un nouveau fichier fait d’images : nos tests relisent le résultat avec un autre lecteur de PDF, ouvrent ses flux compressés, et n’y trouvent plus rien. Mieux, deux documents en police droite qui ne diffèrent que par un nom de même largeur donnent exactement la même image. Le prix est un document qu’on ne peut plus chercher ni faire lire par un lecteur d’écran. Pour un document isolé, l’outil Caviarder de LibreOffice exporte lui aussi des pixels."
+  en: "Rules, and a new file made of pictures: our tests read the result with a different PDF reader, open its compressed streams, and find nothing left. Better still, two documents in upright type that differ only by a name of the same width give exactly the same picture. The price is a document that can no longer be searched or read by a screen reader. For a one-off document, LibreOffice’s Redact tool exports pixels too."
+
+further_reading:
+  - label: "LibreOffice — caviarder un document sans écrire de code"
+    url: "https://help.libreoffice.org/latest/en-US/text/shared/guide/redaction.html"
+  - label: "x-ray — repérer dans des PDF les rectangles noirs qui laissent le texte"
+    url: "https://github.com/freelawproject/x-ray"
+  - label: "PyMuPDF — retire le texte en gardant le document cherchable ; titre et champs de formulaire à nettoyer à part ; licence AGPL ou commerciale"
+    url: "https://pymupdf.readthedocs.io/en/latest/about.html"
+
+sources:
+  - label: "Bland, Iyer et Levchenko, « Story Beyond the Eye: Glyph Positions Break PDF Text Redaction » : retirer le texte sous le cache ne suffit pas toujours, la position des lettres restantes peut révéler un nom (résumé consulté le 22 décembre 2026)"
+    url: "https://arxiv.org/abs/2206.02285"
+  - label: "Aide de LibreOffice, consultée le 22 décembre 2026 : l’export caviardé est fait « as pixels in the PDF file »"
+    url: "https://help.libreoffice.org/latest/en-US/text/shared/guide/redaction.html"
+  - label: "PyMuPDF, consulté le 22 décembre 2026 : « available under both, open-source AGPL and commercial license agreements »"
+    url: "https://pymupdf.readthedocs.io/en/latest/about.html"
+  - label: "Essai manuel du 22 décembre 2026, PyMuPDF 1.26.6, apply_redactions seul : le nom disparaît de la page, il reste dans le titre du fichier et dans un champ de formulaire (docs/lot19/releves)"
+    url: "https://pypi.org/project/PyMuPDF/1.26.6/"
+  - label: "pypdfium2, licence Apache-2.0 ou BSD-3-Clause, consultée le 22 décembre 2026"
+    url: "https://pypdfium2.readthedocs.io/en/stable/readme.html"
+  - label: "@hyzyla/pdfium 3.0.1, licence MIT, registre npm consulté le 22 décembre 2026"
+    url: "https://www.npmjs.com/package/@hyzyla/pdfium"
+---

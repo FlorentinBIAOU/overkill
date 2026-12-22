@@ -1,0 +1,102 @@
+---
+id: check-dependencies-for-known-vulnerabilities
+family: decide-validate
+status: published
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Savoir si une bibliothèque utilisée a une faille connue"
+  en: "Check your dependencies for known vulnerabilities"
+
+need:
+  fr: "Savoir si une version de bibliothèque utilisée par un projet est concernée par une faille publiée."
+  en: "Find out whether a library version used by a project is affected by a published vulnerability."
+
+scenario:
+  fr: "Un projet repose sur des bibliothèques écrites par d’autres, et l’on apprend après coup que certaines de leurs versions ont une faille. La question tient en un nom et un numéro de version, et des bases publiques y répondent. La trancher de tête ou en comparant les numéros comme du texte trompe : la version 4.2.9 précède la 4.2.28, un tri alphabétique dit le contraire."
+  en: "A project rests on libraries other people wrote, and some of their versions later turn out to have a flaw. The question fits in a name and a version number, and public databases answer it. Settling it from memory, or by comparing the numbers as text, goes wrong: version 4.2.9 comes before 4.2.28, and an alphabetical sort says the opposite."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Les versions figées du projet, confrontées à la base OSV"
+      en: "The project’s pinned versions, checked against the OSV database"
+    cost: nul
+    latency: "~1 s"
+    risks:
+      data_egress: third-party
+      deterministic: true
+      testability: unit
+      vendor_lock: provider
+      footprint: negligible
+      regulatory:
+        fr:
+          - "Aucune donnée personnelle envoyée : les noms et les versions des bibliothèques partent vers OSV.dev"
+          - "Les noms de paquets internes partent aussi : les retirer avant l’appel revient à l’appelant"
+        en:
+          - "No personal data is sent: library names and versions go to OSV.dev"
+          - "Internal package names go too: removing them before the call is up to the caller"
+    code:
+      python: snippets/check-dependencies-for-known-vulnerabilities/n0.py
+      javascript: snippets/check-dependencies-for-known-vulnerabilities/n0.js
+      verification: stubbed
+    breaking_point:
+      fr: "Une bibliothèque publiée sous un autre nom ne reçoit pas les avis de l’original : « pillow-simd==9.0.0.post1 », dérivé de Pillow, revient sans aucun avis, et rien ne le distingue d’une version saine. Le témoin est « pillow==9.0.0 », qui est signalé."
+      en: "A library published under another name does not inherit the advisories of the original: “pillow-simd==9.0.0.post1”, derived from Pillow, comes back with no advisory, and nothing tells it apart from a sound version. The witness is “pillow==9.0.0”, which is flagged."
+    escalate_when:
+      fr: "Vous apprenez une faille dans une bibliothèque que ce contrôle a laissée passer : un dérivé, ou du code recopié dans votre dépôt. Aucun niveau au-dessus ne la trouvera à sa place : suivez les annonces du projet d’origine."
+      en: "You learn of a flaw in a library this check let through: a derived package, or code copied into your repository. No level above will find it instead: follow the announcements of the original project."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Il n’y a rien à deviner : un avis écrit quelles versions d’un paquet sont concernées. Un modèle statistique entraîné sur ces avis ignorerait ceux parus depuis, et rendrait une probabilité là où la réponse est inscrite."
+      en: "There is nothing to guess: an advisory states which versions of a package are affected. A statistical model trained on those advisories would miss the ones published since, and return a probability where the answer is written down."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Un petit modèle spécialisé peut relire du code à la recherche d’une faille que personne n’a publiée, ce qui est une autre question. Pour une faille publiée, la version suffit à répondre, et la lire dans la base ne demande ni poids à héberger ni score à interpréter."
+      en: "A small specialised model can read code looking for a flaw nobody has published, which is a different question. For a published flaw the version is enough to answer, and reading it from the database needs no weights to host and no score to interpret."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Les connaissances d’un modèle généraliste s’arrêtent à son entraînement, et des avis paraissent ensuite : celui de Django CVE-2025-13473 date de février 2026. Une réponse de mémoire peut donc déclarer saine une version signalée depuis, sans que rien ne le montre."
+      en: "What a general model knows stops at its training, and advisories keep appearing afterwards: Django’s CVE-2025-13473 dates from February 2026. An answer from memory can therefore call a version sound after it has been flagged, with nothing to show it."
+
+verdict_rationale:
+  fr: "N0, parce que la réponse est déjà écrite : une base publique dit quels avis concernent un nom et une version. Si votre projet est tout en npm ou tout en Python, lancez d’abord « npm audit » ou « pip-audit », ou « osv-scanner » pour les deux : même niveau, aucun code à entretenir. L’extrait sert quand le contrôle vit dans votre programme et doit distinguer « rien trouvé » de « pas regardé »."
+  en: "N0, because the answer is already written: a public database says which advisories concern a name and a version. If your project is all npm or all Python, run “npm audit” or “pip-audit” first, or “osv-scanner” for both: same level, no code to maintain. The snippet is for when the check lives inside your program and has to keep “nothing found” apart from “not looked at”."
+
+further_reading:
+  - label: "OSV-Scanner — l’outil officiel d’OSV, qui lit les fichiers de verrouillage de nombreux écosystèmes"
+    url: "https://google.github.io/osv-scanner/"
+  - label: "pip-audit — le même contrôle pour Python, et ses limites annoncées"
+    url: "https://github.com/pypa/pip-audit"
+  - label: "npm audit — le contrôle intégré à npm"
+    url: "https://docs.npmjs.com/cli/v11/commands/npm-audit"
+
+sources:
+  - label: "Documentation d’OSV, POST /v1/query (consultée le 22 décembre 2026) : « Package names are matched exactly, except in ecosystems whose registry treats other spellings as the same package: PyPI names are normalized as described in PEP 503 »"
+    url: "https://google.github.io/osv.dev/post-v1-query/"
+  - label: "Documentation d’OSV, POST /v1/querybatch (consultée) : identifiants et date de modification seulement, et un « next_page_token » quand une réponse est paginée. Une requête de 1001 questions a été refusée (« too many queries »)"
+    url: "https://google.github.io/osv.dev/post-v1-querybatch/"
+  - label: "Foire aux questions d’OSV (consultée) : les avis retirés sont exclus des réponses aux requêtes, et « there is not a limit on the API »"
+    url: "https://google.github.io/osv.dev/faq/"
+  - label: "Sources de données d’OSV (consultées) : bases d’avis de GitHub et de PyPA sous licence CC-BY 4.0"
+    url: "https://google.github.io/osv.dev/data/"
+  - label: "OSV.dev (interrogé le 22 décembre 2026) : des avis pour pillow 9.0.0, aucun pour pillow-simd 9.0.0.post1 ; CVE-2025-13473 (Django) publié le 3 février 2026"
+    url: "https://osv.dev/vulnerability/GHSA-2mcm-79hx-8fxw"
+  - label: "Dépôt de Pillow-SIMD (consulté) : « a drop-in replacements for Pillow of the same version »"
+    url: "https://github.com/uploadcare/pillow-simd"
+  - label: "pip-audit (consulté) : version 2.10.1, licence Apache 2.0, interroge PyPI par défaut ou OSV ; « is not a static code analyzer »"
+    url: "https://pypi.org/project/pip-audit/"
+  - label: "OSV-Scanner (consulté) : version 2.8.1, licence Apache 2.0"
+    url: "https://github.com/google/osv-scanner/releases"
+  - label: "Documentation de npm (consultée) : « The audit command submits a description of the dependencies configured in your project to your default registry »"
+    url: "https://docs.npmjs.com/cli/v11/commands/npm-audit"
+---

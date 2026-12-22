@@ -6,16 +6,20 @@ langages. Aucun marquage `INFIRMÉ` ni `DÉFAUT`. Toutes les personnes sont fict
 | # | Où | Affirmation (citée) | Statut | Test |
 |---|---|---|---|---|
 | 1 | N0 breaking_point | « Un nom que vous n'avez pas fourni part en clair » ; Claire Fontaine remplacée | démontrée, avec témoin | test_point_de_rupture_un_nom_que_vous_n_avez_pas_fourni_part_en_clair |
-| 2 | N0 docstring | « It does not see … » adresse, date de naissance, pseudonyme, récit | démontrée | test_point_de_rupture_ce_que_la_docstring_dit_ne_pas_voir |
+| 2 | N0 docstring | « It does not see … » nom mal orthographié, adresse, date de naissance, pseudonyme, récit | démontrée | test_point_de_rupture_ce_que_la_docstring_dit_ne_pas_voir |
 | 3 | N0 docstring | le retour est exact ; chaque écriture a son jeton | démontrée | test_l_aller_retour_est_exact, test_un_nom_connu_est_reconnu_sous_ses_ecritures_et_chacune_a_son_jeton |
 | 4 | N0 docstring | « a value replaced by mistake comes back too » | démontrée | test_un_faux_positif_revient_exactement |
 | 5 | N0 docstring | jetons stables d'un tour à l'autre ; danger d'un coffre partagé | démontrée | test_les_jetons_restent_stables_d_un_tour_a_l_autre, test_un_coffre_partage_revelerait_le_nom_d_un_autre |
 | 6 | N0 commentaire | jeton échappé en Markdown ou en minuscules relu ; jeton inconnu signalé | démontrée | test_les_jetons_abimes_par_le_modele_sont_relus_ou_signales |
 | 7 | N0 production | vide, énorme, hostile, NFD, insécables, pleine largeur, jeton tapé par l'auteur | démontrée | test_production_… |
+| 7 bis | N0 docstring | chaque mot d'un nom est cherché seul (Li, Ng, Van), sauf une lettre isolée ; « Van » seulement avec une majuscule | démontrée, limites comprises | test_un_nom_court_fourni_est_remplace_partout, test_les_deux_limites_d_un_mot_cherche_seul |
+| 7 ter | N0 docstring | « any run of nine digits or more » : numéros de sécurité sociale français (Corse comprise) et américains | démontrée | test_neuf_chiffres_ou_plus_sont_remplaces |
+| 7 quater | N0 `known` | étiquette de A à Z ; toute autre lève au lieu de produire un jeton illisible | démontrée | test_production_une_etiquette_illisible_est_refusee |
 | 8 | N1 unavailable_reason | une liste remplace « une pierre rose », ne contient pas « Ramel » | démontrée | test_une_liste_de_prenoms_remplace_aussi_les_mots_ordinaires |
 | 9 | N2 breaking_point | « Bonjour Ramel » sort intact, Karim est remplacé | démontrée sur réponses enregistrées, avec témoin | test_point_de_rupture_un_prenom_que_le_modele_ne_reconnait_pas_part_en_clair |
 | 10 | verdict | quatorze messages : N0 en laisse dix, N2 aucun | démontrée, égalité stricte, sur réponses enregistrées | test_verdict_sur_quatorze_messages_ordinaires |
-| 11 | verdict | le prénom rare échappe aussi à N0 ; fourni, il est remplacé aux deux niveaux | démontrée (R4) | test_verdict_n0_et_n2_sur_le_point_de_rupture_de_n2 |
+| 10 bis | verdict | « mehdi » et le nom de famille de « Zoé Blanc » échappent à N2 ; fournis, ils sont remplacés | démontrée sur réponses enregistrées | test_verdict_un_nom_courant_peut_aussi_echapper_au_modele |
+| 11 | verdict | « Ramel » échappe aussi à N0 ; fourni, il est remplacé aux deux niveaux | démontrée (R4) | test_verdict_n0_et_n2_sur_le_point_de_rupture_de_n2 |
 | 12 | N2 docstring | fenêtres de 500 caractères ; morceaux joints ; seconde lecture en capitales ; trois étiquettes ; introuvable lève | démontrée | test_production_la_fin_d_un_long_texte_est_lue et les quatre suivants |
 | 13 | N2 production | vide, plafond, panne, NFD, coffre reçu, chargement par défaut | démontrée | test_production_… |
 | 14 | N3 unavailable_reason | l'appel enverrait le texte entier | non testable : raisonnement, aucun code | — |
@@ -33,6 +37,20 @@ processeur. Les réponses de `RECORDED` et de l'essai en sortent, sans retouche.
   du modèle diffèrent sur 15 d'entre eux : la version JavaScript est quantifiée.
 - Latence : quelques centièmes de milliseconde pour N0 ; de cinquante à trois cents millisecondes par message
   pour N2 en Python, une cinquantaine en JavaScript.
+
+## Après la relecture
+
+Le vrai modèle a été relancé sur les seize messages du relecteur, sans nom fourni, avec le code corrigé : N2 laisse
+un nom dans deux d'entre eux, dans les deux langages, comme l'avis le disait. L'aller-retour est exact sur les seize.
+
+| Entrée | Python | JavaScript |
+|---|---|---|
+| Je m'appelle Zoé Blanc et je souhaite changer mon adresse. | texte inchangé | Je m'appelle [PERSON_1] Blanc et je souhaite changer mon adresse. |
+| salut c'est mehdi, tu peux rappeler lucie stp | salut c'est mehdi, tu peux rappeler [PERSON_1] | identique |
+
+Prix du seuil à neuf chiffres : un numéro de commande ou un montant de neuf chiffres est remplacé aussi, et revient
+exactement. Prix des mots courts : avec « Yann Le Goff » fourni, « Le » en tête de phrase est remplacé, et revient.
+Un identifiant national qui n'est ni français ni américain et compte moins de neuf chiffres n'est pas vu.
 
 ## Quatorze messages écrits pour la fiche
 

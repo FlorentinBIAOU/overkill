@@ -1,0 +1,104 @@
+---
+id: check-a-bot-is-who-it-claims-to-be
+family: decide-validate
+status: published
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Vérifier qu'un robot est bien celui qu'il prétend être"
+  en: "Check a bot is who it claims to be"
+
+need:
+  fr: "Confirmer qu'un visiteur qui se présente comme un moteur de recherche en est réellement un."
+  en: "Confirm that a visitor introducing itself as a search engine really is one."
+
+scenario:
+  fr: "On voit des sites ouvrir leurs pages, ou lever leurs limites, à tout visiteur qui se présente comme Googlebot. Ce nom est un texte que le visiteur écrit lui-même, et n'importe quel programme peut le recopier. Les moteurs publient de quoi le vérifier : un nom attaché à l'adresse de connexion, ou la liste de leurs adresses."
+  en: "Sites routinely open their pages, or lift their limits, for any visitor that says it is Googlebot. That name is text the visitor writes itself, and any program can copy it. Search engines publish what it takes to check: a name attached to the connecting address, or the list of their addresses."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "DNS inverse puis direct, ou liste publiée par le moteur"
+      en: "Reverse then forward DNS, or the engine's published list"
+    cost: négligeable
+    latency: "~100 ms"
+    risks:
+      data_egress: third-party
+      deterministic: false
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr:
+          - "L'adresse du visiteur, qui peut être une donnée personnelle, est envoyée dans des requêtes DNS à un résolveur et aux serveurs de noms qui répondent pour elle"
+        en:
+          - "The visitor's address, which can be personal data, is sent in DNS queries to a resolver and to the name servers that answer for it"
+    code:
+      python: snippets/check-a-bot-is-who-it-claims-to-be/n0.py
+      javascript: snippets/check-a-bot-is-who-it-claims-to-be/n0.js
+      verification: stubbed
+    breaking_point:
+      fr: "Derrière un CDN ou un répartiteur de charge, l'adresse de la connexion est celle du relais : le vrai Googlebot vu comme 203.0.113.10 n'est pas confirmé. Témoin : la même demande, contrôlée avec son adresse d'origine 66.249.66.1, est confirmée."
+      en: "Behind a CDN or a load balancer, the connecting address is the relay's: the real Googlebot seen as 203.0.113.10 is not confirmed. Witness: the same request, checked with its original address 66.249.66.1, is confirmed."
+    escalate_when:
+      fr: "Un agent que vous voulez laisser passer se présente avec le User-Agent d'un navigateur ordinaire et signe ses requêtes. La suite est la vérification de signatures Web Bot Auth, un brouillon de l'IETF, pas un modèle."
+      en: "An agent you want to let in arrives with an ordinary browser's User-Agent and signs its requests. What follows is verifying Web Bot Auth signatures, an IETF draft, not a model."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Un classifieur ne pourrait juger que ce que le visiteur envoie, et un imposteur recopie le User-Agent à l'identique : dans les tests, la même chaîne est confirmée depuis une adresse et refusée depuis une autre. Ce qui les départage est une réponse DNS ou une liste, pas une régularité à apprendre. Repérer un comportement d'aspirateur est un autre besoin."
+      en: "A classifier could only judge what the visitor sends, and an impostor copies the User-Agent exactly: in the tests, the same string is confirmed from one address and turned down from another. What tells them apart is a DNS answer or a list, not a pattern to learn. Spotting scraping behaviour is a different need."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Même obstacle avec un modèle à héberger en plus : la preuve n'est pas dans le texte de la requête. Aucun entraînement ne donne à un modèle le nom que porte aujourd'hui une adresse."
+      en: "The same obstacle with a model to host on top: the proof is not in the text of the request. No training gives a model the name an address carries today."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Un modèle généraliste lirait le même User-Agent que le code et ne ferait pas de requête DNS de lui-même. Lui donner un outil pour la faire revient à exécuter ce code avec un appel payant en plus, et un texte écrit par le visiteur dans la consigne."
+      en: "A general-purpose model would read the same User-Agent as the code and runs no DNS query by itself. Giving it a tool to do so is running this code with a paid call added, and visitor-written text in the prompt."
+
+verdict_rationale:
+  fr: "N0, parce que la preuve est publiée par les moteurs et se contrôle avec la bibliothèque standard. Le détail qui compte : la procédure générale de Google accepte aussi googleusercontent.com, où des machines louées sur Google Cloud ont un nom qui se résout vers elles, donc le code n'accepte que googlebot.com pour Googlebot. Un échec de DNS rend « indéterminé », pas « imposteur »."
+  en: "N0, because search engines publish the proof and the standard library can check it. The detail that matters: Google's general procedure also accepts googleusercontent.com, where rented Google Cloud machines have a name that resolves back to them, so the code accepts only googlebot.com for Googlebot. A failed DNS lookup returns undetermined, not impostor."
+
+further_reading:
+  - label: "Google — vérifier les requêtes de ses robots"
+    url: "https://developers.google.com/crawling/docs/crawlers-fetchers/verify-google-requests"
+  - label: "Bing — vérifier que Bingbot est bien Bingbot"
+    url: "https://blogs.bing.com/webmaster/2012/08/31/how-to-verify-that-bingbot-is-bingbot"
+  - label: "Apple — à propos d'Applebot"
+    url: "https://support.apple.com/en-us/119829"
+  - label: "DuckDuckGo — DuckDuckBot et ses adresses"
+    url: "https://duckduckgo.com/duckduckgo-help-pages/results/duckduckbot"
+  - label: "Google — Web Bot Auth, encore expérimental"
+    url: "https://developers.google.com/crawling/docs/crawlers-fetchers/web-bot-auth"
+
+sources:
+  - label: "Google, vérification des requêtes (consultée le 22 décembre 2026) : « Verify that the domain name is either googlebot.com, google.com, or googleusercontent.com » ; le masque des robots courants, dont Googlebot, est sous googlebot.com"
+    url: "https://developers.google.com/crawling/docs/crawlers-fetchers/verify-google-requests"
+  - label: "Relevé DNS du 22 décembre 2026 : dig -x 34.90.0.1, adresse de Google Cloud, rend 1.0.90.34.bc.googleusercontent.com, qui se résout vers 34.90.0.1"
+    url: "https://developers.google.com/crawling/docs/crawlers-fetchers/verify-google-requests"
+  - label: "Bing (billet du 31 août 2012) : DNS inverse sous search.msn.com puis DNS direct"
+    url: "https://blogs.bing.com/webmaster/2012/08/31/how-to-verify-that-bingbot-is-bingbot"
+  - label: "Apple (page datée du 4 septembre 2026) : noms sous applebot.apple.com, ou liste d'adresses"
+    url: "https://support.apple.com/en-us/119829"
+  - label: "DuckDuckGo (consultée) : DuckDuckBot se reconnaît à une liste d'adresses ; la page ne décrit pas de contrôle DNS"
+    url: "https://duckduckgo.com/duckduckgo-help-pages/results/duckduckbot"
+  - label: "Google, Web Bot Auth (consultée) : expérimental, une partie seulement des requêtes de Google-Agent est signée"
+    url: "https://developers.google.com/crawling/docs/crawlers-fetchers/web-bot-auth"
+  - label: "IETF, groupe webbotauth : draft-ietf-webbotauth-httpsig-protocol, révision 01 du 29 octobre 2026, encore un brouillon"
+    url: "https://datatracker.ietf.org/wg/webbotauth/documents/"
+  - label: "trustbot 1.1.0 (MIT, JavaScript) : son code publié liste googleusercontent.com parmi les domaines de Google ; lu, non exécuté"
+    url: "https://github.com/ckgiri/trustbot"
+  - label: "is-crawler 1.6.1 sur PyPI (Apache-2.0, publié le 21 novembre 2026) : contrôle DNS et plages d'adresses, avec sa dépendance uaid"
+    url: "https://pypi.org/project/is-crawler/"
+---

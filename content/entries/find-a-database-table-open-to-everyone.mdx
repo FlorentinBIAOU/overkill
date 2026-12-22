@@ -1,0 +1,92 @@
+---
+id: find-a-database-table-open-to-everyone
+family: decide-validate
+status: published
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Repérer une table ouverte à tous dans sa base de données"
+  en: "Find a database table left open to everyone"
+
+need:
+  fr: "Trouver dans les règles d'accès d'une base la table que n'importe quel visiteur peut lire ou modifier."
+  en: "Find, in a database's access rules, the table that any visitor can read or change."
+
+scenario:
+  fr: "Quand le navigateur interroge la base directement, comme avec Supabase, seules les règles écrites dans la base séparent un visiteur des données des autres. Une table créée sans ces règles fonctionne très bien, pour tout le monde. Relire les fichiers de migration ne suffit pas : les droits accordés d’office par l’hébergeur n’y figurent pas."
+  en: "When the browser queries the database directly, as with Supabase, only the rules written in the database stand between a visitor and other people’s data. A table created without those rules works perfectly well, for everyone. Rereading the migration files is not enough: the rights the host grants by default are not in them."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Lecture des droits et des politiques dans l’export du schéma"
+      en: "Reading grants and policies in the schema dump"
+    cost: nul
+    latency: "~10 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr: ["Aucun périmètre spécifique ajouté : le code lit la structure de la base, pas les données"]
+        en: ["No specific scope added: the code reads the structure of the database, not the data"]
+    code:
+      python: snippets/find-a-database-table-open-to-everyone/n0.py
+      javascript: snippets/find-a-database-table-open-to-everyone/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Une condition qui nomme le visiteur mais laisse aussi passer tout le monde : « auth.uid() = user_id OR chat_id IN (SELECT… conversations partagées) » ouvre des messages à tous, et rien n’est signalé. La même sous-requête, seule dans sa politique, est signalée comme à relire."
+      en: "A condition that names the visitor yet also lets everyone through: “auth.uid() = user_id OR chat_id IN (SELECT… shared chats)” opens messages to all, and nothing is reported. The same subquery, alone in its policy, is reported as one to read."
+    escalate_when:
+      fr: "Il n’y a pas de niveau au-dessus. Le jour où un visiteur lit une ligne que ce contrôle disait fermée, prenez son rôle sur une base d’essai et interrogez chaque table."
+      en: "There is no level above this one. The day a visitor reads a row this check called closed, take on that role in a test database and query every table."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Il n’y a rien à apprendre d’exemples : PostgreSQL décide de l’accès selon des règles écrites, que le code applique telles quelles. Un modèle entraîné ne ferait que les approcher."
+      en: "There is nothing to learn from examples: PostgreSQL decides access by written rules, which the code applies as they are. A trained model would only approximate them."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Un petit modèle hébergé devrait retrouver dans le texte ce que quelques motifs y lisent exactement, avec une réponse qui peut changer d’un passage à l’autre. Une table oubliée ne se verrait pas."
+      en: "A small hosted model would have to recover from the text what a few patterns read exactly, with an answer that may change from one run to the next. A missed table would go unseen."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Un modèle généraliste peut aider à relire une condition signalée. Lui confier le contrôle entier envoie le plan de la base à un tiers et ne garantit pas que chaque table ait été examinée."
+      en: "A general-purpose model can help you reread a condition that was reported. Handing it the whole check sends the layout of the database to a third party and does not guarantee that every table was examined."
+
+verdict_rationale:
+  fr: "Des règles : l’accès est décidé par des règles, et un export se relit à chaque livraison. Sur Supabase, lancez aussi Security Advisor, qui examine la base en marche ; mais il écarte volontairement les politiques qui ouvrent une table en lecture à tous, et c’est là que se cache une table qu’on croyait privée. Le code ne sait pas ce qui devait rester public : la dernière décision vous revient."
+  en: "Rules: access is decided by rules, and a dump can be reread at every release. On Supabase, also run Security Advisor, which examines the live database; but it deliberately leaves out policies that open a table to everyone for reading, which is where a table you thought private can hide. The code does not know what was meant to be public: the last decision is yours."
+
+further_reading:
+  - label: "PostgreSQL — Row Security Policies"
+    url: "https://www.postgresql.org/docs/current/ddl-rowsecurity.html"
+  - label: "Supabase — Row Level Security"
+    url: "https://supabase.com/docs/guides/database/postgres/row-level-security"
+  - label: "Supabase — Security Advisor et ses contrôles"
+    url: "https://supabase.com/docs/guides/database/database-advisors"
+
+sources:
+  - label: "PostgreSQL, privilèges par défaut : EXECUTE est accordé à PUBLIC sur les fonctions, rien ne l’est sur les tables"
+    url: "https://www.postgresql.org/docs/current/ddl-priv.html"
+  - label: "PostgreSQL, CREATE VIEW : sans security_invoker, ce sont les politiques du propriétaire de la vue qui s’appliquent"
+    url: "https://www.postgresql.org/docs/current/sql-createview.html"
+  - label: "PostgreSQL, pg_dump : « --no-privileges : Prevent dumping of access privileges (grant/revoke commands) » ; les rôles ne sont pas exportés"
+    url: "https://www.postgresql.org/docs/current/app-pgdump.html"
+  - label: "Supabase, fin de l’exposition automatique des nouvelles tables, lu le 22 décembre 2026 : « Existing objects keep their current grants »"
+    url: "https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically"
+  - label: "Supabase, supabase db dump : « Runs pg_dump in a container with additional flags to exclude Supabase managed schemas »"
+    url: "https://supabase.com/docs/reference/cli/supabase-db-dump"
+  - label: "Splinter, les contrôles de Security Advisor, version 2026.11.0, licence PostgreSQL : « SELECT policies with USING (true) are intentionally excluded »"
+    url: "https://github.com/supabase/splinter/blob/2026.11.0/lints/0024_rls_policy_always_true.sql"
+---

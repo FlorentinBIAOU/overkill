@@ -1,0 +1,63 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+
+n0.py: |
+  Montrer la réponse mise en forme d'un modèle sans qu'elle agisse sur le lecteur.
+
+  Faites d'abord le rendu du Markdown, HTML brut désactivé, puis passez le HTML
+  ici, en dernier. Tout ce qui réécrit la page ensuite (transformation du texte en
+  liens, extensions d'émojis ou de mentions) peut remettre une adresse.
+
+  Ce qui sort : une liste fermée de balises de mise en forme. Aucune image n'est
+  chargée (son texte « alt » reste), et un lien ne garde son adresse que si elle
+  commence par https:// et que son hôte figure dans `allowed_hosts`, écrit en
+  entier : aucun sous-domaine n'est sous-entendu. Un hôte accentué s'inscrit sous
+  sa forme xn--, et seules les adresses écrites ainsi gardent leur lien.
+
+  Restent aussi les exposants et les indices, les numéros de liste, les cellules
+  fusionnées et les cases des listes de tâches, verrouillées. Une balise hors de la
+  liste tombe. Son texte part avec elle, ou reste collé aux mots voisins, ce qui peut
+  changer ce qu'on lit : une formule mise en page par une extension mathématique
+  disparaît, ou « x² » se lit « x2 ». Laissez cette extension désactivée, la formule
+  reste alors telle qu'elle a été écrite.
+
+  `removed_addresses` liste les adresses web retirées des liens (href) et des
+  images (src). Il ne liste pas le reste : balises, attributs tels que l'alignement
+  des tableaux, adresses « javascript: » ou « mailto: » (le lien perd son adresse).
+  Une liste vide ne veut donc pas dire « rien retiré ».
+
+  Au-delà de 100 000 caractères ou de 2 000 balises ouvrantes (un tableau de
+  quelques centaines de lignes y arrive), toute la réponse sort en texte brut, et
+  `skipped` le dit.
+
+n0.js: |
+  Montrer la réponse mise en forme d'un modèle sans qu'elle agisse sur le lecteur.
+
+  Faites d'abord le rendu du Markdown, HTML brut désactivé, puis passez le HTML
+  ici, en dernier. Tout ce qui réécrit la page ensuite (transformation du texte en
+  liens, extensions d'émojis ou de mentions) peut remettre une adresse.
+
+  Ce qui sort : une liste fermée de balises de mise en forme. Aucune image n'est
+  chargée (son texte « alt » reste), et un lien ne garde son adresse que si elle
+  commence par https:// et que son hôte figure dans `allowedHosts`, écrit en
+  entier : aucun sous-domaine n'est sous-entendu. Un hôte accentué s'inscrit sous
+  sa forme xn--, et seules les adresses écrites ainsi gardent leur lien.
+
+  Restent aussi les exposants et les indices, les numéros de liste, les cellules
+  fusionnées et les cases des listes de tâches, verrouillées. Une balise hors de la
+  liste tombe. Son texte part avec elle, ou reste collé aux mots voisins, ce qui peut
+  changer ce qu'on lit : une formule mise en page par une extension mathématique
+  disparaît, ou « x² » se lit « x2 ». Laissez cette extension désactivée, la formule
+  reste alors telle qu'elle a été écrite.
+
+  `removed_addresses` liste les adresses web retirées des liens (href) et des
+  images (src). Il ne liste pas le reste : balises, attributs tels que l'alignement
+  des tableaux, adresses « javascript: » ou « mailto: » (le lien perd son adresse).
+  Une liste vide ne veut donc pas dire « rien retiré ».
+
+  Au-delà de 100 000 caractères ou de 2 000 balises ouvrantes (un tableau de
+  quelques centaines de lignes y arrive), toute la réponse sort en texte brut, et
+  `skipped` le dit.
+
+  Dans un navigateur, le DOMPurify par défaut suffit. Sous Node, construisez-en un
+  sur une fenêtre jsdom et passez-le en `purify` :
+  createDOMPurify(new JSDOM('').window).

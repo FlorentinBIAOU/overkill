@@ -1,0 +1,39 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+
+n0: |
+  Bloquer les tentatives de connexion abusives sans donner à personne le moyen
+  de verrouiller le compte d'un autre.
+
+  Niveau N0. Les échecs sont comptés de trois façons sur une fenêtre glissante
+  de 15 minutes :
+  - un compte depuis une adresse : 5, puis ce couple est bloqué ;
+  - une adresse sur plusieurs comptes : 20 comptes différents, puis elle est
+    bloquée ;
+  - un compte depuis toutes les adresses : 10, puis une vérification est
+    demandée, jamais un blocage.
+  Un appareil connu est compté à part, hors des deux derniers compteurs.
+  Bibliothèque standard seulement.
+
+  Appelez `attempt` AVANT de vérifier le mot de passe : l'essai est compté tout
+  de suite comme un échec, pour que des requêtes envoyées ensemble ne lisent pas
+  toutes le même compte. Appelez `succeeded` quand le mot de passe est bon.
+
+  La part de l'appelant :
+  - `account` est l'identifiant que cherche votre base, `address` est celle que
+    votre serveur a vue : jamais un en-tête que le client peut écrire. Derrière
+    votre propre proxy, prenez la valeur que pose le proxy, sinon tous vos
+    utilisateurs partagent son adresse ;
+  - `device` vient d'un cookie signé que VOUS avez émis après une connexion
+    réussie de ce compte et que vous venez de vérifier ; sinon laissez vide ;
+  - « challenge » demande une étape que l'attaquant ne peut pas franchir et que
+    le titulaire franchit, comme un lien envoyé par courriel. Traitée comme un
+    refus, elle enferme le titulaire dehors ;
+  - une fois franchie, rappelez avec `challenge_passed=True`
+    (`challengePassed: true` en JavaScript).
+
+  Limites : les compteurs vivent dans un seul processus et disparaissent au
+  redémarrage. Quelqu'un derrière la même adresse que le titulaire peut bloquer
+  ce couple. Derrière une adresse bloquée pour avoir visé trop de comptes, les
+  personnes sans appareil connu attendent aussi. Des essais répartis sur
+  beaucoup d'adresses gardent 10 tentatives par fenêtre sur chaque compte avant
+  la vérification. Une adresse IPv6 est comptée par son bloc /64.

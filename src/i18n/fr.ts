@@ -297,7 +297,7 @@ export default {
   pageCta: {
     methodology: {
       heading: 'La méthode à l’œuvre',
-      body: 'Soixante besoins, leur verdict, le code qui va avec, et une zone d’essai qui le fait tourner devant vous.',
+      body: 'Soixante-dix besoins, leur verdict, le code qui va avec, et une zone d’essai qui le fait tourner devant vous.',
       action: 'Parcourir le catalogue',
     },
     contribute: {

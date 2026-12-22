@@ -1,0 +1,46 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+
+n0: |
+  Repérer une table ouverte à tous dans sa base de données, en lisant l'export de
+  son schéma.
+
+  Niveau N0. Déterministe, bibliothèque standard seule : il lit un texte et
+  n'ouvre aucune connexion.
+
+  Donnez-lui la sortie de pg_dump --schema-only, ou de supabase db dump : elle dit
+  ce qui est en vigueur. Les migrations ne le disent pas. Il y manque une table
+  créée depuis un tableau de bord et les privilèges que l'hébergeur accorde
+  d'office ; un texte qui n'est pas un export est donc refusé. Gardez-y les
+  privilèges : avec --no-privileges, toutes les tables paraissent fermées.
+
+  Il liste ce qu'un visiteur non connecté peut atteindre, et pourquoi :
+
+  - no-row-security : le visiteur a le privilège et la sécurité par ligne (RLS)
+    est désactivée. Une vue matérialisée tombe aussi ici : elle ne peut pas en
+    avoir.
+  - always-true-policy : une politique dit true, ou 1 = 1.
+  - condition-ignores-caller : une politique compare des colonnes à des valeurs
+    fixes ou à l'horloge. Elle ne demande jamais qui appelle : tous les visiteurs
+    obtiennent les mêmes lignes.
+  - condition-to-read : la condition appelle une fonction ou une sous-requête et
+    ne nomme pas l'appelant. Ce code ne peut pas trancher : lisez-la.
+  - owner-rights : une vue sans security_invoker, ou une fonction SECURITY
+    DEFINER. Les deux s'exécutent avec les droits de leur propriétaire, pas avec
+    ceux du visiteur.
+  - not-read : une politique ou un privilège que ce code n'a pas su suivre.
+  - no-privilege-in-dump : l'export ne contient aucun GRANT. Soit personne
+    d'autre que le propriétaire n'a rien reçu, soit les privilèges n'ont pas été
+    exportés.
+
+  Une ligne est une question, pas une faute : une liste de prix est faite pour
+  être lue. Une condition qui nomme l'appelant (auth.uid(), current_user) est
+  tenue pour fermée, même quand une autre de ses parties laisse entrer tout le
+  monde ; seule une simple suite de OR est découpée.
+
+  Le visiteur est le rôle anon, comme chez Supabase ; relancez pour
+  « authenticated » si n'importe qui peut s'inscrire, ou nommez le rôle avec
+  lequel votre site se connecte. Pour une vue, les verbes sont ceux accordés ; une
+  vue sur une jointure refuse les écritures. Ne sont pas regardés : ce que fait
+  une fonction, un rôle qui hérite d'un autre (pg_dump ne le dit pas), un rôle
+  propriétaire de la table ou dispensé de RLS, l'accès au schéma lui-même, et
+  TRUNCATE.
