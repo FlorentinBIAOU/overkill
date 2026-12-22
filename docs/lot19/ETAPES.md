@@ -27,16 +27,16 @@
 | 21 | `limit-the-files-an-ai-agent-can-read` | S | acceptée | 031113a | N0, chemin résolu puis comparé au dossier autorisé |
 | 22 | `limit-the-addresses-an-ai-agent-can-call` | O | refusée | 07b57cb | N0, liste d'hôtes, adresses publiques, connexion à l'adresse contrôlée |
 | 23 | `stop-an-ai-agent-going-in-circles` | S | refusée | 19c41a2 | N0, appels et résultats répétés, cycles courts, plafond |
-| 24 | `display-an-ai-answer-without-running-it` | S | refusée | bc353a9 | N0, liste fermée de balises et d'hôtes, assainisseur établi |
+| 24 | `display-an-ai-answer-without-running-it` | S | acceptée | 2d3eb70 | N0, liste fermée de balises et d'hôtes, assainisseur établi |
 | 25 | `avoid-paying-twice-for-the-same-ai-question` | O | refusée | e59ab17 | N0, clé exacte sur la demande entière, par utilisateur |
 | 26 | `route-a-request-to-the-smallest-model-that-can-handle-it` | O | écrite | d62d5d0 | N0, table tâche → modèle mesurée sur des réponses notées |
 | 27 | `detect-ai-generated-text` | O | écrite | 5e227d0 | N0, traces laissées par un assistant, sans accuser personne |
 | 28 | `find-where-a-quoted-passage-comes-from` | S | refusée | c037102 | N0, recherche exacte puis alignement mot à mot |
-| 29 | `check-dependencies-for-known-vulnerabilities` | S | refusée | e817f7d | N0, interrogation d'OSV par nom et version |
+| 29 | `check-dependencies-for-known-vulnerabilities` | S | acceptée | 2ced28a | N0, interrogation d'OSV par nom et version |
 | 30 | `check-you-are-allowed-to-use-a-library` | S | écrite | 5c301fc | N0, expression SPDX confrontée à la liste de l'équipe |
 | 31 | `keep-dated-proof-of-your-work` | O | écrite | 21b493c | N0, horodatage RFC 3161 de l'empreinte |
 | 32 | `check-a-configuration-before-deployment` | S | à faire |  |  |
-| 33 | `decide-whether-a-change-needs-human-review` | S | à faire |  |  |
+| 33 | `decide-whether-a-change-needs-human-review` | S | écrite | f047c76 | N0, relire par défaut, ne dispenser que des documents listés |
 | 34 | `turn-a-question-into-a-database-query` | O | à faire |  |  |
 | 35 | `screen-uploaded-files-for-malware` | S | à faire |  |  |
 | 36 | `block-disposable-email-addresses` | S | à faire |  |  |
@@ -78,3 +78,4 @@
 - Fiche 24 : `check-egress` prenait un motif `https://(…` pour une adresse appelée. Le contrôle n'a pas été touché : l'extrait Python sépare le protocole du reste avant de comparer, à comportement égal (tests rejoués).
 - Fiche 30 : `pillow` arrivait déjà par `pdfplumber`, sans version fixée, et un test lit sa licence. Version installée épinglée (12.3.0), aucun paquet nouveau.
 - Relectures E, F et G lancées avec quatre, trois et trois fiches au lieu de cinq : une place d'agent était libre et rien d'autre ne pouvait l'occuper. L'exigence de relecture est la même.
+- Fiche 32 : `pyyaml` 6.0.3 (MIT, aucune faille signalée au registre) déclaré pour lire le YAML avec un vrai analyseur ; il était déjà installé sur la machine, mais pas déclaré.

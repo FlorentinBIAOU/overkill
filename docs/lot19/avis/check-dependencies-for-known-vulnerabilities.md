@@ -1,4 +1,6 @@
-REFUSÉE
+ACCEPTÉE
+
+Acceptée en seconde lecture, 22 décembre 2026 (voir la fin). Ce qui suit est la première lecture, qui refusait.
 
 # check-dependencies-for-known-vulnerabilities — relecture E
 
@@ -49,3 +51,28 @@ et nommer la raison d'après l'adresse, sans en déduire l'origine. Mettre les d
 - Écritures équivalentes d'une version (`4.2`, `4.2.0.0`, `v4.2.0`, `2.1.0+cu118`) et casse des noms :
   OSV rend les mêmes avis. Bon point.
 - Point de rupture, témoin et verdict reproduits. Français et anglais disent la même chose.
+
+## Seconde lecture
+
+ACCEPTÉE
+
+Lecture limitée aux motifs de refus et à leurs effets, sur la version 2ced28a. Suites relancées :
+vertes. Entrées de la première lecture rejouées sur le vrai OSV.dev, plus quatorze voisines, dans les
+deux langages : décisions et raisons identiques.
+
+- Motif 1 levé : l'archive GitLab « /-/archive/ » rend `incomplete`, `address-not-recognised`. De même
+  pour une archive « .tgz » de GitLab, un artefact de tâche GitLab, codeload.github.com et `file:`.
+- Motif 2 levé : GitHub Packages rend `address-not-recognised`, raison qui ne suppose plus de cause,
+  et la docstring le dit dans les deux langues.
+- Pas de régression sur les adresses ordinaires : npmjs, paquet à portée (`@types/node`), miroir
+  Artifactory et alias sont vérifiés ; le `package-lock.json` de ce dépôt donne 574 versions vérifiées
+  et rien d'écarté.
+- Les numéros de ligne sont justes : `flask>=2` après des lignes `--hash` repliées sort en `line 6`.
+
+Remarques :
+
+- Une adresse d'un autre hôte finissant par « /ma-lib/-/ma-lib-1.0.0.tgz » passe pour un registre.
+  C'est annoncé (« quel que soit l'hôte ») et je n'ai pas trouvé de service courant qui produise cette
+  forme sans être un registre.
+- Une version avec « +build » dont l'archive n'a pas ce suffixe sort en `address-not-recognised` :
+  signalé, sans danger.

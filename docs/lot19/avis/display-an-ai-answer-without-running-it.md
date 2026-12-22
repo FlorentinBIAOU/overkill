@@ -1,4 +1,6 @@
-REFUSÉE
+ACCEPTÉE
+
+Acceptée en seconde lecture, 22 décembre 2026 (voir la fin). Ce qui suit est la première lecture, qui refusait.
 
 # display-an-ai-answer-without-running-it — relecture E
 
@@ -43,3 +45,22 @@ chargent ni n'exécutent rien (règle R5).
 - Aucun contournement trouvé : rien d'actif ni aucune adresse non autorisée n'est sorti de mes essais.
   Point de rupture, témoin et réglages d'origine des deux bibliothèques : reproduits.
 - Français et anglais disent la même chose.
+
+## Seconde lecture
+
+ACCEPTÉE
+
+Lecture limitée au motif de refus et à ses effets, sur la version 2d3eb70. Suites relancées : vertes.
+Entrées de la première lecture rejouées, plus dix-huit fragments voisins, dans les deux langages.
+
+- `2024[^1]` rendu par remark-gfm garde son appel en exposant ; `10<sup>6</sup>`, `10<sup>-3</sup>` et
+  `CO<sub>2</sub>` sortent inchangés. Motif levé.
+- Liste de tâches : « fait » et « à faire » restent distincts, cases verrouillées.
+- Formule en MathML : disparaît toujours, mais la docstring le dit dans les deux langues, avec le
+  remède, et le verdict cite les formules dans le prix. Même chose pour l'hôte accentué.
+- Balises ajoutées, essayées avec des attributs hostiles (`input type="image"` avec `src` et
+  `formaction`, `details ontoggle`, `q cite`, `div style`, `td background`) : aucune adresse et rien
+  d'actif ne sort. Sorties identiques en Python et en JavaScript sur ces dix-huit fragments.
+
+Remarque : `<title>`, `<noscript>`, `<video>` et `<audio>` gardent encore leur texte en Python et le
+perdent en JavaScript. La docstring annonce les deux issues ; sans danger.
