@@ -19,22 +19,22 @@
 | 13 | `remove-location-from-a-photo-before-posting` | S | en ligne | 7629c85 | N0, JPEG : ne garder que l'image et l'orientation |
 | 14 | `spot-a-domain-name-imitating-yours` | S | en ligne | 62afbd0 | N0, comparaison après rabattement des sosies |
 | 15 | `know-which-ai-bots-your-site-lets-in` | S | acceptée | cf80f2f | N0, RFC 9309 et table datée de vingt robots |
-| 16 | `spot-an-instruction-trying-to-hijack-an-ai` | O | écrite | b9c6d87 | N2, petit classifieur hébergé, français et anglais |
+| 16 | `spot-an-instruction-trying-to-hijack-an-ai` | O | refusée | b9c6d87 | N2, petit classifieur hébergé, français et anglais |
 | 17 | `detect-scam-links-in-messages` | S | brouillon | 1555e3c | N0, liste de blocage et signaux lus dans le lien ; deux refus : la correction signale à tort un lien honnête dont le texte affiché est une adresse avec chemin, sans `https://` |
-| 18 | `find-personal-data-in-a-spreadsheet` | S | à faire |  | rédaction interrompue, fichiers éventuels non commités et non vérifiés |
+| 18 | `find-personal-data-in-a-spreadsheet` | S | écrite | 789a35d | N2, règles par colonne, puis Presidio hébergé pour les noms |
 | 19 | `block-abusive-login-attempts` | S | acceptée | b4a0173 | N0, trois compteurs, vérification sans blocage du compte |
 | 20 | `check-a-bot-is-who-it-claims-to-be` | S | acceptée | 6d65b92 | N0, DNS inverse puis direct, listes d'adresses publiées |
 | 21 | `limit-the-files-an-ai-agent-can-read` | S | acceptée | 031113a | N0, chemin résolu puis comparé au dossier autorisé |
 | 22 | `limit-the-addresses-an-ai-agent-can-call` | O | refusée | 07b57cb | N0, liste d'hôtes, adresses publiques, connexion à l'adresse contrôlée |
 | 23 | `stop-an-ai-agent-going-in-circles` | S | refusée | 19c41a2 | N0, appels et résultats répétés, cycles courts, plafond |
 | 24 | `display-an-ai-answer-without-running-it` | S | refusée | bc353a9 | N0, liste fermée de balises et d'hôtes, assainisseur établi |
-| 25 | `avoid-paying-twice-for-the-same-ai-question` | O | écrite | e59ab17 | N0, clé exacte sur la demande entière, par utilisateur |
-| 26 | `route-a-request-to-the-smallest-model-that-can-handle-it` | O | à faire |  |  |
-| 27 | `detect-ai-generated-text` | O | à faire |  |  |
-| 28 | `find-where-a-quoted-passage-comes-from` | S | écrite | c037102 | N0, recherche exacte puis alignement mot à mot |
+| 25 | `avoid-paying-twice-for-the-same-ai-question` | O | refusée | e59ab17 | N0, clé exacte sur la demande entière, par utilisateur |
+| 26 | `route-a-request-to-the-smallest-model-that-can-handle-it` | O | écrite | d62d5d0 | N0, table tâche → modèle mesurée sur des réponses notées |
+| 27 | `detect-ai-generated-text` | O | écrite | 5e227d0 | N0, traces laissées par un assistant, sans accuser personne |
+| 28 | `find-where-a-quoted-passage-comes-from` | S | refusée | c037102 | N0, recherche exacte puis alignement mot à mot |
 | 29 | `check-dependencies-for-known-vulnerabilities` | S | refusée | e817f7d | N0, interrogation d'OSV par nom et version |
-| 30 | `check-you-are-allowed-to-use-a-library` | S | à faire |  |  |
-| 31 | `keep-dated-proof-of-your-work` | O | à faire |  |  |
+| 30 | `check-you-are-allowed-to-use-a-library` | S | écrite | 5c301fc | N0, expression SPDX confrontée à la liste de l'équipe |
+| 31 | `keep-dated-proof-of-your-work` | O | écrite | 21b493c | N0, horodatage RFC 3161 de l'empreinte |
 | 32 | `check-a-configuration-before-deployment` | S | à faire |  |  |
 | 33 | `decide-whether-a-change-needs-human-review` | S | à faire |  |  |
 | 34 | `turn-a-question-into-a-database-query` | O | à faire |  |  |
@@ -76,3 +76,5 @@
 - Dépendances ajoutées pour la fiche 24 : `nh3` 0.3.8 (MIT), `dompurify` 3.5.2 (MPL-2.0 ou Apache-2.0) et `jsdom` 28.1.0 (MIT), dernière série qui accepte le Node 22.12 déclaré dans `package.json`.
 - Fiche 17 : deux refus, donc brouillon, non publiée. Les deux motifs du premier avis sont levés ; le second porte sur une fausse alerte créée par la correction. Reprise courte dans un prochain lot.
 - Fiche 24 : `check-egress` prenait un motif `https://(…` pour une adresse appelée. Le contrôle n'a pas été touché : l'extrait Python sépare le protocole du reste avant de comparer, à comportement égal (tests rejoués).
+- Fiche 30 : `pillow` arrivait déjà par `pdfplumber`, sans version fixée, et un test lit sa licence. Version installée épinglée (12.3.0), aucun paquet nouveau.
+- Relectures E, F et G lancées avec quatre, trois et trois fiches au lieu de cinq : une place d'agent était libre et rien d'autre ne pouvait l'occuper. L'exigence de relecture est la même.
