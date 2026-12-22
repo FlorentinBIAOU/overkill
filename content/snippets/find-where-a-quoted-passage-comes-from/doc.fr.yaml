@@ -1,0 +1,38 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+
+n0: |
+  Trouver de quel document vient un passage cité.
+
+  Niveau N0. Aucun modèle : la citation est alignée mot à mot avec chaque
+  document (Sellers, 1980). La casse, la ponctuation, les apostrophes, les
+  espaces, les ligatures et les mots coupés en fin de ligne sont ignorés ; les
+  accents et les séparateurs de nombres ne le sont pas : « côté » n'est pas
+  « cote », « 1,5 » n'est pas « 15 ». Une citation coupée par « ... » ou « […] »
+  n'est pas cherchée : le rapport le dit, et chaque morceau se cherche à part.
+
+  Une correspondance sans écart est « found ». Sinon elle est « altered » et
+  chaque mot différent est listé ; une citation peut différer de trois mots sur
+  dix au plus, et sous quatre mots elle doit correspondre exactement.
+
+  Ce qu'il ne fait pas : lire le sens. Un fragment tiré d'une phrase qui dit le
+  contraire est « found », et seul « context » le montre. La même idée dite avec
+  d'autres mots n'est pas trouvée. Une correspondance par document. Des
+  bibliothèques comme RapidFuzz font aussi de la comparaison approchée, et
+  rendent un score et des positions plutôt que la liste des mots changés.
+
+n2: |
+  Trouver les phrases les plus proches, par le sens, d'une citation reformulée.
+
+  Niveau N2, pour ce que les niveaux du dessous ne trouvent pas : la même idée
+  dite avec d'autres mots. Un encodeur de phrases multilingue, hébergé chez
+  vous, transforme la citation et chaque phrase de vos documents en vecteurs, et
+  les phrases les plus proches sont rendues.
+
+  Ce sont des candidats, jamais une preuve. La similarité cosinus est définie
+  pour deux textes quelconques : une citation venue de nulle part reçoit aussi
+  des candidats, et rien ici ne dit qu'une phrase et la citation affirment la
+  même chose. Lisez-les.
+
+  Le modèle lit un nombre limité de jetons par texte : les longues phrases sont
+  coupées en morceaux de soixante mots. Chaque appel encode de nouveau toutes
+  les phrases : conservez les vecteurs si les documents ne changent pas.
