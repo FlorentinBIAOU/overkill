@@ -26,9 +26,11 @@ que retirer le texte sous le cache peut laisser fuir le nom par la position des 
 |---|---|---|---|---|
 | 1 | N0 breaking_point | « Mme Durand » reste, rien n'est signalé ; témoin avec « Durand » | démontrée | test_point_de_rupture_un_nom_ecrit_autrement_reste_lisible |
 | 2 | N0 breaking_point | un nom dans une image n'est pas lu, la page est signalée | démontrée | test_point_de_rupture_un_nom_dans_une_image_… |
+| 2 bis | N0 breaking_point | un nom ou une signature en tracés n'est pas lu, la page est signalée (les deux documents de l'avis) | démontrée | test_point_de_rupture_un_nom_ou_une_signature_en_traces_…, test_un_titre_en_traces_… |
+| 2 ter | N0 docstring | courbe ou plus de six points ; une signature en traits droits séparés n'est pas signalée | démontrée | test_filets_cadres_et_traits_droits_separes_… |
 | 3 | scénario | un rectangle noir laisse le texte | démontrée | test_un_rectangle_noir_laisse_le_texte |
 | 4 | verdict | relu par un autre lecteur, flux ouverts : plus rien | démontrée (pypdf, pdf.js) | test_relecture_plus_aucun_texte_… |
-| 5 | verdict | même largeur de nom, même image | démontrée, nom et montant | test_deux_documents_qui_ne_different_que_par_le_secret_… |
+| 5 | verdict | même largeur de nom, même image, en police droite ; en italique le bord du cache suit la dernière lettre | démontrée, nom et montant, puis Helvetica et Helvetica-Oblique 24 | test_deux_documents_qui_ne_different_que_par_le_secret_…, test_en_italique_… |
 | 6 | docstring | commentaires et champs cherchés | démontrée | test_un_commentaire_et_un_champ_de_formulaire_sont_cherches |
 | 7 | docstring | pièces jointes et versions antérieures non recopiées | démontrée | test_piece_jointe_et_version_anterieure_… |
 | 8 | docstring | casse, accents, espaces, coupures | démontrée | test_casse_accents_espaces_et_coupures_… |
@@ -50,17 +52,22 @@ trouvés sur la machine. Mêmes comptes en Python et en JavaScript.
 | 2 | compte rendu sur deux colonnes (Chrome) | Jean-Pierre Lemoine ; 84 200 | 13 ; 12 | — | — |
 | 3 | facture (Chrome) | Martin ; 228 750,00 € ; 06 12 34 56 78 | 1 ; 1 ; 0 | 06 12 34 56 78 (écrit +33 6…) | — |
 | 4 | courrier (LibreOffice) | Eve Martin ; Eve ; 06 12 34 56 78 | 2 ; 4 ; 1 | — | — |
-| 5 | page de test CUPS | Printer | 1 | — | — |
-| 6 | formulaire CUPS | Form ; CONFIDENTIAL | 2 ; 0 | CONFIDENTIAL | — |
+| 5 | page de test CUPS | Printer | 1 | — | page 1 (logo en tracés) |
+| 6 | formulaire CUPS | Form ; CONFIDENTIAL | 2 ; 0 | CONFIDENTIAL | page 1 (tracés) |
 | 7 | spécification shared-mime-info | Thomas Leonard | 2 | — | — |
 | 8 | contrat LibreOffice du dépôt | Lambert | 1 | — | — |
 | 9 | scan sans texte du dépôt | Exemple | 0 | Exemple | page 1 |
-| 10 | carte de raccourcis PhpStorm | PhpStorm | 3 | — | — |
+| 10 | carte de raccourcis PhpStorm | PhpStorm | 3 | — | page 1 (tracés) |
 
 Ce que ces essais ont changé : « M A R I E  D U R A N D », en lettres espacées, passait sans
 un mot dans la première version ; la recherche ne compare plus que lettres et chiffres. Dans
 le même document, « Mme Durand » reste en clair : c'est le point de rupture. Dans le courrier,
 « Eve » noircit aussi une partie de « développement » et de « relevée ».
+
+Après l'avis de relecture C, rejoué le 22 décembre 2026 avec le signalement des tracés : mêmes
+comptes, trois pages de plus à regarder (5, 6 et 10). Les filets de tableau et les cadres ne font
+rien signaler ; un pictogramme, un coin arrondi ou une courbe de graphique, si. L'extrait préfère
+signaler trop.
 
 Latence : un document d'une page se traite en quelques dizaines de millisecondes en Python,
 de 59 à 126 ms en JavaScript, chargement de PDFium compris. D'où la classe « ~100 ms ».
@@ -72,4 +79,5 @@ Qu'une personne ne reconnaisse pas l'intéressé par le reste du texte : aucun c
 
 ## Infirmé, défauts de production
 
-Aucun à la remise.
+Relecture C : un nom ou une signature en tracés passait sans avertissement. Corrigé, voir 2 bis.
+Reste, et la docstring le dit : une signature faite de traits droits séparés n'est pas signalée.

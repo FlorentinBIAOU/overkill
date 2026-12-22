@@ -7,7 +7,7 @@ import time
 import pypdf
 import pytest
 
-from fixtures import (DRAW_IMAGE, IMAGE, LOCKED, NESTED, attachment, box, comment, form, pdf,
+from fixtures import (DRAW_IMAGE, IMAGE, LOCKED, NESTED, OUTLINED, OUTLINES, SIGNED, attachment, box, comment, form, pdf,
                       pictures, revised, streams, text)
 from n0 import MAX_PAGES, MAX_PIXELS, RedactionError, redact
 
@@ -36,8 +36,9 @@ def same_picture(one, other, terms_one, terms_other):
 
 
 def test_les_documents_sont_les_memes_dans_les_deux_langages():
-    digest = hashlib.sha256(letter(NAME) + comment(NAME) + form(NAME) + attachment(NAME) + NESTED + LOCKED)
-    assert digest.hexdigest() == "7a8619dd22544c970ade318e0eed5391d8ae39132e7b061089a0a51c0422ec1a"
+    digest = hashlib.sha256(letter(NAME) + comment(NAME) + form(NAME) + attachment(NAME) + NESTED + LOCKED
+                            + OUTLINED + SIGNED)
+    assert digest.hexdigest() == "a6ad54996036c521706acfc4efa6dfc47c1062201c91c1dadce7c46fe10465cc"
 
 
 # ---------------------------------------------------------------- point de rupture
@@ -62,7 +63,31 @@ def test_point_de_rupture_un_nom_dans_une_image_n_est_pas_lu_mais_la_page_est_si
     assert report["look_at"] == [2]
 
 
+@pytest.mark.parametrize("document", [OUTLINED, SIGNED])
+def test_point_de_rupture_un_nom_ou_une_signature_en_traces_n_est_pas_lu_mais_la_page_est_signalee(document):
+    """Un titre vectorisé, une signature à la main : ni texte ni image, donc à regarder à l'œil."""
+    report = redact(document, [NAME])
+    assert (report["masked"], report["missing"], report["look_at"]) == ({NAME: 1}, [], [1])
+
+
+def test_un_titre_en_traces_reste_dans_l_image():
+    assert not same_picture(OUTLINED, OUTLINED.replace(OUTLINES.encode(), b" " * len(OUTLINES)), [NAME], [NAME])
+
+
 # ---------------------------------------------------------------- ce que la fiche affirme
+
+
+def test_filets_cadres_et_traits_droits_separes_ne_sont_pas_signales():
+    """Un tableau ne fait pas signaler la page ; une signature en traits séparés non plus."""
+    shapes = {
+        "0 0 m 300 0 l S\n40 90 300 40 re S\n" + box(40, 40, 80, 16): [],
+        "50 50 m 60 90 l S\n60 90 m 70 50 l S\n70 50 m 90 80 l S\n": [],
+        "50 50 m 60 90 l 70 50 l 80 90 l 90 50 l 99 90 l S\n": [],  # six points
+        "50 50 m 60 90 l 70 50 l 80 90 l 90 50 l 99 90 l 99 50 l S\n": [1],  # sept
+        "50 50 m 60 90 80 90 90 50 c S\n": [1],  # une seule courbe
+    }
+    for shape, expected in shapes.items():
+        assert redact(pdf(text(40, 150, NAME) + shape), [NAME])["look_at"] == expected
 
 
 def test_un_rectangle_noir_laisse_le_texte():
@@ -88,6 +113,14 @@ def test_deux_documents_qui_ne_different_que_par_le_secret_donnent_la_meme_image
     assert one != other
     assert same_picture(one, other, [secret], [twin])
     assert not same_picture(one, other, ["Salaire"], ["Salaire"])  # témoin : sans masque, tout change
+
+
+def test_en_italique_le_bord_du_cache_suit_la_derniere_lettre():
+    """« Durand » et « Duranb » ont la même largeur : même image en police droite, pas en italique."""
+    for font, same in ((b"Helvetica", True), (b"Helvetica-Oblique", False)):
+        one, other = (pdf(text(40, 150, name).replace("12 Tf", "24 Tf")).replace(b"Helvetica", font)
+                      for name in (NAME, "Marie Duranb"))
+        assert same_picture(one, other, [NAME], ["Marie Duranb"]) is same
 
 
 @pytest.mark.parametrize("document", [comment, form])

@@ -8,7 +8,7 @@
 import { getDocument, VerbosityLevel } from 'pdfjs-dist/legacy/build/pdf.mjs';
 
 import {
-  DRAW_IMAGE, IMAGE, box, comment, pdf, text,
+  DRAW_IMAGE, IMAGE, SIGNED, box, comment, pdf, text,
 } from '../../snippets/redact-a-pdf-so-it-cannot-be-read-back/fixtures.mjs';
 import { redact } from '../../snippets/redact-a-pdf-so-it-cannot-be-read-back/n0.js';
 
@@ -17,6 +17,7 @@ const DOCUMENTS = {
   LETTER: pdf([text(40, 150, 'M A R I E   D U R A N D') + text(40, 130, 'marie.durand@exemple.fr')]),
   COMMENT: comment('Marie Durand'),
   SCAN: pdf([text(40, 150, 'Signature :') + DRAW_IMAGE], { extra: [IMAGE] }),
+  SIGNED,
   VARIANT: pdf([text(40, 150, 'Salaire de Marie Durand') + text(40, 130, 'Mme Durand signe.')]),
 };
 
@@ -53,8 +54,8 @@ export default {
   level: 'N0',
 
   note: {
-    fr: 'Cinq petits PDF fabriqués pour cette page, où l’on demande de masquer « Marie Durand ». Les sorties sont calculées à la construction du site, et le texte est relu par un autre logiciel que celui qui a masqué.',
-    en: 'Five small PDFs made for this page, with “Marie Durand” to be hidden. The outputs are computed when the site is built, and the text is read back by different software from the one that did the hiding.',
+    fr: 'Six petits PDF fabriqués pour cette page, où l’on demande de masquer « Marie Durand ». Les sorties sont calculées à la construction du site, et le texte est relu par un autre logiciel que celui qui a masqué.',
+    en: 'Six small PDFs made for this page, with “Marie Durand” to be hidden. The outputs are computed when the site is built, and the text is read back by different software from the one that did the hiding.',
   },
 
   async run(input, lang, cas) {
@@ -95,6 +96,11 @@ export default {
       label: { fr: 'Une page qui porte une image', en: 'A page that carries an image' },
       input: { fr: 'L’extrait ne lit pas les images : il dit quelle page regarder.', en: 'The snippet does not read images: it says which page to look at.' },
       document: 'SCAN',
+    },
+    {
+      label: { fr: 'Une signature tracée à la main', en: 'A signature drawn by hand' },
+      input: { fr: 'Ni texte ni image, seulement un trait : il reste sur l’image, et la page est à regarder.', en: 'Neither text nor image, only a stroke: it stays in the picture, and the page is one to look at.' },
+      document: 'SIGNED',
     },
     {
       label: { fr: 'Le même nom, écrit autrement une ligne plus bas', en: 'The same name, written differently one line below' },

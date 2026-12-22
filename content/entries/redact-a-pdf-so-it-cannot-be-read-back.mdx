@@ -44,8 +44,8 @@ rungs:
       javascript: snippets/redact-a-pdf-so-it-cannot-be-read-back/n0.js
       verification: executed
     breaking_point:
-      fr: "Un nom écrit autrement reste lisible sans avertissement : demandez « Marie Durand », et « Mme Durand » reste en clair une ligne plus bas ; en ajoutant « Durand » à la liste, les deux sont noircis. Un nom dans une image, comme une signature scannée, n’est pas lu non plus, mais la page est signalée."
-      en: "A name written another way stays readable, with no warning: ask for “Marie Durand” and “Mme Durand” stays in clear one line below; add “Durand” to the list and both are blacked out. A name inside an image, such as a scanned signature, is not read either, but the page is flagged."
+      fr: "Un nom écrit autrement reste lisible sans avertissement : demandez « Marie Durand », et « Mme Durand » reste en clair une ligne plus bas ; en ajoutant « Durand » à la liste, les deux sont noircis. Un nom en image ou en tracés, comme une signature, n’est pas lu non plus, mais la page est signalée, sauf s’il est fait de traits droits séparés."
+      en: "A name written another way stays readable, with no warning: ask for “Marie Durand” and “Mme Durand” stays in clear one line below; add “Durand” to the list and both are blacked out. A name in an image or drawn as shapes, such as a signature, is not read either, but the page is flagged, except for separate straight strokes."
     escalate_when:
       fr: "Il n’y a pas de niveau au-dessus pour effacer. Si, à la relecture, vous trouvez des noms que personne n’avait listés, c’est la liste qu’il faut compléter, à la main ou avec un repérage de noms qui tourne chez vous."
       en: "There is no level above this one for erasing. If proofreading turns up names nobody had listed, it is the list that needs work, by hand or with a name finder running on your own machines."
@@ -69,8 +69,8 @@ rungs:
       en: "For a general-purpose model to process the document, it has to receive it before redaction, with everything you meant to hide. And its answer would be text to lay out again, not the original document."
 
 verdict_rationale:
-  fr: "Des règles, et un nouveau fichier fait d’images : nos tests relisent le résultat avec un autre lecteur de PDF, ouvrent ses flux compressés, et n’y trouvent plus rien. Mieux, deux documents qui ne diffèrent que par un nom de même largeur donnent exactement la même image. Le prix est un document qu’on ne peut plus chercher ni faire lire par un lecteur d’écran. Pour un document isolé, l’outil Caviarder de LibreOffice exporte lui aussi des pixels."
-  en: "Rules, and a new file made of pictures: our tests read the result with a different PDF reader, open its compressed streams, and find nothing left. Better still, two documents that differ only by a name of the same width give exactly the same picture. The price is a document that can no longer be searched or read by a screen reader. For a one-off document, LibreOffice’s Redact tool exports pixels too."
+  fr: "Des règles, et un nouveau fichier fait d’images : nos tests relisent le résultat avec un autre lecteur de PDF, ouvrent ses flux compressés, et n’y trouvent plus rien. Mieux, deux documents en police droite qui ne diffèrent que par un nom de même largeur donnent exactement la même image. Le prix est un document qu’on ne peut plus chercher ni faire lire par un lecteur d’écran. Pour un document isolé, l’outil Caviarder de LibreOffice exporte lui aussi des pixels."
+  en: "Rules, and a new file made of pictures: our tests read the result with a different PDF reader, open its compressed streams, and find nothing left. Better still, two documents in upright type that differ only by a name of the same width give exactly the same picture. The price is a document that can no longer be searched or read by a screen reader. For a one-off document, LibreOffice’s Redact tool exports pixels too."
 
 further_reading:
   - label: "LibreOffice — caviarder un document sans écrire de code"

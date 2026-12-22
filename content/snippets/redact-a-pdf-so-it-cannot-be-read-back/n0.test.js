@@ -6,7 +6,7 @@ import test from 'node:test';
 import { getDocument, VerbosityLevel } from 'pdfjs-dist/legacy/build/pdf.mjs';
 
 import {
-  DRAW_IMAGE, IMAGE, LOCKED, NESTED, attachment, box, comment, form, pdf, pictures, revised, streams, text,
+  DRAW_IMAGE, IMAGE, LOCKED, NESTED, OUTLINED, OUTLINES, SIGNED, attachment, box, comment, form, pdf, pictures, revised, streams, text,
 } from './fixtures.mjs';
 import { RedactionError, redact } from './n0.js';
 
@@ -45,8 +45,8 @@ async function samePicture(one, other, termsOne, termsOther) {
 }
 
 test('les documents sont les mêmes dans les deux langages', () => {
-  const all = Buffer.concat([letter(NAME), comment(NAME), form(NAME), attachment(NAME), NESTED, LOCKED]);
-  assert.equal(createHash('sha256').update(all).digest('hex'), '7a8619dd22544c970ade318e0eed5391d8ae39132e7b061089a0a51c0422ec1a');
+  const all = Buffer.concat([letter(NAME), comment(NAME), form(NAME), attachment(NAME), NESTED, LOCKED, OUTLINED, SIGNED]);
+  assert.equal(createHash('sha256').update(all).digest('hex'), 'a6ad54996036c521706acfc4efa6dfc47c1062201c91c1dadce7c46fe10465cc');
 });
 
 // ---------------------------------------------------------------- point de rupture
@@ -69,7 +69,29 @@ test('point de rupture : un nom dans une image n’est pas lu, mais la page est 
   assert.deepEqual(report.lookAt, [2]);
 });
 
+for (const [what, document] of [['un nom', OUTLINED], ['une signature', SIGNED]]) {
+  test(`point de rupture : ${what} en tracés n’est pas lu, mais la page est signalée`, async () => {
+    const report = await redact(document, [NAME]);
+    assert.deepEqual([report.masked, report.missing, report.lookAt], [{ [NAME]: 1 }, [], [1]]);
+  });
+}
+
+test('un titre en tracés reste dans l’image', async () => {
+  const without = swap(OUTLINED, OUTLINES, ' '.repeat(OUTLINES.length));
+  assert.equal(await samePicture(OUTLINED, without, [NAME], [NAME]), false);
+});
+
 // ---------------------------------------------------------------- ce que la fiche affirme
+
+test('filets, cadres et traits droits séparés ne sont pas signalés', async () => {
+  for (const [shape, expected] of [
+    [`0 0 m 300 0 l S\n40 90 300 40 re S\n${box(40, 40, 80, 16)}`, []],
+    ['50 50 m 60 90 l S\n60 90 m 70 50 l S\n70 50 m 90 80 l S\n', []],
+    ['50 50 m 60 90 l 70 50 l 80 90 l 90 50 l 99 90 l S\n', []], // six points
+    ['50 50 m 60 90 l 70 50 l 80 90 l 90 50 l 99 90 l 99 50 l S\n', [1]], // sept
+    ['50 50 m 60 90 80 90 90 50 c S\n', [1]], // une seule courbe
+  ]) assert.deepEqual((await redact(pdf([text(40, 150, NAME) + shape]), [NAME])).lookAt, expected);
+});
 
 test('un rectangle noir laisse le texte', async () => {
   const covered = pdf([text(40, 150, NAME) + box(38, 146, 80, 16)]);
@@ -95,6 +117,14 @@ for (const [secret, twin] of [[NAME, TWIN], ['12 500,00', '98 743,61']]) {
     assert.equal(await samePicture(one, other, ['Salaire'], ['Salaire']), false); // témoin : sans masque, tout change
   });
 }
+
+test('en italique, le bord du cache suit la dernière lettre', async () => {
+  for (const [font, same] of [['Helvetica', true], ['Helvetica-Oblique', false]]) {
+    const [one, other] = [NAME, 'Marie Duranb'].map((name) => (
+      swap(pdf([text(40, 150, name).replace('12 Tf', '24 Tf')]), 'Helvetica', font)));
+    assert.equal(await samePicture(one, other, [NAME], ['Marie Duranb']), same);
+  }
+});
 
 test('un commentaire et un champ de formulaire sont cherchés', async () => {
   for (const document of [comment, form]) {

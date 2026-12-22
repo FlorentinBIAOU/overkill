@@ -13,13 +13,16 @@ part of "development". It covers too much rather than too little, and "masked"
 gives the count for each term.
 
 Read the report before you send the file. "missing" lists the terms found
-nowhere. "look_at" lists the pages that draw an image or hold no text: a name
-inside a scan or a signature is not text, and nothing here can see it.
+nowhere. "look_at" lists the pages where a name may show without being text:
+those that hold no text, draw an image, or draw a path with a curve or more than
+six points, such as a logo or a signature. Nothing here can read those. The list
+is not complete: a signature made of separate straight strokes is not flagged.
+Look at every page of the result before it leaves.
 
 What you give up: the result can no longer be searched, copied or read aloud
 by a screen reader, and a comment or form field with no drawing of its own is
 left out. What still shows: the width of a box hints at the length of what it
-hides.
+hides, and in italics the edge of the box follows the last letter.
 """
 
 import io
@@ -85,6 +88,14 @@ def cover(page, textpage, letters: list) -> None:
         raw.FPDFPage_InsertObject(page, box)
 
 
+def drawn(item) -> bool:
+    """An image, or a path that is more than a line or a frame: it may show a name."""
+    if item.type != raw.FPDF_PAGEOBJ_PATH:
+        return item.type == raw.FPDF_PAGEOBJ_IMAGE
+    points = [raw.FPDFPath_GetPathSegment(item, i) for i in range(raw.FPDFPath_CountSegments(item))]
+    return len(points) > 6 or any(raw.FPDFPathSegment_GetType(p) == raw.FPDF_SEGMENT_BEZIERTO for p in points)
+
+
 def redact(data: bytes, terms: list) -> dict:
     if not terms or not all(map(fold, terms)):
         raise RedactionError("each term needs a letter or a digit")
@@ -96,7 +107,7 @@ def redact(data: bytes, terms: list) -> dict:
         raw.FPDFPage_Flatten(source[number], raw.FLAT_NORMALDISPLAY)
         page = source[number]
         textpage = page.get_textpage()
-        if textpage.count_chars() == 0 or any(page.get_objects(filter=[raw.FPDF_PAGEOBJ_IMAGE])):
+        if textpage.count_chars() == 0 or any(map(drawn, page.get_objects())):
             look_at.append(number + 1)
         for term, letters in find(textpage, patterns):
             cover(page, textpage, letters)

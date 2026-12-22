@@ -13,13 +13,16 @@
  * gives the count for each term.
  *
  * Read the report before you send the file. "missing" lists the terms found
- * nowhere. "lookAt" lists the pages that draw an image or hold no text: a name
- * inside a scan or a signature is not text, and nothing here can see it.
+ * nowhere. "lookAt" lists the pages where a name may show without being text:
+ * those that hold no text, draw an image, or draw a path with a curve or more than
+ * six points, such as a logo or a signature. Nothing here can read those. The list
+ * is not complete: a signature made of separate straight strokes is not flagged.
+ * Look at every page of the result before it leaves.
  *
  * What you give up: the result can no longer be searched, copied or read aloud
  * by a screen reader, and a comment or form field with no drawing of its own is
  * left out. What still shows: the width of a box hints at the length of what it
- * hides.
+ * hides, and in italics the edge of the box follows the last letter.
  */
 import { PDFiumModule } from '@hyzyla/pdfium';
 
@@ -36,19 +39,16 @@ const fold = (text) => text.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N
 
 /** Every match on a page, as the indexes of its letters. */
 function find(lib, textpage, term) {
-  const letters = Array.from({ length: lib._FPDFText_CountChars(textpage) },
-    (_, i) => fold(String.fromCodePoint(lib._FPDFText_GetUnicode(textpage, i))) || ' ');
+  const letters = Array.from({ length: lib._FPDFText_CountChars(textpage) }, (_, i) => fold(String.fromCodePoint(lib._FPDFText_GetUnicode(textpage, i))) || ' ');
   const index = letters.flatMap((group, i) => Array(group.length).fill(i));
   // Up to three spaces or signs may stand between two letters.
   const matches = letters.join('').matchAll(new RegExp([...fold(term)].join(' {0,3}'), 'g'));
-  return Array.from(matches, ({ 0: found, index: at }) => (
-    index.slice(at, at + found.length).filter((_, k) => found[k] !== ' ')));
+  return Array.from(matches, ({ 0: found, index: at }) => index.slice(at, at + found.length).filter((_, k) => found[k] !== ' '));
 }
 
 /** Black boxes on top of the letters. They only hide: the picture removes. */
 function cover(lib, page, textpage, letters) {
-  const at = lib._malloc(16);
-  let [line, end] = [null, 0];
+  let [at, line, end] = [lib._malloc(16), null, 0];
   for (const i of letters) {
     lib._FPDFText_GetLooseCharBox(textpage, i, at);
     let [left, top, right, bottom] = lib.HEAPF32.subarray(at / 4, at / 4 + 4);
@@ -60,10 +60,13 @@ function cover(lib, page, textpage, letters) {
   }
 }
 
-/** Is one of these objects an image (type 3), or a group (type 5) that holds one? */
-const drawsImage = (lib, count, get) => Array.from({ length: count }, (_, i) => get(i)).some((object) => (
-  lib._FPDFPageObj_GetType(object) === 3 || (lib._FPDFPageObj_GetType(object) === 5
-    && drawsImage(lib, lib._FPDFFormObj_CountObjects(object), (i) => lib._FPDFFormObj_GetObject(object, i)))));
+/** Is one of these objects an image, or a path that is more than a line or a frame? It may show a name. */
+const drawn = (lib, count, get) => Array.from({ length: count }, (_, i) => get(i)).some((object) => {
+  const type = lib._FPDFPageObj_GetType(object); // 2 is a path, 3 an image, 5 a group of objects
+  if (type === 5) return drawn(lib, lib._FPDFFormObj_CountObjects(object), (i) => lib._FPDFFormObj_GetObject(object, i));
+  const points = Array.from({ length: type === 2 ? lib._FPDFPath_CountSegments(object) : 0 }, (_, i) => lib._FPDFPath_GetPathSegment(object, i));
+  return type === 3 || points.length > 6 || points.some((point) => lib._FPDFPathSegment_GetType(point) === 1); // 1 is a curve
+});
 
 /** PDFium writes a file by calling a function with each block of bytes. */
 function save(lib, pdf) {
@@ -89,8 +92,8 @@ export async function redact(data, terms) {
     lib._FPDFPage_Flatten(lib._FPDF_LoadPage(source, n), 0);
     const page = lib._FPDF_LoadPage(source, n);
     const textpage = lib._FPDFText_LoadPage(page);
-    const image = drawsImage(lib, lib._FPDFPage_CountObjects(page), (i) => lib._FPDFPage_GetObject(page, i));
-    if (image || lib._FPDFText_CountChars(textpage) === 0) lookAt.push(n + 1);
+    const seen = drawn(lib, lib._FPDFPage_CountObjects(page), (i) => lib._FPDFPage_GetObject(page, i));
+    if (seen || lib._FPDFText_CountChars(textpage) === 0) lookAt.push(n + 1);
     for (const term of new Set(terms)) {
       const matches = find(lib, textpage, term);
       matches.forEach((letters) => cover(lib, page, textpage, letters));

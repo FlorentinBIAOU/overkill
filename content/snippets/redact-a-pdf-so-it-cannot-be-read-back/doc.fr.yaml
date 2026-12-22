@@ -17,11 +17,15 @@ n0: |
   compte de chaque terme.
 
   Lisez le compte rendu avant d'envoyer le fichier. « missing » liste les termes
-  trouvés nulle part. « look_at » (« lookAt » en JavaScript) liste les pages qui
-  dessinent une image ou ne portent aucun texte : un nom dans un scan ou une
-  signature n'est pas du texte, et rien ici ne peut le voir.
+  trouvés nulle part. « look_at » (« lookAt » en JavaScript) liste les pages où un
+  nom peut se voir sans être du texte : celles qui ne portent aucun texte, qui
+  dessinent une image, ou un tracé qui a une courbe ou plus de six points, comme
+  un logo ou une signature. Rien ici ne sait les lire. La liste n'est pas
+  complète : une signature faite de traits droits séparés n'est pas signalée.
+  Regardez chaque page du résultat avant de l'envoyer.
 
   Ce que vous perdez : le résultat ne se cherche plus, ne se copie plus et n'est
   plus lu par un lecteur d'écran, et un commentaire ou un champ de formulaire
   sans dessin propre n'y figure pas. Ce qui se voit encore : la largeur d'un
-  cache donne une idée de la longueur de ce qu'il recouvre.
+  cache donne une idée de la longueur de ce qu'il recouvre, et en italique le bord
+  du cache suit la dernière lettre.
