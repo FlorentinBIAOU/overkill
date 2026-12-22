@@ -7,17 +7,17 @@
 | 1 | `check-a-package-suggested-by-an-ai` | O | écrite | e9bfb53 | N0, lecture du registre : âge, versions, nom proche |
 | 2 | `find-hidden-text-in-a-document` | O | écrite | cbc30e0 | N0, page dessinée puis comparée à son texte |
 | 3 | `stop-an-ai-agent-running-a-destructive-command` | O | acceptée | 7ba42bf | N0, liste d'autorisés, options comprises, sans shell |
-| 4 | `replace-personal-data-before-a-model-call` | O | à faire |  |  |
+| 4 | `replace-personal-data-before-a-model-call` | O | écrite | 3698fa1 | N2, jetons stables, noms repérés par un petit modèle hébergé |
 | 5 | `cap-what-a-user-can-cost-in-ai-calls` | S | acceptée | 6aebffa | N0, réservation conditionnelle dans SQLite |
-| 6 | `detect-secrets-in-source-code` | S | refusée | 81bdede | N0, formats publiés et noms de variables, tout l'historique |
+| 6 | `detect-secrets-in-source-code` | S | acceptée | df8e9d6 | N0, formats publiés et noms de variables, tout l'historique |
 | 7 | `check-a-release-does-not-expose-source-code` | S | acceptée | 2900038 | N0, lecture de ce qui part vraiment, cartes de source ouvertes |
 | 8 | `check-whether-a-repository-reused-your-code` | O | à faire |  |  |
 | 9 | `spot-a-visitor-scraping-a-whole-catalogue` | O | écrite | 127be35 | N0, couverture, répartition et ordre des pages par visiteur |
-| 10 | `set-a-decoy-page-to-spot-rogue-bots` | S | refusée | 8ba4bd3 | N0, page interdite dans robots.txt, lecture du journal |
+| 10 | `set-a-decoy-page-to-spot-rogue-bots` | S | acceptée | c2acd63 | N0, page interdite dans robots.txt, lecture du journal |
 | 11 | `redact-a-pdf-so-it-cannot-be-read-back` | O | à faire |  |  |
 | 12 | `find-a-database-table-open-to-everyone` | O | à faire |  |  |
 | 13 | `remove-location-from-a-photo-before-posting` | S | écrite | 7629c85 | N0, JPEG : ne garder que l'image et l'orientation |
-| 14 | `spot-a-domain-name-imitating-yours` | S | à faire |  |  |
+| 14 | `spot-a-domain-name-imitating-yours` | S | écrite | a390ab3 | N0, comparaison après rabattement des sosies |
 | 15 | `know-which-ai-bots-your-site-lets-in` | S | à faire |  |  |
 | 16 | `spot-an-instruction-trying-to-hijack-an-ai` | O | à faire |  |  |
 | 17 | `detect-scam-links-in-messages` | S | à faire |  |  |
@@ -65,3 +65,4 @@
 - Fiche 13 : `check-egress` prend l'espace de noms XMP d'Adobe pour une adresse appelée. Le contrôle est hors du périmètre du lot et n'a pas été touché : l'extrait compare la signature sans son préfixe `http://`. Aucune donnée ne sort, `data_egress: none` est exact. À faire hors lot : ajouter `ns.adobe.com` à `ADRESSES_INERTES`.
 - Fiche 13 : le mode de permission a refusé à l'agent le téléchargement d'ExifTool ; l'outil est cité d'après sa page officielle, sans essai.
 - Dépendances ajoutées pour la fiche 11 : `@hyzyla/pdfium` 3.0.1 (MIT) en JavaScript et `pypdfium2` 5.13.0 (BSD-3-Clause / Apache-2.0) en Python, déjà présent par `pdfplumber`.
+- Défaut vu sur une fiche déjà en ligne, hors du lot et non corrigé : `mask-personal-data-in-chat` N0 (JavaScript) rend « le 01/02/2026 14:30 » en « le [phone]:30 ».
