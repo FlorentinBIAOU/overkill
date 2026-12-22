@@ -19,7 +19,8 @@ protection à la poussée de GitHub.
 | 2 | N0 breaking_point | un nom de champ est signalé | démontrée | test_point_de_rupture_un_nom_de_champ_est_pris_pour_un_secret |
 | 3 | scénario | la clé retirée reste dans l'historique | démontrée | test_une_cle_retiree_reste_dans_l_historique |
 | 4 | N0 docstring | formats publiés | démontrée | test_un_format_publie_est_repere_une_seule_fois |
-| 5 | N0 docstring | limites de la règle sur les noms | démontrée | test_limite_six_caracteres_un_chiffre_pas_d_espace |
+| 5 | N0 docstring | limites de la règle sur les noms | démontrée | test_limite_six_caracteres_un_chiffre_pas_d_espace, test_limite_ce_que_la_regle_sur_les_noms_ne_voit_pas |
+| 5 bis | N0 docstring | .env, YAML, docker-compose, Dockerfile, commande, code | démontrée | test_un_mot_de_passe_nomme_est_repere_dans_les_ecritures_courantes |
 | 6 | N1 raison | mot de passe moins aléatoire qu'un hachage | démontrée | test_aucun_seuil_d_entropie_ne_separe_le_mot_de_passe_de_l_anodin |
 | 7 | verdict | Gitleaks ne signale pas les mots de passe de l'essai | essai manuel ci-dessous, hors intégration continue | — |
 | 8 | N2, N3 raisons | envoi à un tiers, poids à maintenir | non testable : arguments de conception | — |
@@ -49,6 +50,35 @@ huitième caractère de fin de la clé AWS).
 
 Gitleaks exige l'alphabet base32 dans un identifiant AWS : la première clé
 composée, avec un « 8 », n'était pas signalée ; l'extrait N0 accepte les deux.
+
+## Correction après la relecture A
+
+Les neuf lignes de l'avis sont dans les tests des deux langages, avec leurs voisines
+(élément de liste entre guillemets, chaîne de connexion, repli de `os.environ.get`).
+
+| Entrée | Avant | Après |
+|---|---|---|
+| `      - DB_PASSWORD=Marseille13!` | rien | named-value |
+| `ENV DB_PASSWORD=Marseille13!` | rien | named-value |
+| `DB_PASSWORD=Marseille13! # base de prod` | rien | named-value |
+| `  password: Marseille13!   # prod` | rien | named-value |
+| `docker run -e MYSQL_ROOT_PASSWORD=Marseille13! mysql` | rien | named-value |
+| `mysql --password=Marseille13!` | rien | named-value |
+| `define('DB_PASSWORD', 'Marseille13!');` | rien | named-value |
+| mot de passe entre accents graves | rien | named-value |
+| `DB_PASS=…`, `Authorization: Bearer …` (remarques) | rien | named-value |
+
+Restent non vus, dits dans la docstring et testés : valeur séparée du nom par une
+espace, `mysql -p…`, balises XML, `name:` puis `value:` de Kubernetes,
+`DB_PASSWORD_PROD`, `${VAR:-valeur}`, valeur nue avec parenthèse ou sans chiffre.
+
+- Historique de ce dépôt, commit par commit : 33 signalements avant, 50 après, même
+  répartition en Python et en JavaScript. Les nouveaux sont tous dans les fichiers
+  de cette fiche et son avis : aucune fausse alerte ajoutée ailleurs.
+- Quarante mille lignes tirées au hasard, lues par les deux langages : cinq écarts
+  sur « Bearer » précédé d'un « é », corrigés, puis aucun.
+- Gitleaks n'a pas été relancé ; l'avis confirme qu'il manque la ligne docker-compose.
+- Lignes hors vides, commentaires et docstrings : 61 en Python, 67 en JavaScript.
 
 ## Non testable, et pourquoi
 

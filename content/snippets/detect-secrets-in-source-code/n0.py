@@ -7,11 +7,17 @@ Rung N0. Deterministic, standard library only, nothing leaves the machine.
 Two rules. A key whose issuer gave it a recognisable shape (AWS, GitHub,
 Stripe live, Slack, Google, a PEM private key, a password inside a URL) is found
 wherever it is. A value with no such shape is found only when the name in front
-of it says what it is: password, secret, token, API key. There is no entropy
-threshold: a password chosen by a person is less random than many harmless
-strings. Not reported
-under that second rule: a value shorter than six characters, one holding a
-space or a quote, and an unquoted one with no digit in it.
+of it says what it is: password, pass, secret, token, API key, Bearer. There is no
+entropy threshold: a password chosen by a person is less random than many
+harmless strings. That second rule reads one line at a time, in .env, YAML,
+docker-compose, Dockerfile, shell and source code.
+
+It does not report a value shorter than six characters, one holding a space or a
+quote, one that calls a variable ("${...}"), an unquoted one with a bracket or no
+digit in it, or a call argument with no digit. Nor does it see a name that goes on after the word (DB_PASSWORD_PROD), a value
+separated from its name by a space only ("--password value", "ENV NAME value"),
+glued to a short option ("mysql -pvalue"), set between XML tags, or held in a
+field of its own (Kubernetes: "name: DB_PASSWORD", then "value: ...").
 
 Deleting a key in a new commit does not remove it from the repository, so
 `scan_history` reads the output of HISTORY_COMMAND, not the files of today.
@@ -43,16 +49,28 @@ FORMATS = [(rule, re.compile(pattern)) for rule, pattern in (
     ("password-in-url", r"""://[^/\s:@'"]{0,80}:([^/\s@'"]{3,200})@"""),
 )]
 
-NAME = r"(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|mot_?de_?passe|mdp)(?:[_-]?key)?"
+NAME = r"(?:password|passwd|pwd|(?<![a-z])pass|secret|token|api[_-]?key|access[_-]?key|mot_?de_?passe|mdp)(?:[_-]?key)?"
+QUOTE, STOP, BRACKETS = "[\"'`]", r"\s\"'`", r"(){}\[\]"
+
+
+def _with_digit(stop):
+    # Without a quoted name = "value" to rely on, a digit is what sets a password apart from a variable name.
+    return rf"(?=[^{stop}0-9]{{0,200}}[0-9])([^{stop}]{{6,200}})"
+
+
 NAMED = [re.compile(pattern, re.IGNORECASE) for pattern in (
     # A quoted value: password = "…", "api_key": "…", 'secret' => '…'
-    NAME + r"""["']?\]?\s*(?::\s*[A-Za-z]{1,20}\s*=|=>|:=|={1,3}|:)\s*["']([^"'\s]{6,200})["']""",
-    # A bare value, only on a whole NAME=value or name: value line, with a digit in it.
-    r"^\s*(?:export\s+)?[A-Za-z0-9_.-]{0,60}?" + NAME
-    + r"""\s*[:=]\s*(?=[^\s0-9]{0,200}[0-9])([^\s"'(){}\[\]]{6,200})\s*$""",
+    NAME + rf"{QUOTE}?\]?\s*(?::\s*[A-Za-z]{{1,20}}\s*=|=>|:=|={{1,3}}|:)\s*{QUOTE}([^{STOP}]{{6,200}}){QUOTE}",
+    # The first two arguments of a call: define('DB_PASSWORD', '…')
+    rf"\(\s*{QUOTE}[A-Za-z0-9_.-]{{0,60}}?{NAME}{QUOTE}\s*,\s*{QUOTE}{_with_digit(STOP)}{QUOTE}",
+    # A whole line, name = value or name: value, with an optional comment after it.
+    rf"^\s*(?:-\s+|export\s+)?[A-Za-z0-9_.-]{{0,60}}?{NAME}\s*[:=]\s*{_with_digit(STOP + BRACKETS)}(?:\s*$|\s+(?:#|//))",
+    # NAME=value anywhere: Dockerfile, command line, connection string. Not f(token=t1, …).
+    rf"{NAME}=(?!=){_with_digit(STOP + BRACKETS + ';')}(?<!,)(?=[\s;\"'`]|$)",
+    r"(?<![a-z])Bearer\s+(?=[^\s0-9]{0,200}[0-9])([A-Za-z0-9._~+/=-]{20,200})",
 )]
 # A reference to a value kept elsewhere is not the value.
-REFERENCE = re.compile(r"\$\{.*\}|\$[A-Z_][A-Z0-9_]*|\{\{.*\}\}|<.*>")
+REFERENCE = re.compile(r".*\$\{.*\}.*|\$[A-Z_][A-Z0-9_]*|\{\{.*\}\}|<.*>")
 
 
 def scan_line(line):

@@ -53,6 +53,57 @@ test('un mot de passe choisi par une personne est repéré par son nom', () => {
   }
 });
 
+// Le mot de passe est inventé ; les écritures viennent de la relecture du 22 décembre 2026.
+const ECRITURES = [
+  'DB_PASSWORD=Marseille13!',
+  '      - DB_PASSWORD=Marseille13!',
+  '      - "DB_PASSWORD=Marseille13!"',
+  '      DB_PASSWORD: Marseille13!',
+  'ENV DB_PASSWORD=Marseille13!',
+  'ENV APP_ENV=prod DB_PASSWORD=Marseille13! \\',
+  'DB_PASSWORD=Marseille13! # base de prod',
+  'DB_PASSWORD=Marseille13! # base de prod\r',
+  '  password: Marseille13!   # prod',
+  'docker run -e MYSQL_ROOT_PASSWORD=Marseille13! mysql',
+  'mysql --password=Marseille13!',
+  "define('DB_PASSWORD', 'Marseille13!');",
+  "define( 'DB_PASSWORD', 'Mars(13)eille' );",
+  'os.environ.get("DB_PASSWORD", "Marseille13!")',
+  'const password = `Marseille13!`;',
+  'DB_PASS=Marseille13!',
+  '"Default": "Server=db;User Id=app;Password=Marseille13!;Encrypt=True"',
+  'Authorization: Bearer q7Zk2Lm9Xw4Rt6Yp1Vb8Nc3',
+];
+
+test('un mot de passe nommé est repéré dans les écritures courantes', () => {
+  for (const line of ECRITURES) {
+    const start = line.includes('Bearer') ? 'q7Z' : 'Mar';
+    assert.deepEqual(scan(line).map((h) => [h.rule, h.startsWith]), [['named-value', start]], line);
+  }
+});
+
+test("un jeton connu derrière Bearer n'est signalé qu'une fois", () => {
+  assert.deepEqual(rules(`Authorization: Bearer ${GITHUB}`), ['github-token']);
+});
+
+test('limite : ce que la règle sur les noms ne voit pas', () => {
+  for (const line of ['password=${DB_PASSWORD:-Marseille13!}', 'DB_PASSWORD=Mars(13)eille', 'DB_PASSWORD=Marseille',
+    "define('DB_PASSWORD', 'Marseille');", 'DB_PASSWORD_PROD=Marseille13!',
+    'mysql --password Marseille13!', 'ENV DB_PASSWORD Marseille13!', 'mysql -pMarseille13!',
+    '<password>Marseille13!</password>', '- name: DB_PASSWORD\n  value: Marseille13!']) {
+    assert.deepEqual(scan(line), [], line);
+  }
+});
+
+test('entrées ordinaires : des noms de variables ne sont pas des valeurs', () => {
+  for (const line of ['connect(user=user1, password=cfg.db1, timeout=3)', 'connect(password=cfg.db1)',
+    'token = tokens2 if ok else other', 'if token==expected1 :', 'compass=north12', 'bypass: rule123',
+    "['password', 'password2']", "t('password', 'Password')", 'Bearer authentication-is-required-here',
+    'token = "user-${id}"']) {
+    assert.deepEqual(scan(line), [], line);
+  }
+});
+
 test('le rapport ne recopie pas la valeur', () => {
   const report = JSON.stringify(scan(`a = "${GITHUB}"\npassword = "Soleil2024!"`));
   assert.ok(!report.includes(GITHUB) && !report.includes('Soleil2024!'));
@@ -104,7 +155,8 @@ test('production : entrée énorme et hostile', () => {
   const start = performance.now();
   for (const text of ['x = compute(y)\n'.repeat(100_000), 'password' + ' '.repeat(200_000),
     'token=' + 'a'.repeat(200_000), ' '.repeat(200_000) + 'x', '://'.repeat(50_000),
-    'password_'.repeat(30_000), '-----BEGIN '.repeat(20_000)]) scan(text);
+    'password_'.repeat(30_000), '('.repeat(200_000), "('password'".repeat(20_000),
+    'token=a1'.repeat(25_000), 'Bearer '.repeat(30_000), 'password: abc123' + ' '.repeat(200_000) + 'x', '-----BEGIN '.repeat(20_000)]) scan(text);
   assert.ok(performance.now() - start < 60_000);
 });
 

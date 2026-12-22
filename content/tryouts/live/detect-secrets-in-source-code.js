@@ -29,8 +29,11 @@ export default {
 
   cases: [
     {
-      label: { fr: 'Un mot de passe dans un fichier .env', en: 'A password in a .env file' },
-      input: 'DB_HOST=localhost\nDB_PASSWORD=Soleil2024!',
+      label: { fr: 'Un mot de passe dans un docker-compose', en: 'A password in a docker-compose file' },
+      input: {
+        fr: 'environment:\n  - DB_HOST=db\n  - DB_PASSWORD=Soleil2024!  # base de prod',
+        en: 'environment:\n  - DB_HOST=db\n  - DB_PASSWORD=Soleil2024!  # production database',
+      },
     },
     {
       label: { fr: 'Un jeton collé dans un commentaire', en: 'A token pasted into a comment' },

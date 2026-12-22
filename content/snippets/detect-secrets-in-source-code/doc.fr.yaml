@@ -11,11 +11,20 @@ n0: |
   (AWS, GitHub, Stripe en production, Slack, Google, une clé privée PEM, un mot
   de passe dans une URL) est repérée où qu'elle soit. Une valeur sans cette
   forme n'est repérée que si le nom placé devant dit ce qu'elle est : password,
-  secret, token, clé d'API, mdp. Il n'y a pas de seuil d'entropie : un mot de
-  passe choisi par une personne est moins aléatoire que bien des chaînes
-  anodines. La seconde règle ne signale pas une valeur de moins de six
-  caractères, ni une valeur contenant une espace ou un guillemet, ni une valeur
-  sans guillemets et sans chiffre.
+  pass, secret, token, clé d'API, mdp, Bearer. Il n'y a pas de seuil
+  d'entropie : un mot de passe choisi par une personne est moins aléatoire que
+  bien des chaînes anodines. Cette seconde règle lit une ligne à la fois, dans
+  un fichier .env, YAML, docker-compose, un Dockerfile, une commande ou du code.
+
+  Elle ne signale pas une valeur de moins de six caractères, ni une valeur
+  contenant une espace ou un guillemet, ni une valeur qui appelle une variable
+  (« ${...} »), ni une valeur sans guillemets qui contient une parenthèse, un
+  crochet ou une accolade, ou qui n'a pas de chiffre, ni un argument d'appel sans
+  chiffre. Elle ne voit pas non plus un nom qui continue après le mot (DB_PASSWORD_PROD), ni une valeur
+  séparée de son nom par une simple espace (« --password valeur », « ENV NOM
+  valeur »), collée à une option courte (« mysql -pvaleur »), placée entre deux
+  balises XML, ou rangée dans un champ à part (Kubernetes : « name:
+  DB_PASSWORD », puis « value: ... »).
 
   Retirer une clé dans un nouveau commit ne l'ôte pas du dépôt : la lecture de
   l'historique porte donc sur la sortie de HISTORY_COMMAND, pas sur les fichiers

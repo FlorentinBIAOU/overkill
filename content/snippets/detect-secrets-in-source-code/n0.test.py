@@ -67,6 +67,56 @@ def test_un_mot_de_passe_choisi_par_une_personne_est_repere_par_son_nom():
         assert rules(line) == ["named-value"], line
 
 
+# Le mot de passe est inventé ; les écritures viennent de la relecture du 22 décembre 2026.
+ECRITURES = [
+    "DB_PASSWORD=Marseille13!",
+    "      - DB_PASSWORD=Marseille13!",
+    '      - "DB_PASSWORD=Marseille13!"',
+    "      DB_PASSWORD: Marseille13!",
+    "ENV DB_PASSWORD=Marseille13!",
+    "ENV APP_ENV=prod DB_PASSWORD=Marseille13! \\",
+    "DB_PASSWORD=Marseille13! # base de prod",
+    "DB_PASSWORD=Marseille13! # base de prod\r",
+    "  password: Marseille13!   # prod",
+    "docker run -e MYSQL_ROOT_PASSWORD=Marseille13! mysql",
+    "mysql --password=Marseille13!",
+    "define('DB_PASSWORD', 'Marseille13!');",
+    "define( 'DB_PASSWORD', 'Mars(13)eille' );",
+    'os.environ.get("DB_PASSWORD", "Marseille13!")',
+    "const password = `Marseille13!`;",
+    "DB_PASS=Marseille13!",
+    '"Default": "Server=db;User Id=app;Password=Marseille13!;Encrypt=True"',
+    "Authorization: Bearer q7Zk2Lm9Xw4Rt6Yp1Vb8Nc3",
+]
+
+
+@pytest.mark.parametrize("line", ECRITURES)
+def test_un_mot_de_passe_nomme_est_repere_dans_les_ecritures_courantes(line):
+    start = "q7Z" if "Bearer" in line else "Mar"
+    assert [(h["rule"], h["starts_with"]) for h in scan(line)] == [("named-value", start)]
+
+
+def test_un_jeton_connu_derriere_bearer_n_est_signale_qu_une_fois():
+    assert rules(f"Authorization: Bearer {GITHUB}") == ["github-token"]
+
+
+def test_limite_ce_que_la_regle_sur_les_noms_ne_voit_pas():
+    """Docstring : « It does not report… Nor does it see… »."""
+    for line in ("password=" + "$" + "{DB_PASSWORD:-Marseille13!}", "DB_PASSWORD=Mars(13)eille", "DB_PASSWORD=Marseille",
+                 "define('DB_PASSWORD', 'Marseille');", "DB_PASSWORD_PROD=Marseille13!",
+                 "mysql --password Marseille13!", "ENV DB_PASSWORD Marseille13!", "mysql -pMarseille13!",
+                 "<password>Marseille13!</password>", "- name: DB_PASSWORD\n  value: Marseille13!"):
+        assert scan(line) == [], line
+
+
+def test_entrees_ordinaires_des_noms_de_variables_ne_sont_pas_des_valeurs():
+    for line in ("connect(user=user1, password=cfg.db1, timeout=3)", "connect(password=cfg.db1)",
+                 "token = tokens2 if ok else other", "if token==expected1 :", "compass=north12", "bypass: rule123",
+                 "['password', 'password2']", "t('password', 'Password')", "Bearer authentication-is-required-here",
+                 'token = "user-' + "$" + '{id}"'):
+        assert scan(line) == [], line
+
+
 def test_le_rapport_ne_recopie_pas_la_valeur():
     report = str(scan(f'a = "{GITHUB}"\npassword = "Soleil2024!"'))
     assert GITHUB not in report and "Soleil2024!" not in report
@@ -121,7 +171,8 @@ def test_production_entree_vide():
 def test_production_entree_enorme_et_hostile():
     big = "x = compute(y)\n" * 100_000
     hostile = ["password" + " " * 200_000, "token=" + "a" * 200_000, " " * 200_000 + "x",
-               "://" * 50_000, "password_" * 30_000, "-----BEGIN " * 20_000]
+               "://" * 50_000, "password_" * 30_000, "(" * 200_000, "('password'" * 20_000,
+               "token=a1" * 25_000, "Bearer " * 30_000, "password: abc123" + " " * 200_000 + "x", "-----BEGIN " * 20_000]
     start = time.perf_counter()
     for text in [big, *hostile]:
         scan(text)
