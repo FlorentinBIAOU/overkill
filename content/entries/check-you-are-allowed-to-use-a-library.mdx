@@ -1,0 +1,96 @@
+---
+id: check-you-are-allowed-to-use-a-library
+family: decide-validate
+status: draft
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Vérifier qu'on a le droit d'utiliser une bibliothèque"
+  en: "Check you are allowed to use a library"
+
+need:
+  fr: "Comparer la licence de chaque bibliothèque d'un projet à la liste que l'équipe a acceptée."
+  en: "Compare the licence of each library in a project with the list the team has accepted."
+
+scenario:
+  fr: "Un projet repose sur des bibliothèques écrites par d’autres, chacune publiée avec une licence, c’est-à-dire les conditions posées par ses auteurs. Une équipe tient la liste de celles qu’elle accepte, et il reste à la confronter à ce que chaque bibliothèque déclare. Le faire à l’œil ou le demander à un modèle laisse passer le détail qui compte : « MIT OR Apache-2.0 » laisse un choix, « MIT AND Apache-2.0 » réunit les deux."
+  en: "A project rests on libraries other people wrote, each published under a licence, meaning the terms its authors set. A team keeps the list of the ones it accepts, and what remains is to hold it against what each library declares. Doing that by eye, or asking a model, misses the detail that matters: “MIT OR Apache-2.0” leaves a choice, “MIT AND Apache-2.0” brings both."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "La licence déclarée, lue comme une expression SPDX et confrontée à votre liste"
+      en: "The declared licence, read as an SPDX expression and held against your list"
+    cost: nul
+    latency: "~10 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr:
+          - "Aucune donnée ne sort de votre machine"
+          - "Le résultat compare une déclaration à une liste : il ne dit pas ce qu’une licence permet ou impose"
+        en:
+          - "No data leaves your machine"
+          - "The result compares a declaration with a list: it does not say what a licence permits or requires"
+    code:
+      python: snippets/check-you-are-allowed-to-use-a-library/n0.py
+      javascript: snippets/check-you-are-allowed-to-use-a-library/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Seule la déclaration est lue : « pillow » annonce « MIT-CMU » et passe, alors que son fichier LICENSE reprend aussi les termes de bibliothèques livrées avec elle, dont FreeType sous sa propre licence. Le témoin : une bibliothèque qui déclare « FTL », la licence de FreeType, est signalée."
+      en: "Only the declaration is read: “pillow” states “MIT-CMU” and passes, although its LICENSE file also carries the terms of libraries shipped with it, FreeType among them under its own licence. The witness: a library that declares “FTL”, the FreeType licence, is flagged."
+    escalate_when:
+      fr: "On vous demande ce que contiennent les fichiers livrés, pas ce que la bibliothèque déclare. Aucun niveau de cette fiche ne le fait : un analyseur de fichiers comme ScanCode répond à cette question."
+      en: "You are asked what the shipped files contain, not what the library declares. No level on this page does that: a file scanner such as ScanCode answers that question."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "La question est de savoir si une expression satisfait une liste écrite par l’équipe : cela se calcule. Un classifieur rendrait une probabilité, et devinerait une licence là où la bonne réponse est « aucune trouvée »."
+      en: "The question is whether an expression satisfies a list the team wrote: that is computed. A classifier would return a probability, and guess a licence where the right answer is “none found”."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Reconnaître le texte d’une licence dans des fichiers est une autre question, que des analyseurs comme ScanCode traitent par comparaison de textes. Pour l’expression déclarée, un modèle à héberger n’ajoute rien à sa lecture."
+      en: "Recognising a licence text inside files is a different question, which scanners such as ScanCode handle by comparing texts. For the declared expression, a model to host adds nothing to reading it."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Un modèle généraliste à qui l’on donne un nom de bibliothèque répond de mémoire, sans lire la version installée chez vous. Si on lui donne le texte déclaré, il reste à appliquer une liste, ce qu’une règle fait de la même façon à chaque fois."
+      en: "A general model given a library name answers from memory, without reading the version installed on your machine. Given the declared text, what remains is applying a list, which a rule does the same way every time."
+
+verdict_rationale:
+  fr: "N0, parce que la bibliothèque déclare sa licence et que la liste est écrite : il reste un calcul. Pour un projet npm, lancez d’abord « licensee », qui le fait tout prêt. En Python, « pip-licenses » compare des textes : essayé ici, sa correspondance stricte refuse « Apache-2.0 OR BSD-3-Clause » avec les deux dans la liste, et sa correspondance partielle accepte « Apache-2.0 AND CNRI-Python » avec la seule Apache-2.0. Attendez-vous à des refus sur les licences écrites en toutes lettres : votre table d’alias les règle, une formule vérifiée à la fois."
+  en: "N0, because the library declares its licence and the list is written down: what remains is a computation. For an npm project, run “licensee” first, which does it ready-made. In Python, “pip-licenses” compares text: tried here, its strict matching refuses “Apache-2.0 OR BSD-3-Clause” with both in the list, and its partial matching accepts “Apache-2.0 AND CNRI-Python” with only Apache-2.0. Expect refusals on licences written out in words: your alias table settles them, one checked wording at a time."
+
+further_reading:
+  - label: "licensee — le contrôle tout prêt pour un projet npm"
+    url: "https://github.com/jslicense/licensee.js"
+  - label: "pip-licenses — l’inventaire des licences d’un environnement Python"
+    url: "https://github.com/raimon49/pip-licenses"
+  - label: "ScanCode Toolkit — l’analyse des fichiers eux-mêmes"
+    url: "https://github.com/aboutcode-org/scancode-toolkit"
+
+sources:
+  - label: "Annexe SPDX 3.0.1 sur les expressions de licence (consultée le 22 décembre 2026) : « the AND operator takes precedence over (is applied before) the OR operator » ; les opérateurs s’écrivent tout en majuscules ou tout en minuscules, les identifiants se comparent sans la casse"
+    url: "https://spdx.github.io/spdx-spec/v3.0.1/annexes/spdx-license-expressions/"
+  - label: "Spécification des métadonnées Python (consultée) : « License-Expression » est une expression SPDX, et les classifieurs « License :: » sont dépréciés depuis la version 2.4"
+    url: "https://packaging.python.org/en/latest/specifications/core-metadata/"
+  - label: "Documentation de npm sur package.json (consultée) : « SEE LICENSE IN &lt;filename> » pour une licence sans identifiant, « UNLICENSED » pour n’accorder aucun droit"
+    url: "https://docs.npmjs.com/cli/v11/configuring-npm/package-json"
+  - label: "licensee 13.0.0, licence Apache-2.0 (essayé le 22 décembre 2026) : accepte « MIT or GPL-3.0-only » avec MIT seul dans la liste, signale une licence absente et « SEE LICENSE IN LICENSE »"
+    url: "https://www.npmjs.com/package/licensee"
+  - label: "pip-licenses 6.0.2, licence MIT (essayé le 22 décembre 2026 avec --allow-only, puis --partial-match)"
+    url: "https://pypi.org/project/pip-licenses/"
+  - label: "Pillow 12.3.0 (paquet installé, consulté) : « License-Expression: MIT-CMU », et un fichier LICENSE qui comporte une section FREETYPE2"
+    url: "https://pypi.org/project/pillow/12.3.0/"
+---
