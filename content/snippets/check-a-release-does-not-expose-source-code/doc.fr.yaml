@@ -1,0 +1,27 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+
+n0: |
+  Lister ce qu'une mise en ligne exposerait, en lisant les fichiers qui vont
+  partir.
+
+  Niveau N0. Pointez-le sur ce qui sort réellement : le dossier construit du
+  site, ou le paquet une fois déballé (« npm pack » puis « tar -xzf », ou une
+  archive « wheel » décompressée). Lire le dépôt de code ne prouve rien : c'est
+  la construction qui décide de ce qui part.
+
+  Il signale les dossiers de gestion de versions, les fichiers d'environnement,
+  les fichiers à extension de source comme « .ts » et les cartes de source
+  (« source maps »), reconnues à leur contenu et non à leur nom. Une carte avec
+  « sourcesContent » porte les fichiers d'origine mot pour mot ; sans lui, elle
+  donne encore leurs noms. Les cartes en base64 écrites à l'intérieur d'un
+  fichier « .js » ou « .css » sont décodées aussi. Un fichier qu'il n'a pas lu
+  (trop gros, lien, droit refusé) est signalé, jamais passé sous silence.
+
+  Une liste vide veut dire que rien de tout cela n'a été trouvé, pas que rien de
+  secret ne part. Il ne cherche ni clés ni mots de passe, et ne juge pas un
+  fichier « .js » ou « .py » lisible. Il ne signale pas les copies de sauvegarde
+  et n'ouvre pas les archives. Il ne voit ni les liens vers une carte rangée
+  ailleurs, ni une carte qu'un outil a écrite dans une chaîne « eval ». Il ne
+  décode ni une carte indexée (« sections ») ni une carte précédée de « )]}' » :
+  celles-là ne sont signalées que si le nom du fichier finit par « .map ». Un
+  segment vidéo « .ts » est signalé comme un fichier source.

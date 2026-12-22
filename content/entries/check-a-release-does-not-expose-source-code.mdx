@@ -1,0 +1,94 @@
+---
+id: check-a-release-does-not-expose-source-code
+family: decide-validate
+status: draft
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Vérifier qu'une mise en ligne n'expose pas le code source"
+  en: "Check a release does not expose your source code"
+
+need:
+  fr: "Contrôler ce qui part réellement en ligne ou dans un paquet, avant que le code d'origine ne parte avec."
+  en: "Check what really goes online or into a package, before the original code goes out with it."
+
+scenario:
+  fr: "On relit son dépôt, on exclut ce qu’on connaît, et on publie. Ce qui part est pourtant autre chose : ce que la construction a produit, avec parfois une carte de source (un fichier « .map » qui relie le code livré à l’original) ou un fichier « .env » de réglages secrets. En mars 2026, le code source de Claude Code est devenu accessible par un fichier « .map » publié dans son paquet ; Anthropic a parlé d’une erreur humaine d’empaquetage."
+  en: "You reread your repository, exclude what you know about, and publish. What goes out is something else: whatever the build produced, sometimes with a source map (a “.map” file linking the shipped code to the original) or a “.env” file of secret settings. In March 2026, the source code of Claude Code became accessible through a “.map” file published in its package; Anthropic called it human error in packaging."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Relire les fichiers qui partent, et ouvrir les cartes de source"
+      en: "Read the files that go out, and open the source maps"
+    cost: nul
+    latency: "~100 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr: ["Aucun périmètre spécifique ajouté"]
+        en: ["No specific scope added"]
+    code:
+      python: snippets/check-a-release-does-not-expose-source-code/n0.py
+      javascript: snippets/check-a-release-does-not-expose-source-code/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Un original publié sous un nom ordinaire : « lib/pricing.js », écrit à la main avec son commentaire sur la marge, part sans une alerte. Le témoin : les mêmes lignes en « lib/pricing.ts », ou dans le « sourcesContent » d’une carte, sont signalées."
+      en: "An original published under an ordinary name: a hand-written “lib/pricing.js”, comment about the margin included, goes out without a warning. The witness: the same lines as “lib/pricing.ts”, or inside a map’s “sourcesContent”, are reported."
+    escalate_when:
+      fr: "Votre projet est écrit en JavaScript ou en Python lisible et certains de ses fichiers ne doivent pas sortir. Aucun modèle ne sait ce que vous vouliez publier : écrivez-le, avec le champ « files » de package.json ou une liste attendue comparée à ce qui part."
+      en: "Your project is written in readable JavaScript or Python and some of its files must not leave. No model knows what you meant to publish: write it down, with the “files” field of package.json or an expected list compared with what goes out."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Un classifieur pourrait distinguer un code compacté d’un code lisible, pas un code à publier d’un code à garder : le même « lib/pricing.js » est voulu dans une bibliothèque et une fuite dans une application. La différence est une intention, absente du fichier."
+      en: "A classifier could tell minified code from readable code, not code to publish from code to keep: the same “lib/pricing.js” is intended in a library and a leak in an application. The difference is an intention, and it is not in the file."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Un petit modèle hébergé chez vous garde le code à l’intérieur, mais il lit le même fichier que la règle et ignore la même intention. Il ajouterait un service et un seuil pour une question que la liste des fichiers à publier tranche par écrit."
+      en: "A small self-hosted model keeps the code in house, but it reads the same file the rule reads and lacks the same intention. It would add a service and a threshold for a question that the list of files to publish settles in writing."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Il faudrait envoyer le paquet à un fournisseur pour vérifier qu’il ne sort pas, et le modèle ignorerait toujours ce que vous vouliez publier. Les cartes de source, les « .env » et le dossier « .git » se reconnaissent exactement, sans rien envoyer."
+      en: "You would send the package to a provider to check that it does not get out, and the model still would not know what you meant to publish. Source maps, “.env” files and the “.git” folder are recognised exactly, without sending anything."
+
+verdict_rationale:
+  fr: "N0, appliqué à ce qui part vraiment : le paquet déballé ou le dossier construit, pas le dépôt. Commencez par « npm pack --dry-run » et le champ « files » : la liste des fichiers que npm écarte d’office ne comprend pas « .env ». Ce contrôle ouvre en plus les cartes de source, mais ne dit rien d’un original lisible sous un nom ordinaire."
+  en: "N0, applied to what really goes out: the unpacked package or the built folder, not the repository. Start with “npm pack --dry-run” and the “files” field: the files npm leaves out by default do not include “.env”. This check also opens the source maps, but says nothing about a readable original under an ordinary name."
+
+further_reading:
+  - label: "npm — tenir des fichiers hors d’un paquet, et vérifier avec npm pack"
+    url: "https://docs.npmjs.com/cli/v11/using-npm/developers"
+  - label: "Spécification des cartes de source (ECMA-426)"
+    url: "https://tc39.es/ecma426/"
+  - label: "webpack — quelles cartes de source mettre en production"
+    url: "https://webpack.js.org/configuration/devtool/"
+  - label: "Gitleaks — chercher les clés et les mots de passe, que ce contrôle ne cherche pas"
+    url: "https://github.com/gitleaks/gitleaks"
+
+sources:
+  - label: "InfoQ sur Claude Code (consultée) : le fichier .map publié renvoyait au code TypeScript complet, hébergé sur un stockage d’Anthropic ; « a release packaging issue caused by human error, not a security breach »"
+    url: "https://infoq.com/news/2026/04/claude-code-source-leak"
+  - label: "npm, package.json (consultée) : la liste « Always ignored by default » nomme .git et .npmrc, pas .env"
+    url: "https://docs.npmjs.com/cli/v11/configuring-npm/package-json"
+  - label: "npm, developers (consultée) : « npm pack » produit la même archive que la publication"
+    url: "https://docs.npmjs.com/cli/v11/using-npm/developers"
+  - label: "ECMA-426 (consultée) : « sourcesContent », liste facultative du contenu des sources d’origine"
+    url: "https://tc39.es/ecma426/"
+  - label: "webpack, devtool (consultée) : « You should not deploy the Source Map file to the webserver », à propos de hidden-source-map"
+    url: "https://webpack.js.org/configuration/devtool/"
+  - label: "Gitleaks (consultée) : détecte « secrets like passwords, API keys, and tokens »"
+    url: "https://github.com/gitleaks/gitleaks"
+---
