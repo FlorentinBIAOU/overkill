@@ -1,0 +1,96 @@
+---
+id: stop-an-ai-agent-running-a-destructive-command
+family: decide-validate
+status: published
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Empêcher un agent IA de lancer une commande destructrice"
+  en: "Stop an AI agent running a destructive command"
+
+need:
+  fr: "Empêcher un assistant autonome d’effacer des fichiers ou une base en lançant une commande sur une machine."
+  en: "Keep an autonomous assistant from wiping files or a database by running a command on a machine."
+
+scenario:
+  fr: "Le premier réflexe est une liste d’interdits : on refuse « rm -rf » et « DROP TABLE », et on laisse passer le reste. Or la même suppression s’écrit avec un autre programme, un guillemet de plus ou une option anodine, et la liste ne voit rien. Elle bloque en revanche une simple recherche du texte « DROP TABLE » dans des fichiers."
+  en: "The first reflex is a list of forbidden commands: refuse “rm -rf” and “DROP TABLE”, let everything else through. But the same deletion can be written with another program, one extra quote or a harmless-looking option, and the list sees nothing. Meanwhile it blocks a plain search for the text “DROP TABLE” in some files."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Liste d’autorisés, options comprises, lancée sans shell"
+      en: "An allowlist that covers options, run without a shell"
+    cost: nul
+    latency: "<1 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr: ["Aucun périmètre spécifique ajouté"]
+        en: ["No specific scope added"]
+    code:
+      python: snippets/stop-an-ai-agent-running-a-destructive-command/n0.py
+      javascript: snippets/stop-an-ai-agent-running-a-destructive-command/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Un programme autorisé qui exécute ce que l’agent a écrit : « npm test » passe, même si l’agent vient de remplacer le script de test par « rm -rf src ». Le témoin : « rm -rf src », demandé directement, est arrêté."
+      en: "An allowed program that runs what the agent wrote: “npm test” passes, even if the agent has just replaced the test script with “rm -rf src”. The witness: “rm -rf src”, requested directly, is stopped."
+    escalate_when:
+      fr: "Votre liste contient un programme qui exécute des fichiers du projet — lanceur de tests, compilation, script. Aucun modèle ne règle ce cas : il faut ajouter l’isolement, c’est-à-dire un conteneur ou une machine virtuelle sans rien d’irremplaçable, et un compte de base de données en lecture seule."
+      en: "Your list includes a program that executes project files: a test runner, a build, a script. No model settles that case; what it takes is isolation, meaning a container or virtual machine holding nothing irreplaceable, and a read-only database account."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Un classifieur entraîné sur des commandes rend une probabilité, là où une seule option change tout : « pytest -q » lance des tests, « pytest --basetemp=src » vide un dossier. La liste sépare les deux exactement et dit quelle option l’a arrêtée ; un score demanderait en plus un corpus de commandes étiquetées et un seuil à défendre."
+      en: "A classifier trained on commands returns a probability, when a single option changes everything: “pytest -q” runs tests, “pytest --basetemp=src” empties a directory. The list separates the two exactly and names the option that stopped it; a score would also need a labelled corpus of commands and a threshold to defend."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Un petit modèle hébergé chez vous lirait la même chaîne que la liste, et « npm test » ne dit pas ce que contient package.json. Il ajouterait un service à exploiter et une réponse à seuil, sans voir le cas que la liste manque."
+      en: "A small self-hosted model would read the same string the list reads, and “npm test” does not say what package.json contains. It would add a service to run and a thresholded answer, without seeing the case the list misses."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Un modèle généraliste peut trier les demandes de confirmation, et des agents du commerce le font ; Claude Code précise que son mode automatique « ne garantit pas la sécurité ». Comme barrière principale, il ferait dépendre l’autorisation d’un texte que l’agent rédige lui-même. Placez-le après la liste, pour ce qu’elle renvoie à une personne, jamais à sa place."
+      en: "A general-purpose model can triage confirmation requests, and commercial agents do so; Claude Code states that its auto mode “does not guarantee safety”. As the main barrier, it would make permission depend on text the agent itself writes. Put it after the list, on what the list would send to a person, never in its place."
+
+verdict_rationale:
+  fr: "N0, avec un isolement derrière. Dans les tests, une liste d’interdits de dix motifs laisse passer douze écritures destructrices choisies contre elle ; la liste d’autorisés les renvoie toutes à une personne, sans en connaître aucune. Le prix est réel : « npm test | tail -20 » demande aussi confirmation, et « npm test » échappe aux deux listes."
+  en: "N0, with isolation behind it. In the tests, a ten-pattern list of forbidden commands lets through twelve destructive spellings chosen against it; the allowlist sends every one of them to a person, without knowing any of them. The price is real: “npm test | tail -20” asks for confirmation too, and “npm test” gets past both lists."
+
+further_reading:
+  - label: "Claude Code — les règles de permission, et ce qu’une règle Bash ne reconnaît pas"
+    url: "https://code.claude.com/docs/en/permissions"
+  - label: "Claude Code — l’isolement des commandes et ses limites"
+    url: "https://code.claude.com/docs/en/sandboxing"
+  - label: "OWASP — se défendre contre l’injection de commandes"
+    url: "https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html"
+  - label: "GTFOBins — les programmes ordinaires détournables"
+    url: "https://gtfobins.org/"
+
+sources:
+  - label: "Claude Code, permissions (consultée) : une règle d’interdiction « covers the invocation Claude usually produces and isn't a security boundary around the program » ; « Bash(rm *) » n’arrête pas « /bin/rm -rf build/ »"
+    url: "https://code.claude.com/docs/en/permissions"
+  - label: "Claude Code, modes de permission (consultée) : « Auto mode reduces permission prompts but does not guarantee safety »"
+    url: "https://code.claude.com/docs/en/permission-modes"
+  - label: "Claude Code, isolement (consultée) : « Bash sandboxing isn't a security boundary », et le renvoi vers un conteneur ou une machine virtuelle"
+    url: "https://code.claude.com/docs/en/sandboxing"
+  - label: "pytest (consultée) : « The directory given to --basetemp will be cleared blindly before each test run »"
+    url: "https://docs.pytest.org/en/stable/how-to/tmp_path.html"
+  - label: "git diff (consultée) : « --output=<file> : Output to a specific file instead of stdout »"
+    url: "https://git-scm.com/docs/git-diff"
+  - label: "npm test (consultée) : lance la commande inscrite dans la propriété « test » des scripts du paquet"
+    url: "https://docs.npmjs.com/cli/v11/commands/npm-test"
+  - label: "Python, subprocess (consultée) : « this library will not implicitly choose to call a system shell », avec une exception pour les fichiers .bat et .cmd de Windows"
+    url: "https://docs.python.org/3/library/subprocess.html"
+---

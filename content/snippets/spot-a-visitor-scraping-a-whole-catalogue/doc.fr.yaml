@@ -1,0 +1,38 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+
+n0: |
+  Repérer un visiteur qui relève tout un catalogue, page par page.
+
+  Niveau N0. Pour chaque visiteur, quatre comptes sur le journal du serveur :
+  combien de pages produit différentes, quelle part du catalogue, si les vues
+  se répartissent également entre ces pages, et si la page suivante est une
+  voisine dans l'ordre du catalogue. Un bureau derrière une même adresse
+  revient en général aux mêmes pages populaires ; un aspirateur, non. La vitesse ne sert
+  pas : un aspirateur lent est aussi lent qu'une personne. Sans dépendance.
+
+  `visits` contient (visiteur, heure en secondes, adresse de la page), dans
+  n'importe quel ordre. `catalogue` donne les adresses des produits dans
+  l'ordre de votre plan de site.
+
+  La part de l'appelant :
+  - ne gardez que les pages servies avec succès, sur la plus longue période
+    dont vous disposez (une semaine attrape un aspirateur qu'un jour manque) ;
+  - `visitor` est ce que votre serveur a constaté : l'adresse de la connexion,
+    ou le compte. Jamais un en-tête que le client peut écrire. Regroupez
+    l'IPv6 par /64 ;
+  - `known` contient les robots de recherche que vous voulez, par adresse
+    vérifiée (recherche de nom inverse puis directe, ou plages publiées),
+    jamais par le nom qu'ils se donnent ;
+  - lisez `outside` : s'il compte la plupart de vos vues, les deux listes
+    n'écrivent pas les adresses de la même façon, et personne ne sera signalé ;
+  - un signalement demande un regard, pas un blocage : un acheteur très
+    méthodique, ou une équipe qui se partage le catalogue, se lit comme un
+    aspirateur.
+
+  Sous `min_pages` pages différentes, un visiteur n'est signalé que s'il a ouvert
+  les neuf dixièmes du catalogue, et jamais sous 10 pages. Une petite boutique est
+  donc couverte, et un client qui y regarde tout est signalé lui aussi.
+
+  Non vu : un aspirateur qui ne lit que les pages de liste ou une API ; celui qui
+  s'arrête avant la moitié du catalogue sans en suivre l'ordre ; celui qui rouvre
+  si souvent les mêmes pages qu'il se lit comme un bureau.

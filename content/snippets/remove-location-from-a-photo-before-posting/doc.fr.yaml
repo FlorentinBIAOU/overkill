@@ -1,0 +1,20 @@
+# Traduction de la docstring d'en-tête, servie sur les pages françaises.
+
+n0: |
+  Retirer d'un fichier le lieu où la photo a été prise, sans toucher à l'image.
+
+  Niveau N0. Une position peut se trouver dans le bloc EXIF, dans le XMP, dans
+  l'IPTC, dans un bloc privé du fabricant, ou dans un second fichier collé
+  après l'image. Les traquer un par un est une liste jamais finie. Le code garde
+  donc seulement ce qui sert à dessiner l'image (données compressées, profil de
+  couleur), jette le reste, puis réécrit une seule balise EXIF : l'orientation.
+  Les pixels compressés sont recopiés octet pour octet.
+
+  Le prix, assumé : la date, le modèle d'appareil, les légendes et la mention de
+  droits partent aussi, comme tout ce qui est ajouté après l'image (un extrait
+  vidéo, une seconde image telle qu'une carte de gain HDR). `removed` nomme ce
+  qui a été retiré, par catégorie ; il ne dit pas qu'une position s'y trouvait.
+
+  Ce qu'il ne fait pas : regarder l'image. Une plaque de rue reste lisible. JPEG
+  seulement : tout autre format, HEIC et PNG compris, est refusé, jamais
+  transmis tel quel.

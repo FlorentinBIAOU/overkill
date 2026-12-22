@@ -1,0 +1,90 @@
+---
+id: spot-a-domain-name-imitating-yours
+family: detect-filter
+status: published
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Repérer un nom de domaine qui imite le vôtre"
+  en: "Spot a domain name imitating yours"
+
+need:
+  fr: "Reconnaître une adresse de site presque identique à la sienne, à une lettre ou un caractère près."
+  en: "Recognise a site address that is almost yours, one letter or one character away."
+
+scenario:
+  fr: "Un courriel demande de se reconnecter, et l’adresse du lien ressemble à la vôtre : une lettre changée, un mot ajouté, un « a » emprunté à l’alphabet cyrillique que l’œil ne distingue pas. On peut coller chaque adresse douteuse dans un assistant et lui demander son avis. Or la question se tranche en comparant deux noms caractère par caractère, et la réponse doit être la même d’un jour à l’autre."
+  en: "An email asks someone to sign in again, and the address in the link looks like yours: one letter changed, one word added, an “a” borrowed from the Cyrillic alphabet that no eye can tell apart. You can paste each doubtful address into an assistant and ask what it thinks. Yet the question is settled by comparing two names character by character, and the answer should be the same from one day to the next."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Comparer les deux noms, caractères sosies rabattus"
+      en: "Compare the two names, with lookalike characters folded"
+    cost: nul
+    latency: "<1 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr:
+          - "Traitement sur votre infrastructure : d’une adresse électronique reçue, seul le nom de domaine est comparé et rendu"
+        en:
+          - "Processing on your own infrastructure: of an incoming email address, only the domain name is compared and returned"
+    code:
+      python: snippets/spot-a-domain-name-imitating-yours/n0.py
+      javascript: snippets/spot-a-domain-name-imitating-yours/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Une autre lettre et un mot ajouté, ensemble, ne donnent aucun signal : « banqve-dupont-securite.test » quand votre domaine est « banque-dupont.example ». Le témoin « banque-dupont-securite.test » est signalé, parce que le nom y figure en entier."
+      en: "Another letter and an added word, together, raise no signal: “banqve-dupont-securite.test” when your domain is “banque-dupont.example”. The witness “banque-dupont-securite.test” is reported, because the name is there in full."
+    escalate_when:
+      fr: "Des messages frauduleux vous parviennent avec des adresses qui ne portent pas votre nom. Aucun niveau au-dessus ne lit ce que le nom ne dit pas : il faut alors examiner l’expéditeur et ce que la page demande."
+      en: "Fraudulent messages reach you from addresses that do not carry your name. No level above reads what the name does not say: look at the sender and at what the page asks for instead."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "La question est étroite : ce nom imite-t-il le mien. Un classifieur demanderait des exemples d’imitations de votre nom, que vous n’avez pas au départ, et rendrait un score sans dire quelle ressemblance il a vue."
+      en: "The question is narrow: does this name imitate mine. A classifier would need examples of imitations of your name, which you do not have at the start, and would return a score without saying which resemblance it saw."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "PhishReplicant, présenté en 2023, emploie un modèle de langue pour repérer des noms d’hameçonnage qui ne portent aucune marque. C’est une autre question que la vôtre, et elle suppose des noms malveillants collectés et tenus à jour."
+      en: "PhishReplicant, presented in 2023, uses a language model to spot phishing names that carry no brand at all. That is a different question from yours, and it relies on malicious names being collected and kept up to date."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Comparer deux noms est un calcul exact, que le code refait à l’identique en disant ce qu’il a vu. Un modèle n’aurait que les mêmes noms sous les yeux, et chaque adresse reçue partirait chez un fournisseur."
+      en: "Comparing two names is an exact computation, which the code repeats identically while saying what it saw. A model would only have the same names to look at, and every incoming address would go to a provider."
+
+verdict_rationale:
+  fr: "N0 : les deux noms contiennent ce qu’il faut, et chaque signalement dit sa raison. Pour la question voisine, savoir quelles variantes de votre nom sont déjà enregistrées, branchez dnstwist, qui les fabrique puis interroge le DNS. Le prix du code : un voisin honnête à une lettre est signalé comme un fraudeur, et quelqu’un doit trancher."
+  en: "N0: the two names hold what is needed, and every report gives its reason. For the neighbouring question, which variants of your name are already registered, use dnstwist, which builds them and then queries DNS. The price of this code: an honest neighbour one letter away is reported like a fraud, and someone has to decide."
+
+further_reading:
+  - label: "dnstwist — fabriquer les variantes d’un domaine et voir lesquelles existent"
+    url: "https://github.com/elceef/dnstwist"
+  - label: "Unicode UTS #39 — la liste complète des caractères qui se confondent"
+    url: "https://www.unicode.org/reports/tr39/"
+  - label: "Chromium — quand le navigateur affiche un nom sous sa forme punycode"
+    url: "https://chromium.googlesource.com/chromium/src/+/main/docs/idn.md"
+
+sources:
+  - label: "Unicode UTS #39, version 18.0.0 (consulté le 22 décembre 2026) : deux chaînes sont confondables quand leurs squelettes, calculés avec confusables.txt, sont égaux"
+    url: "https://www.unicode.org/reports/tr39/"
+  - label: "Documentation de Chromium (consultée) : un nom dont le squelette égale celui d’un domaine très fréquenté est affiché en punycode"
+    url: "https://chromium.googlesource.com/chromium/src/+/main/docs/idn.md"
+  - label: "dnstwist 20250130, licence Apache 2.0 (essayé le 22 décembre 2026) : sans fichier de mots ni de suffixes, la liste fabriquée pour banque-dupont.example contient « banquedupont » et « banque-dup0nt », pas « banque-dupont-securite » ni le même nom sous « .test »"
+    url: "https://pypi.org/project/dnstwist/"
+  - label: "PhishReplicant, ACSAC 2023 (résumé consulté) : repérer des noms d’hameçonnage fabriqués, sans nom de marque, par un modèle de langue"
+    url: "https://arxiv.org/abs/2310.11763"
+---

@@ -1,0 +1,32 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+
+n0: |
+  Trouver les passages d'un dépôt soupçonné qui suivent votre code, aux noms
+  près.
+
+  Niveau N0. Chercher ses lignes mot pour mot s'arrête à la première variable
+  renommée. Ce fichier compare plutôt la forme du code. Il lit chaque fichier
+  comme une liste de jetons (mots, nombres, textes, signes), écarte les
+  commentaires, les virgules et les points-virgules, et remplace chaque nom par
+  son ordre de première apparition : « total = total + price » et
+  « sum = sum + cost » se lisent alors pareil, mais pas « a = b + c ». Quarante
+  jetons d'affilée qui concordent font un passage, et un passage s'étend tant
+  que les deux côtés continuent de concorder.
+
+  C'est l'idée de Moss, le service de comparaison de code de Stanford. Moss ne
+  garde qu'une partie des empreintes, une sélection appelée « winnowing », pour
+  tenir de grandes collections en peu de mémoire. Deux dépôts n'en ont pas
+  besoin : ici, toutes les empreintes sont gardées.
+
+  Un passage dit que deux morceaux de code se suivent, pas qui a copié qui, ni
+  que quelqu'un a copié. Les deux peuvent venir de la même bibliothèque, du même
+  générateur ou du même tutoriel : passez ce code dans « known » et il ne compte
+  plus. Lisez ensuite les passages, et comparez les dates et les licences.
+
+  Ce qu'il manque : une fonction de moins de quarante jetons, du code réécrit
+  plutôt que renommé, et du code traduit dans un autre langage. Les fichiers
+  sont lus par une expression régulière, pas par un analyseur syntaxique, et
+  seulement pour les extensions listées plus bas ; les autres reviennent dans
+  « skipped ». Pour d'autres langages ou un grand dépôt, jscpd avec
+  --ignore-identifiers et --ignore-literals fait le même travail en ligne de
+  commande.

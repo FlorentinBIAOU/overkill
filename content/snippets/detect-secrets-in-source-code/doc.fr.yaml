@@ -1,0 +1,39 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+
+n0: |
+  Repérer les identifiants oubliés dans du code : les formats publiés, puis les
+  noms de variables, sur tous les commits.
+
+  Niveau N0. Déterministe, bibliothèque standard seule, rien ne sort de la
+  machine.
+
+  Deux règles. Une clé à laquelle son émetteur a donné une forme reconnaissable
+  (AWS, GitHub, Stripe en production, Slack, Google, une clé privée PEM, un mot
+  de passe dans une URL) est repérée où qu'elle soit. Une valeur sans cette
+  forme n'est repérée que si le nom placé devant dit ce qu'elle est : password,
+  pass, secret, token, clé d'API, mdp, Bearer. Il n'y a pas de seuil
+  d'entropie : un mot de passe choisi par une personne est moins aléatoire que
+  bien des chaînes anodines. Cette seconde règle lit une ligne à la fois, dans
+  un fichier .env, YAML, docker-compose, un Dockerfile, une commande ou du code.
+
+  Elle ne signale pas une valeur de moins de six caractères, ni une valeur
+  contenant une espace ou un guillemet, ni une valeur qui appelle une variable
+  (« ${...} »), ni une valeur sans guillemets qui contient une parenthèse, un
+  crochet ou une accolade, ou qui n'a pas de chiffre, ni un argument d'appel sans
+  chiffre. Elle ne voit pas non plus un nom qui continue après le mot (DB_PASSWORD_PROD), ni une valeur
+  séparée de son nom par une simple espace (« --password valeur », « ENV NOM
+  valeur »), collée à une option courte (« mysql -pvaleur »), placée entre deux
+  balises XML, ou rangée dans un champ à part (Kubernetes : « name:
+  DB_PASSWORD », puis « value: ... »).
+
+  Retirer une clé dans un nouveau commit ne l'ôte pas du dépôt : la lecture de
+  l'historique porte donc sur la sortie de HISTORY_COMMAND, pas sur les fichiers
+  du jour. Les messages de commit ne sont pas lus. En Python, décodez cette
+  sortie avec errors="replace", pour qu'un vieux fichier en Latin-1 n'arrête pas
+  la lecture. Au-delà de MAX_CHARS, le code lève une erreur : lisez alors par
+  plages de commits. Un outil dédié (Gitleaks, detect-secrets)
+  connaît bien plus de formats : ce qui est ici est le mécanisme, à une taille
+  qu'on peut lire et ajuster.
+
+  Un résultat vide veut dire que ces règles n'ont rien vu, pas qu'il n'y a rien.
+  Une clé qui a été poussée est à révoquer : effacer la ligne ne suffit pas.

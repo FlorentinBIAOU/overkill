@@ -1,0 +1,28 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+
+n0: |
+  Arrêter les appels d'un utilisateur à son budget, même quand plusieurs partent
+  en même temps.
+
+  Niveau N0. On réserve le plus qu'un appel puisse coûter AVANT de le lancer,
+  puis on remplace la réservation par le montant facturé. La vérification et la
+  réservation se font dans une seule transaction d'écriture : deux appels ne
+  peuvent pas prendre tous les deux le dernier morceau du budget. SQLite, livré
+  avec Python et avec Node (sans option à partir de la 22.13, encore marqué
+  expérimental en 22).
+
+  Les montants sont des nombres entiers de la plus petite unité que vous
+  comptez (des millionièmes de votre monnaie, par exemple), jamais des
+  flottants, et ils sont rendus en chaînes de chiffres. Les prix sont les
+  vôtres : aucun n'est écrit ici.
+
+  La part de l'appelant :
+  - l'utilisateur, l'identifiant d'appel et le plafond viennent de votre
+    serveur, jamais du corps de la requête ;
+  - mettez la période dans la clé de l'utilisateur (« u42:2026-12 ») si le
+    budget se renouvelle ;
+  - réservez un maximum, pas une moyenne : le calcul du pire cas, avec la
+    limite de sortie que vous envoyez ;
+  - ne réglez à zéro que si vous savez que l'appel n'a pas été facturé ; une
+    réservation que personne ne règle reste retenue ;
+  - si la base lève une erreur, ne lancez pas l'appel.

@@ -1,0 +1,31 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+
+n0: |
+  Décider si la commande d'un agent peut partir sans surveillance, à partir
+  d'une liste de ce qui est autorisé.
+
+  Niveau N0. Une liste d'interdits doit nommer toutes les façons de détruire
+  quelque chose, et un shell n'en manque jamais : un autre programme, un autre
+  guillemet, une variable, une option à laquelle personne n'a pensé. Ce fichier
+  fait l'inverse. Il nomme les quelques commandes dont l'agent a besoin, avec
+  les options que chacune peut porter, et tout le reste va à une personne :
+  « ask » est la réponse par défaut, pas l'exception.
+
+  Trois choix font le travail. La commande doit se lire comme une seule
+  commande simple : un opérateur, une expansion ou un guillemet non refermé
+  suffit à demander, si bien que rien ici n'essaie de comprendre un shell. Les
+  options sont sur la liste elles aussi, parce que « pytest -q » lance des tests
+  quand « pytest --basetemp=src » vide un dossier. Et la réponse porte
+  « argv », la liste exacte qui a été contrôlée : lancez cette liste, sans
+  shell, et ce qui a été examiné est ce qui s'exécute.
+
+  Ce que ce code ne voit pas, c'est ce que fait ensuite un programme autorisé.
+  « npm test » lance ce que dit package.json, et l'agent a pu réécrire
+  package.json. La liste décide de ce qui démarre ; seul l'isolement — un
+  conteneur ou une machine virtuelle sans rien de précieux dedans, un compte de
+  base de données en lecture seule — limite ce qu'un programme démarré peut
+  atteindre. Ce fichier ne le fournit pas.
+
+  Des commandes ordinaires sont arrêtées aussi : « npm test | tail -20 »
+  demande confirmation, à cause du tube. Dites à l'agent d'envoyer une commande
+  par appel.

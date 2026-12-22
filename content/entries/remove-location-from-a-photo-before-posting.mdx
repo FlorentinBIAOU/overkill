@@ -1,0 +1,94 @@
+---
+id: remove-location-from-a-photo-before-posting
+family: transform
+status: published
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Retirer la localisation d'une photo avant de la publier"
+  en: "Remove the location from a photo before posting it"
+
+need:
+  fr: "Effacer d'une photo l'endroit où elle a été prise, sans changer l'image ni son orientation."
+  en: "Erase from a photo the place where it was taken, without changing the picture or its orientation."
+
+scenario:
+  fr: "Une photo prise au téléphone peut emporter dans son fichier les coordonnées du lieu, invisibles à l'écran. Le réflexe est de la réenregistrer avec une bibliothèque d'images, ce qui la compresse à nouveau et peut la coucher sur le côté, ou de n'effacer que le champ GPS en oubliant les autres cachettes. Le travail consiste à retirer des blocs d'octets : rien n'a besoin d'être compris."
+  en: "A photo taken on a phone can carry the coordinates of the place inside its file, where nothing on screen shows them. The reflex is to re-save it through an image library, which compresses it again and may turn it on its side, or to delete the GPS field alone and miss the other hiding places. The job is to remove blocks of bytes: nothing needs to be understood."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Ne garder que ce qui dessine l'image, et son orientation"
+      en: "Keep only what draws the picture, and its orientation"
+    cost: nul
+    latency: "~10 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr:
+          - "Aucun périmètre spécifique ajouté : le fichier est traité dans votre processus"
+          - "Retirer les métadonnées ne retire ni les visages ni les autres données personnelles visibles dans l'image"
+        en:
+          - "No specific scope added: the file is processed inside your own process"
+          - "Removing metadata removes neither faces nor other personal data visible in the picture"
+    code:
+      python: snippets/remove-location-from-a-photo-before-posting/n0.py
+      javascript: snippets/remove-location-from-a-photo-before-posting/n0.js
+      verification: executed
+    breaking_point:
+      fr: "L'image n'est pas regardée : une plaque « Rue de Rivoli » photographiée reste lisible, et le résultat annonce un succès. Témoin : les coordonnées EXIF du même fichier sont retirées, tandis qu'une photo HEIC, courante sur iPhone, est refusée avec « not a JPEG file »."
+      en: "The picture is never looked at: a photographed “Rue de Rivoli” street sign stays readable, and the result reports success. Witness: the EXIF coordinates of the same file are removed, while a HEIC photo, common on iPhones, is refused with “not a JPEG file”."
+    escalate_when:
+      fr: "Monter d'un niveau n'apporte rien. Si vos photos arrivent en HEIC ou en PNG, ou s'il faut conserver la date, les droits ou le rendu HDR, passez à un outil complet comme ExifTool ; si le lieu se voit à l'image, c'est à une personne de recadrer ou de masquer."
+      en: "Moving up a level brings nothing. If your photos arrive as HEIC or PNG, or the date, rights notice or HDR rendering must survive, move to a full tool such as ExifTool; if the place shows in the picture, a person has to crop or cover it."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Il n'y a rien à apprendre : les blocs de métadonnées d'un JPEG sont annoncés par des marqueurs et une longueur, et le code les retire sans interpréter leur contenu. Un classifieur ajouterait un risque d'oubli à un tri qui est exact."
+      en: "There is nothing to learn: a JPEG announces its metadata blocks with markers and lengths, and the code removes them without interpreting what they hold. A classifier would add a chance of missing one to a sorting that is exact."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Un modèle de vision auto-hébergé pourrait signaler un panneau lisible, ce qui est un autre besoin : repérer un lieu dans l'image. Il n'enlève rien du fichier, et cette fiche ne l'a pas évalué."
+      en: "A self-hosted vision model could flag a readable sign, which is a different need: spotting a place in the picture. It removes nothing from the file, and this entry has not evaluated one."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Envoyer la photo à une API tierce pour en retirer la position, c'est transmettre la position avec elle. Et le travail demande de rendre le fichier avec ses pixels intacts, ce que quelques dizaines de lignes font exactement."
+      en: "Sending the photo to a third-party API to have its location removed hands over the location along with it. And the job is to return the file with its pixels intact, which a few dozen lines do exactly."
+
+verdict_rationale:
+  fr: "N0, parce qu'une liste de ce qu'on garde ne dépend pas de l'endroit où la position est rangée : EXIF, XMP, IPTC, commentaire ou fichier collé après l'image partent ensemble, et les pixels compressés sont recopiés sans réencodage. ExifTool est l'outil de référence, plus complet et capable d'écrire le HEIC, mais c'est une application Perl à installer et à appeler ; le code court se justifie quand la photo est un JPEG et que tout le reste des métadonnées peut partir."
+  en: "N0, because a list of what to keep does not depend on where the location is stored: EXIF, XMP, IPTC, a comment or a file appended after the picture all leave together, and the compressed pixels are copied without re-encoding. ExifTool is the reference tool, more complete and able to write HEIC, but it is a Perl application you have to install and call; the short code earns its place when the photo is a JPEG and all other metadata may go."
+
+further_reading:
+  - label: "ExifTool — l'outil de référence pour lire et écrire les métadonnées"
+    url: "https://exiftool.org/"
+  - label: "CIPA — la norme Exif"
+    url: "https://www.cipa.jp/e/std/std-sec.html"
+  - label: "Apple — photos HEIF, et le réglage qui produit du JPEG"
+    url: "https://support.apple.com/en-us/116944"
+
+sources:
+  - label: "ExifTool, page d'accueil (consultée) : « ExifTool is a platform-independent Perl library plus a command-line application » ; HEIC et HEIF sont marqués en lecture et écriture ; « ExifTool is not guaranteed to remove metadata completely from a file when attempting to delete all metadata »"
+    url: "https://exiftool.org/"
+  - label: "Documentation de sharp (consultée), l'alternative qui réencode : « By default all metadata will be removed, which includes EXIF-based orientation »"
+    url: "https://sharp.pixelplumbing.com/api-output/"
+  - label: "piexif sur PyPI (consulté) : version 1.1.3 du 1er juillet 2019, licence MIT ; il traite le bloc EXIF, sa page ne mentionne pas le XMP"
+    url: "https://pypi.org/project/piexif/"
+  - label: "Apple (consulté) : les iPhone 7 et suivants peuvent capturer en HEIF ; le réglage « Most Compatible » produit du JPEG"
+    url: "https://support.apple.com/en-us/116944"
+  - label: "CIPA (consulté) : DC-008, Exif version 3.1, publiée le 30 janvier 2026"
+    url: "https://www.cipa.jp/e/std/std-sec.html"
+---

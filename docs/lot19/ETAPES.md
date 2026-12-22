@@ -1,0 +1,70 @@
+# Lot 19 — étapes
+
+États : `à faire`, `écrite`, `acceptée`, `refusée`, `brouillon`, `en ligne`.
+
+| # | Fiche | M | État | Commit | Note |
+|---|---|---|---|---|---|
+| 1 | `check-a-package-suggested-by-an-ai` | O | acceptée | e9bfb53 | N0, lecture du registre : âge, versions, nom proche |
+| 2 | `find-hidden-text-in-a-document` | O | refusée | cbc30e0 | N0, page dessinée puis comparée à son texte |
+| 3 | `stop-an-ai-agent-running-a-destructive-command` | O | acceptée | 7ba42bf | N0, liste d'autorisés, options comprises, sans shell |
+| 4 | `replace-personal-data-before-a-model-call` | O | refusée | 3698fa1 | N2, jetons stables, noms repérés par un petit modèle hébergé |
+| 5 | `cap-what-a-user-can-cost-in-ai-calls` | S | acceptée | 6aebffa | N0, réservation conditionnelle dans SQLite |
+| 6 | `detect-secrets-in-source-code` | S | acceptée | df8e9d6 | N0, formats publiés et noms de variables, tout l'historique |
+| 7 | `check-a-release-does-not-expose-source-code` | S | acceptée | 2900038 | N0, lecture de ce qui part vraiment, cartes de source ouvertes |
+| 8 | `check-whether-a-repository-reused-your-code` | O | acceptée | acacd60 | N0, empreintes de jetons, noms neutralisés |
+| 9 | `spot-a-visitor-scraping-a-whole-catalogue` | O | acceptée | 4b7fd6f | N0, couverture, répartition et ordre des pages par visiteur |
+| 10 | `set-a-decoy-page-to-spot-rogue-bots` | S | acceptée | c2acd63 | N0, page interdite dans robots.txt, lecture du journal |
+| 11 | `redact-a-pdf-so-it-cannot-be-read-back` | O | refusée | 3c7a7a6 | N0, noircir puis remplacer la page par son image, avec relecture |
+| 12 | `find-a-database-table-open-to-everyone` | O | écrite | 246df84 | N0, lecture de l'export du schéma |
+| 13 | `remove-location-from-a-photo-before-posting` | S | acceptée | 7629c85 | N0, JPEG : ne garder que l'image et l'orientation |
+| 14 | `spot-a-domain-name-imitating-yours` | S | acceptée | 62afbd0 | N0, comparaison après rabattement des sosies |
+| 15 | `know-which-ai-bots-your-site-lets-in` | S | refusée | 0ff7e66 | N0, RFC 9309 et table datée de vingt robots |
+| 16 | `spot-an-instruction-trying-to-hijack-an-ai` | O | à faire |  |  |
+| 17 | `detect-scam-links-in-messages` | S | écrite | 449785c | N0, liste de blocage et signaux lus dans le lien |
+| 18 | `find-personal-data-in-a-spreadsheet` | S | à faire |  |  |
+| 19 | `block-abusive-login-attempts` | S | écrite | b4a0173 | N0, trois compteurs, vérification sans blocage du compte |
+| 20 | `check-a-bot-is-who-it-claims-to-be` | S | écrite | 6d65b92 | N0, DNS inverse puis direct, listes d'adresses publiées |
+| 21 | `limit-the-files-an-ai-agent-can-read` | S | écrite | 031113a | N0, chemin résolu puis comparé au dossier autorisé |
+| 22 | `limit-the-addresses-an-ai-agent-can-call` | O | à faire |  |  |
+| 23 | `stop-an-ai-agent-going-in-circles` | S | à faire |  |  |
+| 24 | `display-an-ai-answer-without-running-it` | S | à faire |  |  |
+| 25 | `avoid-paying-twice-for-the-same-ai-question` | O | à faire |  |  |
+| 26 | `route-a-request-to-the-smallest-model-that-can-handle-it` | O | à faire |  |  |
+| 27 | `detect-ai-generated-text` | O | à faire |  |  |
+| 28 | `find-where-a-quoted-passage-comes-from` | S | à faire |  |  |
+| 29 | `check-dependencies-for-known-vulnerabilities` | S | à faire |  |  |
+| 30 | `check-you-are-allowed-to-use-a-library` | S | à faire |  |  |
+| 31 | `keep-dated-proof-of-your-work` | O | à faire |  |  |
+| 32 | `check-a-configuration-before-deployment` | S | à faire |  |  |
+| 33 | `decide-whether-a-change-needs-human-review` | S | à faire |  |  |
+| 34 | `turn-a-question-into-a-database-query` | O | à faire |  |  |
+| 35 | `screen-uploaded-files-for-malware` | S | à faire |  |  |
+| 36 | `block-disposable-email-addresses` | S | à faire |  |  |
+| 37 | `detect-fraudulent-payment-attempts` | O | à faire |  |  |
+| 38 | `blur-faces-in-photos` | O | à faire |  |  |
+| 39 | `filter-out-bot-traffic-from-logs` | S | à faire |  |  |
+| 40 | `transcribe-a-meeting-recording` | O | à faire |  |  |
+| 41 | `answer-questions-from-an-internal-knowledge-base` | O | à faire |  |  |
+| 42 | `extract-structured-data-from-a-resume` | O | à faire |  |  |
+| 43 | `reconcile-a-bank-statement-with-a-ledger` | S | à faire |  |  |
+| 44 | `read-a-barcode-from-a-photo` | S | à faire |  |  |
+| 45 | `fix-spelling-and-grammar` | O | à faire |  |  |
+| 46 | `write-alt-text-for-images` | O | à faire |  |  |
+| 47 | `gauge-the-sentiment-of-a-customer-review` | S | à faire |  |  |
+| 48 | `personalise-a-mass-mailing` | S | à faire |  |  |
+| 49 | `anticipate-a-stock-shortage` | S | à faire |  |  |
+| 50 | `suggest-complementary-products` | S | à faire |  |  |
+
+## Décisions prises seul
+
+- Un brouillon est visible sur le site, marqué « Brouillon » (`src/lib/content.ts`). Pour qu'aucune fiche ne parte avant sa relecture, chaque mise en ligne passe par une branche `lot19-publication-N` tirée de `main`, qui ne reçoit que les fichiers des fiches acceptées.
+- `node_modules` contenait des fichiers appartenant à root, que `npm ci` ne pouvait pas supprimer. Le dossier a été déplacé à côté du dépôt, sous `overkill-node_modules-root-ancien`, et réinstallé. Rien n'a été supprimé.
+- Le contrôle de référence sur `main` était vert, sauf `check-french` sur le document de mission lui-même : quatorze termes ajoutés au lexique.
+- La feuille de route passe à 225 intitulés : 24 ajoutés, 4 doublons retirés, aucun renvoi à corriger hors un relevé historique du lot 17.
+- Fiche 6 : le mode de permission a refusé à l'agent le téléchargement et l'exécution de Betterleaks. L'essai n'a pas été refait par un autre chemin, et l'outil n'est plus recommandé dans le verdict, seulement cité comme non essayé.
+- Fiche 13 : `check-egress` prend l'espace de noms XMP d'Adobe pour une adresse appelée. Le contrôle est hors du périmètre du lot et n'a pas été touché : l'extrait compare la signature sans son préfixe `http://`. Aucune donnée ne sort, `data_egress: none` est exact. À faire hors lot : ajouter `ns.adobe.com` à `ADRESSES_INERTES`.
+- Fiche 13 : le mode de permission a refusé à l'agent le téléchargement d'ExifTool ; l'outil est cité d'après sa page officielle, sans essai.
+- Dépendances ajoutées pour la fiche 11 : `@hyzyla/pdfium` 3.0.1 (MIT) en JavaScript et `pypdfium2` 5.13.0 (BSD-3-Clause / Apache-2.0) en Python, déjà présent par `pdfplumber`.
+- Défaut vu sur une fiche déjà en ligne, hors du lot et non corrigé : `mask-personal-data-in-chat` N0 (JavaScript) rend « le 01/02/2026 14:30 » en « le [phone]:30 ».
+- Fiche 15 : le mode de permission a refusé à l'agent l'exécution du paquet npm `robots-parser` ; la fiche le dit « non essayé ».
+- Fiche 20 : le mode de permission a refusé à l'agent l'exécution du paquet `trustbot` et la lecture de `uaid`. L'essai n'a pas été refait ; la fiche ne prétend pas les avoir mesurés.
