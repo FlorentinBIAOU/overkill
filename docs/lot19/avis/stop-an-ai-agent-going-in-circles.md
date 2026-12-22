@@ -52,3 +52,50 @@ qu'après effacement ; mettre ces séries dans les deux suites.
 - Point de rupture et témoin reproduits. Français et anglais disent la même chose.
 - Si la liste des durées reste fermée, la durée d'un outil de test passe avant la reformulation comme
   première chose qui casse (règle R1).
+
+## Seconde lecture
+
+REFUSÉE
+
+22 décembre 2026, limitée aux points refusés et à leurs effets, sur la version d8b56ff. Suites
+relancées : vertes. Les quatorze séries de la première lecture et vingt voisines sont rejouées dans les
+deux langages.
+
+Le motif 2 est levé : les progrès datés ou minutés continuent, et la raison dit ce qui a été effacé.
+Le motif 1 l'est pour toutes les entrées citées. Deux points restent.
+
+### 1. La latence publiée, « <1 ms », n'est pas tenue en Python, et la correction l'a aggravée
+
+Un appel à `check()`, minimum de quinze mesures, sur une machine chargée (les étapes courtes y
+restent sous la milliseconde) :
+
+| Historique | Python avant | Python après | JavaScript après |
+|---|---|---|---|
+| 49 étapes « ok » | 0,14 ms | 0,22 ms | 0,06 ms |
+| 20 étapes, sortie Jest d'un test en échec (15 lignes) | 1,5 ms | **5,5 ms** | 0,37 ms |
+| 20 étapes, fichier lu de 199 lignes | 35 ms | **203 ms** | 24 ms |
+
+Attendu : une classe vraie sur le cas du scénario, « relance le même test, obtient le même échec ».
+Le relevé ne mesure que des « étapes courtes ». Le défaut existait déjà pour les longues sorties et je
+l'avais manqué en première lecture. L'effet est faible à côté d'un appel de modèle, mais c'est un
+chiffre publié que la mesure contredit. Pistes : publier la classe mesurée sur une sortie de test et
+dire que le temps suit la longueur des résultats ; ne calculer chaque clé qu'une fois par appel.
+
+### 2. Reste du motif 1 : avec des fins de ligne « \r\n », Python manque la boucle et JavaScript l'arrête
+
+Trois sorties identiques à la durée près, d'outils que la liste nomme :
+
+| Entrée | Python | JavaScript | Attendu |
+|---|---|---|---|
+| `FAIL\texample.com/total\t0.001s\r\n`, `0.002s`, `0.003s` (go test) | continue | stop | stop |
+| `  ✕ total (3 ms)\r\n`, puis 4 et 5 ms (Jest) | continue | stop | stop |
+
+En Python, `$` ne s'arrête pas avant `\r`. Ces fins de ligne arrivent d'une sortie Windows ou d'un
+terminal émulé. Piste : `\r?$`, avec l'entrée dans les deux suites.
+
+### Remarques
+
+- `added to queue, starts in 45s`, puis 30s et 15s, donne `stop` : le motif de npm (« added … in »)
+  efface ce compte à rebours. La docstring annonce ce genre d'erreur et le remède.
+- Une sortie pytest colorée (codes d'échappement de terminal) n'est pas reconnue, dans les deux langages.
+- Le verdict et `escalate_when` décrivent bien le nouveau comportement, en français comme en anglais.

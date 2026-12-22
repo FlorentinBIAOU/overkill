@@ -1,4 +1,6 @@
-REFUSÉE
+ACCEPTÉE
+
+Acceptée en seconde lecture, 22 décembre 2026 (voir la fin). Ce qui suit est la première lecture, qui refusait.
 
 # limit-the-addresses-an-ai-agent-can-call — relecture E
 
@@ -42,3 +44,25 @@ Le relevé dit que le « ? » final est le seul écart entre les langages. Il y 
   les deux langages. Le refus est nommé, mais la fiche ne prévient pas qu'une page ordinaire l'atteint.
 - Point de rupture, témoin, contrôle des adresses IP, redirections et verdict : reproduits, tenus.
 - Français et anglais disent la même chose.
+
+## Seconde lecture
+
+ACCEPTÉE
+
+Lecture limitée au motif de refus et à ses effets, sur la version 98def21. Suites relancées : vertes.
+Les vingt adresses de la première lecture sont rejouées dans les deux langages.
+
+- Motif levé : avec `straße.example` inscrit, `strasse.example` est refusé, et l'inverse aussi. La
+  demande pour `straße.example` part vers `xn--strae-oqa.example` dans les deux langages. TLS accepte
+  ce nom côté Python.
+- Noms Unicode acceptés par un seul langage : aucun ne permet d'appeler un hôte absent de la liste.
+  La liste et l'adresse passent par la même conversion, et la connexion va vers le nom converti,
+  jamais vers le texte de départ : l'hôte joint est donc toujours l'un des noms convertis de la liste.
+  Restait le risque qu'une entrée de la liste soit convertie en un autre domaine. Essai : chaque
+  caractère Unicode en tête et au milieu d'un nom, plus 300 000 noms tirés au hasard. 491 639 noms
+  sont acceptés par les deux langages, **aucun converti différemment**. 41 525 ne sont acceptés que
+  par Python : JavaScript les juge invalides. Parmi eux, 65 donnent un nom sans accent, par exemple
+  « a․b.example » (U+2024), lu `a.b.example` : il ne passe que si `a.b.example` est inscrit, et c'est
+  bien lui qui est appelé.
+- Les écarts d'écriture du chemin sont maintenant dans les tests, et la limite d'un million d'octets
+  est dite dans la docstring, en français comme en anglais.

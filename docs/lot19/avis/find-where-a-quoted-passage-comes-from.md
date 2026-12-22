@@ -1,3 +1,26 @@
+ACCEPTÉE
+
+# Seconde lecture, 22 décembre 2026, sur la correction f08c497
+
+Je n’ai revu que les points refusés et leurs effets, pas toute la fiche.
+
+- **Premier motif, levé.** Mes six paires sortent `altered`, avec le signe changé dans la liste, en Python et en JavaScript. De même pour `≤` et `≥`, `<=` et `>=`, `!=` et `==`, `±`, `+5`, `‰`, `C#`, `$-1,200`.
+- **Entrées ordinaires voisines, toujours « found »** : `2020-2024` contre `2020–2024`, `5%` contre `5 %`, numéro à tirets, puce en tête de ligne, courriel cité par `>`, adresse entre chevrons, titre souligné par `====`.
+- **Deuxième motif, levé.** La zone d’essai a un message par raison, exact en français et en anglais : champ vide, points de suspension au milieu, plus de 120 mots, moins de quatre mots, hors tolérance. Une citation finie ou commencée par « ... », « … » ou « […] » est trouvée.
+- **Troisième motif, levé.** La phrase en hindi donne le même écart unique dans les deux langages ; arabe et thaï essayés, identiques aussi.
+- **Parité** : 20 000 tirages au hasard sur un vocabulaire plein de signes, de chevrons, de retours à la ligne et d’hindi : aucun écart entre Python et JavaScript. Huit textes hostiles de cent à deux cent mille signes : moins d’une seconde chacun.
+- **Phrases de la fiche** : le verdict et la docstring nomment les signes lus, les signes ignorés et la règle des documents les plus proches. Le français et l’anglais concordent.
+- Tests de la fiche et contrôles relancés (longueur, marquages, sortie de données, chiffres, raisons) : verts. 75 lignes utiles en Python, soit le plafond.
+
+## Remarques
+
+- « – 5 degrés », avec une espace après le signe, reste `found` face à « 5 degrés ». La docstring le laisse entendre (« le moins collé à son nombre ») et le relevé le dit.
+- Un montant négatif écrit entre parenthèses, `($1,200)`, sort `found` face à `$1,200` : usage comptable, non dit.
+
+---
+
+# Premier avis, 22 décembre 2026 (refus, levé ci-dessus)
+
 REFUSÉE
 
 Première lecture, 22 décembre 2026.

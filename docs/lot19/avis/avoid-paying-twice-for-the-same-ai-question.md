@@ -1,3 +1,19 @@
+ACCEPTÉE
+
+# Seconde lecture, 22 décembre 2026, sur la correction 4b02890
+
+Je n’ai revu que les points refusés et leurs effets, pas toute la fiche.
+
+- **Premier motif, levé.** Blob, File, ArrayBuffer, Uint8Array, Map, Set, promesse, fonction, symbole, erreur, expression régulière, instance de classe, FormData, Headers, BigInt, NaN, infini et date invalide lèvent en JavaScript, sans aucun appel, à trois places dans la demande (champ, liste imbriquée, racine en liste). `n2.js` refuse aussi Blob, Map et NaN dans le contexte. Python : six valeurs du même genre lèvent, sans appel.
+- **Entrées ordinaires voisines, toujours servies** : texte, liste, date, Buffer, URL, objet sans prototype. Deux valeurs différentes sont payées deux fois, la même est resservie. Une demande complète avec outils, `stop: null` et `seed: undefined`, puis sa copie : payée, puis resservie.
+- **Second motif, levé.** 120 bases tirées au hasard par langage, réponses courtes et longues mêlées : après `forget('awa')`, aucune trace dans le fichier. En JavaScript, j’ai aussi vérifié que les réponses de Paul restent toutes. Fichier occupé : `forget` lève en JavaScript, et le second appel efface tout, comme la docstring le dit.
+- **Phrases de la fiche** : le verdict et les docstrings disent maintenant ce que le code fait, y compris l’ouverture impossible, les sauvegardes et les traces d’une réponse périmée. Le français et l’anglais concordent.
+- Tests de la fiche et contrôles relancés (longueur, marquages, sortie de données, chiffres, raisons) : verts.
+
+---
+
+# Premier avis, 22 décembre 2026 (refus, levé ci-dessus)
+
 REFUSÉE
 
 Première lecture, 22 décembre 2026.
