@@ -107,6 +107,18 @@ test('un visage au bord est rogné au cadre', async () => {
   assert.ok(last.covered.every(([, , right, bottom]) => right === 400 && bottom === 300));
 });
 
+test('un rectangle hors de l’image ne compte pas', async () => {
+  const outside = [[900, 50, 40, 40], [50, 900, 40, 40], [-200, 50, 40, 40], [50, -200, 40, 40]];
+  const photo = await picture().png().toBuffer();
+  for (const box of outside) {
+    assert.deepEqual(await hideFaces(photo, () => [box]),
+      { image: null, covered: [], reason: 'no face detected, nothing was covered' });
+  }
+  const mixed = await hideFaces(photo, () => [...outside, [80, 70, 40, 40]]);
+  assert.equal(mixed.reason, null);
+  assert.equal(mixed.covered.length, 3); // one per direction
+});
+
 test('production : les formes courantes de PNG et de JPEG', async () => {
   const photo = picture(FACE);
   const forms = [photo.clone().png({ palette: true }), photo.clone().ensureAlpha().png(),

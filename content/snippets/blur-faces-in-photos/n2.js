@@ -18,7 +18,8 @@
  *
  * The tests replace the detector with a double: how many faces YuNet finds has not
  * been measured here. Hair, clothes, tattoos and name badges stay visible. JPEG and
- * PNG only; the colours of a CMYK photo may shift.
+ * PNG only. Colours may shift in a CMYK photo and, in Python, in a PNG that has both
+ * transparency and a Display P3 profile.
  */
 
 import { readFile } from 'node:fs/promises';
@@ -49,7 +50,7 @@ export async function hideFaces(photo, detect) {
   const { data, info: { width, height } } = picture;
   const raw = { raw: { width, height, channels: 3 } };
   const longest = Math.max(width, height);
-  const covered = [];
+  let covered = [];
   for (const edge of new Set(EDGES.map((e) => Math.min(longest, e)))) {
     const ratio = longest / edge;
     const [sw, sh] = [width, height].map((side) => Math.max(1, Math.floor(side / ratio + 0.5)));
@@ -68,6 +69,7 @@ export async function hideFaces(photo, detect) {
       }
     }
   }
+  covered = covered.filter(([l, t, r, b]) => l < r && t < b); // inside the picture
   if (!covered.length) return refuse('no face detected, nothing was covered');
   for (const [left, top, right, bottom] of covered) {
     for (let y = top; y < bottom; y += 1) data.fill(0, (y * width + left) * 3, (y * width + right) * 3);

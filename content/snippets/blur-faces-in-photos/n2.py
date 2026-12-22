@@ -18,7 +18,8 @@ all. Someone has to look at the result before it is published.
 
 The tests replace the detector with a double: how many faces YuNet finds has not
 been measured here. Hair, clothes, tattoos and name badges stay visible. JPEG and
-PNG only; the colours of a CMYK photo may shift.
+PNG only. Colours may shift in a CMYK photo and, in Python, in a PNG that has both
+transparency and a Display P3 profile.
 """
 
 import io
@@ -65,6 +66,7 @@ def hide_faces(photo, detect) -> dict:
             top, bottom = y - h * MARGIN, y + h * (1 + MARGIN)
             covered.append([max(0, floor(left * ratio)), max(0, floor(top * ratio)),
                             min(width, ceil(right * ratio)), min(height, ceil(bottom * ratio))])
+    covered = [box for box in covered if box[0] < box[2] and box[1] < box[3]]  # inside the picture
     if not covered:
         return _refuse("no face detected, nothing was covered")
     for box in covered:

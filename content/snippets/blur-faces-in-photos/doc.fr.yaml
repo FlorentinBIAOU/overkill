@@ -22,4 +22,6 @@ n2: |
 
   Les tests remplacent le détecteur par un double : la part des visages que YuNet
   trouve n'a pas été mesurée ici. Cheveux, vêtements, tatouages et badges restent
-  visibles. JPEG et PNG seulement ; les couleurs d'une photo CMJN peuvent changer.
+  visibles. JPEG et PNG seulement. Les couleurs peuvent changer dans une photo CMJN
+  et, en Python, dans un PNG qui a à la fois de la transparence et un profil
+  Display P3.

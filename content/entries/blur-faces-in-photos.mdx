@@ -69,8 +69,8 @@ rungs:
       en: "Sending the photo to a general-purpose model's API hands a third party the faces you want to hide. The job also needs pixel-accurate coordinates, and we have not evaluated any model on that."
 
 verdict_rationale:
-  fr: "N2, parce qu'il faut un modèle pour trouver un visage, et qu'un petit modèle spécialisé suffit pour proposer les rectangles sans que la photo quitte votre machine. La détection elle-même n'a pas été mesurée : nos tests utilisent un double, et l'essai sur quelques photos de la NASA a laissé des profils découverts. Ce code prépare donc le travail d'une personne qui regarde chaque photo avant publication, il ne la remplace pas ; une étude citée plus bas a mesuré, sur d'autres détecteurs, davantage d'erreurs pour les peaux foncées et les scènes sombres."
-  en: "N2, because finding a face takes a model, and a small specialised one is enough to propose the rectangles without the photo leaving your machine. Detection itself has not been measured: our tests use a double, and a trial on a few NASA photos left profiles uncovered. So this code prepares the work of someone who looks at every photo before it is published, it does not replace them; a study cited below measured, on other detectors, more errors for darker skin and dim scenes."
+  fr: "N2, parce qu'il faut un modèle pour trouver un visage, et qu'un petit modèle spécialisé suffit pour proposer les rectangles sans que la photo quitte votre machine. La détection elle-même n'a pas été mesurée : nos tests utilisent un double, et l'essai sur quelques photos de la NASA a laissé des profils découverts. Ce code prépare donc le travail d'une personne qui regarde chaque photo avant publication, il ne la remplace pas ; une étude citée plus bas a mesuré, sur d'autres détecteurs et des photos dégradées exprès, davantage d'erreurs pour les peaux foncées et les scènes sombres."
+  en: "N2, because finding a face takes a model, and a small specialised one is enough to propose the rectangles without the photo leaving your machine. Detection itself has not been measured: our tests use a double, and a trial on a few NASA photos left profiles uncovered. So this code prepares the work of someone who looks at every photo before it is published, it does not replace them; a study cited below measured, on other detectors and deliberately degraded photos, more errors for darker skin and dim scenes."
 
 further_reading:
   - label: "OpenCV Zoo — YuNet, le modèle, sa licence et ses limites"
@@ -87,7 +87,7 @@ sources:
     url: "http://shuoyang1213.me/WIDERFACE/"
   - label: "McPherson, Shokri et Shmatikov (résumé consulté) : des réseaux de neurones identifient des visages « even if the images are protected » par pixelisation ou par flou"
     url: "https://arxiv.org/abs/1609.00408"
-  - label: "Dooley et al., Robustness Disparities in Face Detection (résumé consulté) : sur les détecteurs étudiés, les photos de personnes « of darker skin type », plus âgées, d'apparence masculine ou mal éclairées sont plus sujettes aux erreurs"
+  - label: "Dooley et al., Robustness Disparities in Face Detection (résumé consulté) : sur les détecteurs étudiés et des photos dégradées exprès, celles de personnes « of darker skin type », plus âgées, d'apparence masculine ou mal éclairées sont plus sujettes aux erreurs"
     url: "https://arxiv.org/abs/2211.15937"
   - label: "opencv-python-headless sur PyPI (consulté et exécuté), licence Apache 2.0"
     url: "https://pypi.org/project/opencv-python-headless/"

@@ -113,6 +113,16 @@ def test_un_visage_au_bord_est_rogne_au_cadre():
     assert all(box[2:] == [400, 300] for box in result["covered"])
 
 
+def test_un_rectangle_hors_de_l_image_ne_compte_pas():
+    outside = [[900, 50, 40, 40], [50, 900, 40, 40], [-200, 50, 40, 40], [50, -200, 40, 40]]
+    photo = encode(picture())
+    for box in outside:
+        assert hide_faces(photo, lambda copy, box=box: [box]) == {
+            **NOTHING, "reason": "no face detected, nothing was covered"}
+    mixed = hide_faces(photo, lambda copy: [*outside, [80, 70, 40, 40]])
+    assert mixed["reason"] is None and len(mixed["covered"]) == 3  # one per direction
+
+
 def test_production_les_formes_courantes_de_png_et_de_jpeg():
     photo = picture(found=[(100, 90, 20)])
     for data in (encode(photo.convert("P")), encode(photo.convert("RGBA")),
