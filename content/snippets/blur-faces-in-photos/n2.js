@@ -78,9 +78,11 @@ export async function hideFaces(photo, detect) {
   return { image, covered, reason: null };
 }
 
-/** A detector for `hideFaces`, from the ONNX file published by OpenCV Zoo. */
-export async function yunet(modelPath, library = null) {
-  const cv = library ?? await (await import('@techstark/opencv-js')).default;
+/**
+ * A detector for `hideFaces`, from the ONNX file published by OpenCV Zoo.
+ * `cv` is OpenCV, loaded by you: await (await import('@techstark/opencv-js')).default
+ */
+export async function yunet(modelPath, cv) {
   cv.FS_createDataFile('/', 'yunet.onnx', await readFile(modelPath), true, false, false);
   const size = new cv.Size(320, 320); // replaced for each picture
   const net = new cv.FaceDetectorYN('yunet.onnx', '', size, MIN_SCORE, 0.3, 5000, 0, 0);
