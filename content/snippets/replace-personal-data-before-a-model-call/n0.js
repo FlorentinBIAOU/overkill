@@ -18,7 +18,7 @@
  * ("99 123456", "2222-1234"), those that read as a year or an amount
  * ("2012 3456", "20 123 000"), and any shorter number. Write the country code
  * ("+228 90123456") or pass the number in `known`. Conversely, a list such as
- * "12 15 09 18" becomes a token, unless "scores", "marks" or "sizes" announces it.
+ * "12 15 09 18" becomes a token, unless "scores" or "sizes" announces it.
  *
  * Two values that touch, or have only a "/" or a "-" between them, are both
  * replaced, sometimes under one token. What reads as a date or a dated reference
@@ -66,7 +66,7 @@ const MONEY = '(?:[€$£%]|(?:EUR|USD|GBP|FCFA|CFA|XOF|XAF|GNF|TND|DT|F|euros?|
 const GROUPS = [' ', '\\.', '[‐-―-]'].map((s) => `\\d\\d${s}(?:\\d\\d${s}(?:\\d\\d${s}\\d\\d|\\d{4})|\\d{3}${s}\\d{3})|\\d{3}${s}\\d\\d${s}\\d{3}`).join('|');
 const SHORT = `(?<!\\d)(?!${DATE})(?:${GROUPS}|(?!19|20)[1-9]\\d{3} \\d{4})(?!\\d|:\\d|,\\d\\d?(?![ .]?\\d)| ?h[\\d ]| ?${MONEY})(?!${TIGHT}?(?!${NEW})${DIGIT})`;
 // Left alone: an amount after its currency or in round thousands, a list announced by its word, match scores (21-19 18-21).
-const PLAIN = `(?:${MONEY} ?\\d\\d[ .]\\d{3}[ .]\\d{3}|(?<!\\d)\\d\\d[ .]\\d{3}[ .]000|(?:[Ss]cores?|[Nn]otes?|[Mm]arks|[Tt]ailles?|[Ss]izes?)[ :]{1,3}\\d\\d(?: \\d\\d){3}|(?<!\\d)(?:\\d|[1-9]\\d)-\\d\\d?(?: \\d\\d?-\\d\\d?)+)(?![ .-]?\\d)`;
+const PLAIN = `(?:${MONEY} ?\\d\\d[ .]\\d{3}[ .]\\d{3}|(?<!\\d)\\d\\d[ .]\\d{3}[ .]000|(?:[Ss]cores?|[Tt]ailles?|[Ss]izes?)[ :]{1,3}\\d\\d(?: \\d\\d){3}|(?<!\\d)(?:\\d|[1-9]\\d)-\\d\\d?(?: \\d\\d?-\\d\\d?)+)(?![ .-]?\\d)`;
 const TAIL = `(?:${WIDE}(?!${NEW}|${SHORT})${DIGIT})*`;
 const [IBAN, IBAN_END] = ['(?<![A-Za-z0-9])[A-Za-z]{2}\\d\\d(?:[ .-]?[A-Z0-9]){11}', '[A-Z0-9]*(?:(?![A-Za-z0-9])|(?<=\\d)(?=[A-Za-z]))'];
 // \d and \w for every alphabet, as Python reads them; \w is always written inside brackets.

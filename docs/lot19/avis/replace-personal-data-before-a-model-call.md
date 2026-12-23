@@ -167,3 +167,37 @@ Entrées des deux avis rejouées ou retrouvées à l’égalité stricte dans le
 - `(11) 98765-4321` devient `(11) [NUMBER_1]` : l’indicatif de zone brésilien reste.
 - Seul écart trouvé entre les langages : avec « Işık » fourni, `ışık` et `ISIK` sont remplacés en Python, pas en JavaScript.
 - Avec « Strauß », « Søren » ou « Łukasz » fournis, `Strauss`, `Soren` et `Lukasz` restent en clair : le verdict dit bien « écrit comme dans la fiche client ».
+
+---
+
+# Quatrième lecture, 23 décembre 2026 : REFUSÉE
+
+Limitée au motif de la troisième lecture et à ses effets. Ce motif est levé : les huit lignes du tableau donnent la sortie attendue. Mais la correction ouvre une fuite nouvelle. Numéros inventés, sorties identiques en Python et en JavaScript.
+
+## Motif : après « Note : » ou « Notes : », un téléphone de huit chiffres part en clair
+
+| Entrée (N0, rien de fourni) | Obtenu | Attendu |
+|---|---|---|
+| `Note : 90 12 34 56 est mon nouveau numéro` | inchangé | `Note : [PHONE_1] est mon nouveau numéro` |
+| `Nom : Koffi. Note : 90 12 34 56, rappeler le soir` | inchangé | `… Note : [PHONE_1], rappeler le soir` |
+| `Notes: 20 12 34 56, call after 6pm` | inchangé | `Notes: [PHONE_1], call after 6pm` |
+| `Numéro : 90 12 34 56` (témoin) | `Numéro : [PHONE_1]` | idem |
+
+« Note(s) » est l’intitulé courant d’un champ libre dans une fiche client ou un message. `PLAIN` y voit une liste de notes scolaires. La docstring ne l’annonce pas : elle parle d’une « liste comme « 12 15 09 18 » », et l’anglais cite « marks » sans dire que le code écarte aussi « note » et « notes ». Règle R2. N2 emploie les mêmes motifs.
+
+**Pour lever le refus :** retirer « note(s) » des mots qui annoncent une liste (une liste de notes devient un jeton et revient exactement), ou n’accepter après ce mot que des valeurs de 0 à 20. Mettre ces lignes dans les tests des deux langages.
+
+## Vérifié
+
+- Groupements : les cinq annoncés comme vus le sont ; `90123456`, `99 123456`, `2222-1234`, `2012 3456` et `20 123 000` restent en clair, comme annoncé ; l’indicatif et `known` y remédient. Tabulations et espaces doubles sont maintenant dits.
+- Textes voisins, une centaine : dates, scores, heures, montants en € ou FCFA et plages comme `120 000 - 150 000 €` restent en place. Retour exact partout.
+- Tirage : 25 974 textes autour de numéros de huit chiffres, plus les 138 528 de la troisième lecture. Aucun écart entre les langages sur les premiers. Les restes en clair tiennent aux limites dites (année, date, montant), sauf un montant en € juste avant un numéro (remarque ci-dessous).
+- Turc : « Işık » fourni couvre `ışık` et `ISIK` dans les deux langages, par le test de la fiche.
+- Latence de N0 : message de 116 caractères, 0,16 ms en Python et 0,06 ms en JavaScript ; 8 120 caractères, 14 et 1,1 ms ; 200 000 caractères, 209 et 63 ms. Quatorze textes longs : moins d’une demi-seconde chacun.
+- Source libphonenumber ouverte : elle porte bien ces groupements, et la « quarantaine » de pays est un ordre de grandeur juste. Tests de la fiche : verts.
+- Français et anglais concordent, sauf « notes » / « marks » ci-dessus.
+
+## Remarques, sans refus
+
+- Une lettre ou un sigle qui ressemble à une monnaie écarte aussi un numéro : `90 12 34 56 F. Mensah`, `EDF 20 123 456`, `de 12,50 € 54 635 624` restent en clair, comme `90 12 34 56 h24`. Rare ; une limite de mot avant la monnaie réglerait le deuxième.
+- `12 345 678 CHF`, `MAD` ou `kr` deviennent un jeton : retour exact, prix assumé.

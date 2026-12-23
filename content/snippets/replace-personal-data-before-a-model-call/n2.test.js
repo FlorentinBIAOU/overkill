@@ -177,6 +177,9 @@ test('un téléphone de huit chiffres groupés est remplacé ici aussi', async (
   for (const [text, expected] of [
     ["Bonjour, je suis à Lomé, rappelez-moi au 90 12 34 56. Merci", "Bonjour, je suis à Lomé, rappelez-moi au [PHONE_1]. Merci"],
     ["Tél. 76 12 34 56 (Bamako)", "Tél. [PHONE_1] (Bamako)"],
+    ["Nom : Koffi. Note : 90 12 34 56, rappeler le soir", "Nom : Koffi. Note : [PHONE_1], rappeler le soir"],
+    ["Notes: 20 12 34 56, call after 6pm", "Notes: [PHONE_1], call after 6pm"],
+    ["Note : 90 12 34 56 est mon nouveau numéro", "Note : [PHONE_1] est mon nouveau numéro"],
     ["Tél : 70 12 34 56 / 78 65 43 21", "Tél : [PHONE_1] / [PHONE_2]"],
     ["Tunis : 20 123 456", "Tunis : [PHONE_1]"],
     ["My number is 20 12 34 56, I live in Copenhagen", "My number is [PHONE_1], I live in Copenhagen"],

@@ -22,8 +22,8 @@ n0.py: |
   groupés autrement (« 99 123456 », « 2222-1234 »), ceux qui se lisent comme une
   année ou un montant (« 2012 3456 », « 20 123 000 »), et tout numéro plus court.
   Écrivez l'indicatif (« +228 90123456 ») ou passez le numéro dans `known`. À
-  l'inverse, une liste comme « 12 15 09 18 » devient un jeton, sauf si « scores »,
-  « notes » ou « tailles » l'annonce.
+  l'inverse, une liste comme « 12 15 09 18 » devient un jeton, sauf si « scores »
+  ou « tailles » l'annonce.
 
   Deux coordonnées collées, ou séparées par un simple « / » ou « - », sont
   remplacées toutes les deux, parfois sous un seul jeton. Ce qui se lit comme une
@@ -75,8 +75,8 @@ n0.js: |
   groupés autrement (« 99 123456 », « 2222-1234 »), ceux qui se lisent comme une
   année ou un montant (« 2012 3456 », « 20 123 000 »), et tout numéro plus court.
   Écrivez l'indicatif (« +228 90123456 ») ou passez le numéro dans `known`. À
-  l'inverse, une liste comme « 12 15 09 18 » devient un jeton, sauf si « scores »,
-  « notes » ou « tailles » l'annonce.
+  l'inverse, une liste comme « 12 15 09 18 » devient un jeton, sauf si « scores »
+  ou « tailles » l'annonce.
 
   Deux coordonnées collées, ou séparées par un simple « / » ou « - », sont
   remplacées toutes les deux, parfois sous un seul jeton. Ce qui se lit comme une

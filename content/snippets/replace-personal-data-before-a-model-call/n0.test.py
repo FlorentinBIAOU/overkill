@@ -211,6 +211,9 @@ def test_un_telephone_de_huit_chiffres_groupes_est_remplace():
     for text, expected in [
         ("Bonjour, je suis à Lomé, rappelez-moi au 90 12 34 56. Merci", "Bonjour, je suis à Lomé, rappelez-moi au [PHONE_1]. Merci"),
         ("Tél. 76 12 34 56 (Bamako)", "Tél. [PHONE_1] (Bamako)"),
+        ("Nom : Koffi. Note : 90 12 34 56, rappeler le soir", "Nom : Koffi. Note : [PHONE_1], rappeler le soir"),
+        ("Notes: 20 12 34 56, call after 6pm", "Notes: [PHONE_1], call after 6pm"),
+        ("Note : 90 12 34 56 est mon nouveau numéro", "Note : [PHONE_1] est mon nouveau numéro"),
         ("Tél : 70 12 34 56 / 78 65 43 21", "Tél : [PHONE_1] / [PHONE_2]"),
         ("Tunis : 20 123 456", "Tunis : [PHONE_1]"),
         ("My number is 20 12 34 56, I live in Copenhagen", "My number is [PHONE_1], I live in Copenhagen"),
@@ -222,6 +225,7 @@ def test_un_telephone_de_huit_chiffres_groupes_est_remplace():
         ("90 12 34 56 01/02/2026", "[PHONE_1] 01/02/2026"),
         ("70 12 34 56 06 12 34 56 78", "[PHONE_1] [PHONE_2]"),
         ("liste 12 15 09 18", "liste [PHONE_1]"),
+        ("Notes : 12 14 09 17", "Notes : [PHONE_1]"),
         ("+228 90123456", "[PHONE_1]"),
     ]:
         safe, vault = swap_out(text)
@@ -242,7 +246,6 @@ def test_huit_chiffres_ordinaires_restent_en_place():
         "10 500 000 habitants",
         "budget 120 000 - 150 000 €",
         "scores 12 15 09 18",
-        "Notes : 12 14 09 17",
         "Tailles 36 38 40 42",
         "21-19 18-21 21-15",
         "6-4 7-5 6-3",

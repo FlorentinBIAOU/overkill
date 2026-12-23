@@ -170,6 +170,8 @@ où 53 territoires ont un tel format sans préfixe national, certains (Chine, It
   Python ; de 0,04 à 0,06, de 0,7 à 1,3, de 3 à 5 et de 36 à 59 ms en JavaScript (deux mesures, machine plus ou moins chargée).
 - **Prix** : une liste non annoncée (« 12 15 09 18 »), une adresse IP à groupes de deux chiffres ou « 12 450 300 abonnés »
   deviennent un jeton, et reviennent exactement.
+- **Après la quatrième lecture** : « note(s) » et « marks » n’annoncent plus une liste, car « Note : » précède souvent un
+  téléphone. Une suite de notes scolaires devient donc un jeton, et revient exactement.
 - **Corrigé aussi** : `120 000 - 150 000 €` reste en place ; « Işık » fourni couvre `ışık` et `ISIK` en JavaScript comme en Python.
 
 | Entrée | Sortie |
@@ -212,7 +214,10 @@ où 53 territoires ont un tel format sans préfixe national, certains (Chine, It
 | 120 000 - 150 000 € | inchangé |
 | budget 120 000 - 150 000 € | inchangé |
 | scores 12 15 09 18 | inchangé |
-| Notes : 12 14 09 17 | inchangé |
+| Notes : 12 14 09 17 | Notes : [PHONE_1] |
+| Nom : Koffi. Note : 90 12 34 56, rappeler le soir | Nom : Koffi. Note : [PHONE_1], rappeler le soir |
+| Notes: 20 12 34 56, call after 6pm | Notes: [PHONE_1], call after 6pm |
+| Note : 90 12 34 56 est mon nouveau numéro | Note : [PHONE_1] est mon nouveau numéro |
 | Tailles 36 38 40 42 | inchangé |
 | 21-19 18-21 21-15 | inchangé |
 | 21-19 18-21 | inchangé |
