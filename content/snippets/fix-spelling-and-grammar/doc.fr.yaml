@@ -36,10 +36,12 @@ n3: |
   Niveau N3. Le modèle rend un texte entier et ne dit pas ce qu'il a changé. Le
   code le retrouve : il aligne les deux versions mot à mot et liste chaque
   changement avec sa place dans votre texte. Celui qui ne touche que les lettres
-  d'un mot est appliqué. Celui qui touche un nombre, un mot à majuscule ou le
-  nombre de mots, ou qui remplace la moitié des lettres d'un mot, attend une
-  personne : il est listé avec son motif, et vos mots restent. Une phrase peut
-  donc revenir à moitié corrigée.
+  d'un mot est appliqué. Celui qui touche un nombre, les mots ou les signes juste
+  à côté (moins, monnaie, pourcentage, unité, mois), tout autre symbole, un mot à
+  majuscule ou le nombre de mots, ou qui remplace la moitié des lettres d'un mot,
+  attend une personne : il est listé avec son motif, et vos mots restent. Une
+  phrase peut donc revenir à moitié corrigée, et une simple faute à côté d'un
+  nombre attend aussi.
 
   Aucun résultat de cette page ne vient d'un modèle : les tests le remplacent par
   un double, et prouvent la comparaison, pas la qualité des corrections.
@@ -48,8 +50,9 @@ n3: |
 
   - une faute que le modèle a laissée. Rien dans la réponse ne la désigne ;
   - un petit changement qui modifie le sens : « je viendrai » et « je viendrais »
-    sont à une lettre l'un de l'autre, « six » et « dix » aussi. Il est appliqué,
-    et un changement de ponctuation l'est également. Lisez la liste.
+    sont à une lettre l'un de l'autre, « six » et « dix » aussi, car un nombre
+    écrit en lettres est ici un mot. Il est appliqué, et un changement de
+    ponctuation loin de tout nombre l'est également. Lisez la liste.
 
   Les espaces, les retours à la ligne et la forme des apostrophes restent les
   vôtres. Les places sont comptées en caractères en Python et en unités UTF-16 en

@@ -33,7 +33,7 @@ import urllib.parse
 import urllib.request
 
 SERVER = "http://localhost:8081/v2/check"
-MAX_CHARACTERS = 20_000  # send a longer text section by section
+MAX_CHARACTERS = 20_000  # near this size a check takes seconds; send a longer text section by section
 TIMEOUT = 30  # seconds: the first call loads the dictionaries
 
 

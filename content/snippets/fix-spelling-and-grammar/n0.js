@@ -26,7 +26,7 @@
  */
 
 const SERVER = 'http://localhost:8081/v2/check';
-export const MAX_CHARACTERS = 20_000; // send a longer text section by section
+export const MAX_CHARACTERS = 20_000; // near this size a check takes seconds; send a longer text section by section
 const TIMEOUT = 30_000; // milliseconds: the first call loads the dictionaries
 
 /** The server could not be reached, refused, or read only a part of the text. */

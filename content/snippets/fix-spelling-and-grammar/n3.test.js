@@ -12,7 +12,7 @@ import { CorrectionUnavailable, MAX_CHARACTERS, MODEL, PROMPT, correct, provider
 
 // [texte, réponse du modèle, [[avant, après, motifs]]]
 const CASES = [
-  ["Le client a rembourser 150 000 FCFA.", "Le client a remboursé 150 000 FCFA.", [["rembourser", "remboursé", []]]],
+  ["Le client a rembourser 150 000 FCFA.", "Le client a remboursé 150 000 FCFA.", [["rembourser", "remboursé", ["right next to a number"]]]],
   ["Le client a remboursé 150 000 FCFA.", "Le client a remboursé 15 000 FCFA.", [["150", "15", ["a number changed"]]]],
   ["Le taux est de 2,5 %.", "Le taux est de 2.5 %.", [["2,5", "2.5", ["a number changed"]]]],
   ["Kidjo chante.", "Vidéo chante.", [["Kidjo", "Vidéo", ["a capitalised word changed"]]]],
@@ -24,6 +24,22 @@ const CASES = [
   ["je viendrai demain", "je viendrais demain", [["viendrai", "viendrais", []]]],
   ["Il en reste six.", "Il en reste dix.", [["six", "dix", []]]],
   ["Non, merci", "Non merci", [[",", "", []]]],
+  ["Le solde du compte est de -45 000 FCFA.", "Le solde du compte est de 45 000 FCFA.", [["-", "", ["right next to a number"]]]],
+  ["Les ventes évoluent de +5 % en mars.", "Les ventes évoluent de -5 % en mars.", [["+", "-", ["right next to a number", "a symbol changed"]]]],
+  ["Il fait -5 °C à Paris.", "Il fait 5 °C à Paris.", [["-", "", ["right next to a number"]]]],
+  ["Le loyer est de 150 € par mois.", "Le loyer est de 150 $ par mois.", [["€", "$", ["right next to a number", "a symbol changed"]]]],
+  ["Le solde est de 45 000 FCFA.", "Le solde est de -45 000 FCFA.", [["", "-", ["right next to a number"]]]],
+  ["Un solde de (45 000) FCFA.", "Un solde de 45 000 FCFA.", [["(", "", ["right next to a number"]], [")", "", ["right next to a number"]]]],
+  ["Une remise de 5 %.", "Une remise de 5.", [[" %", "", ["right next to a number", "a symbol changed"]]]],
+  ["Un prêt de 5 millions.", "Un prêt de 5 milliards.", [["millions", "milliards", ["right next to a number"]]]],
+  ["Un colis de 5 kg.", "Un colis de 5 g.", [["kg", "g", ["right next to a number", "half the letters of a word, or more, are new"]]]],
+  ["Une pièce de 20 m².", "Une pièce de 20 m³.", [["m²", "m³", ["right next to a number", "half the letters of a word, or more, are new"]]]],
+  ["Rendez-vous le 5 janvier.", "Rendez-vous le 5 février.", [["janvier", "février", ["right next to a number"]]]],
+  ["Rendez-vous mercredi 5 mai.", "Rendez-vous vendredi 5 mai.", [["mercredi", "vendredi", ["right next to a number"]]]],
+  ["Coût : $150.", "Coût : €150.", [["$", "€", ["right next to a number", "a symbol changed"]]]],
+  ["Payé en €.", "Payé en $.", [["€", "$", ["a symbol changed"]]]],
+  ["Le total est ٤٥٦.", "Le total est ٤٥٧.", [["٤٥٦", "٤٥٧", ["a number changed"]]]],
+  ["Il a rembourser 150 000 FCFA.", "Il a remboursé 150 000 FCFA.", [["rembourser", "remboursé", ["right next to a number"]]]],
   ["Oui ;\r\nl’école 😀 est ferme.", "Oui; l'école 😀 est fermée.", [["ferme", "fermée", []]]],
 ];
 
@@ -32,6 +48,7 @@ const unusable = (part) => (error) => error instanceof CorrectionUnavailable && 
 
 test('point de rupture : une lettre change le sens, et le nombre est retenu', async () => {
   assert.equal((await run('je viendrai demain', 'je viendrais demain')).text, 'je viendrais demain');
+  assert.equal((await run('Le solde est de -45 000 FCFA.', 'Le solde est de 45 000 FCFA.')).text, 'Le solde est de -45 000 FCFA.');
   assert.equal((await run('Le client a remboursé 150 000 FCFA.', 'Le client a remboursé 15 000 FCFA.')).text,
     'Le client a remboursé 150 000 FCFA.');
 });
@@ -52,8 +69,16 @@ for (const [text, answer, expected] of CASES) {
 
 test('seuls les changements sans motif sont appliqués', async () => {
   const result = await run('Les client est venu le 12 mais.', 'Les clients sont venus le 13 mai.');
-  assert.equal(result.text, 'Les clients est venus le 12 mai.');
-  assert.deepEqual(result.changes.filter((c) => c.review.length).map((c) => c.before), ['est', '12']);
+  assert.equal(result.text, 'Les clients est venus le 12 mais.');
+  assert.deepEqual(result.changes.filter((c) => c.review.length).map((c) => c.before), ['est', '12', 'mais']);
+});
+
+test('un nombre garde son signe, sa monnaie, son unité et sa date', async () => {
+  const kept = CASES.filter(([, , changes]) => changes.some(([, , review]) => review.includes('right next to a number')));
+  assert.ok(kept.length > 10);
+  for (const [text, answer] of kept) assert.equal((await run(text, answer)).text, text);
+  assert.equal((await run('En 2024, les client sont venus.', 'En 2024, les clients sont venus.')).text,
+    'En 2024, les clients sont venus.');
 });
 
 test('espaces et apostrophes restent les vôtres', async () => {

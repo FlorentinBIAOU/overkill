@@ -45,7 +45,7 @@ rungs:
       verification: stubbed
     breaking_point:
       fr: "« La place sera attribuer demain » revient sans remarque, alors que « J’ai envoyer le colis » est relevé : sur cent phrases réelles, un tiers des fautes sont passées ainsi. À l’inverse, « Kidjo » est signalé, avec « Vidéo » en remplacement, tant que vous ne l’avez pas mis dans votre liste de noms."
-      en: "“La place sera attribuer demain” (wrong verb form) comes back with no remark, while the same mistake in “J’ai envoyer le colis” is caught: over a hundred real sentences, a third of the mistakes slipped by like this. Conversely, “Kidjo” is flagged, with “Vidéo” as the replacement, until you add it to your list of names."
+      en: "“La place sera attribuer demain” (wrong verb form) comes back with no remark, while the same mistake in “J’ai envoyer le colis” is caught: across a hundred real sentences, a third of the mistakes slipped by like this. Conversely, “Kidjo” is flagged, with “Vidéo” as the replacement, until you add it to your list of names."
     escalate_when:
       fr: "Vos relecteurs trouvent encore des fautes d’accord ou d’homophones dans des textes où le correcteur n’a plus rien à signaler."
       en: "Your proofreaders still find agreement or sound-alike mistakes in texts where the checker has nothing left to flag."
@@ -87,15 +87,15 @@ rungs:
       javascript: snippets/fix-spelling-and-grammar/n3.js
       verification: stubbed
     breaking_point:
-      fr: "Si le modèle change « je viendrai » en « je viendrais », une promesse devient une hypothèse, et le code l’applique parce qu’une seule lettre a bougé. Le témoin : « 150 000 FCFA » devenu « 15 000 FCFA » est retenu, et attend une personne."
-      en: "If the model turns “je viendrai” (I will come) into “je viendrais” (I would come), a promise becomes a supposition, and the code applies it because a single letter moved. The witness: “150 000 FCFA” turned into “15 000 FCFA” is held back, and waits for a person."
+      fr: "Si le modèle change « je viendrai » en « je viendrais », une promesse devient une hypothèse, et le code l’applique parce qu’une seule lettre a bougé. Le témoin : « -45 000 FCFA » devenu « 45 000 FCFA » est retenu, et attend une personne."
+      en: "If the model turns “je viendrai” (I will come) into “je viendrais” (I would come), a promise becomes a supposition, and the code applies it because a single letter moved. The witness: “-45 000 FCFA” turned into “45 000 FCFA” is held back, and waits for a person."
     escalate_when:
       fr: "Il n’y a pas de niveau au-dessus. Pour un contrat ou une annonce officielle, faites relire par une personne."
       en: "There is no level above this one. For a contract or an official notice, have a person proofread it."
 
 verdict_rationale:
-  fr: "N0, parce que c’est le seul niveau que nous avons pu mesurer, et qu’il garde le texte chez vous. Ce n’est pas un correcteur complet : sur cent phrases de Wikipédia qui portent une faute réelle, il en a signalé deux sur trois, et sa première proposition était la bonne un peu moins d’une fois sur deux. Il faut donc une personne pour choisir, et une relecture derrière. Un modèle corrige peut-être davantage : une étude sur des textes d’élèves en français le laisse penser, mais elle n’a pas de corrigé humain, et aucun résultat de cette fiche ne vient d’un appel de modèle. Si vous montez à N3, gardez la comparaison, lisez la liste des changements, et repassez N0 sur le résultat."
-  en: "N0, because it is the only level we were able to measure, and because it keeps the text with you. It is not a complete corrector: over a hundred Wikipedia sentences carrying a real mistake, it flagged two in three, and its first offer was the right one a little under half the time. So a person has to choose, and somebody has to proofread afterwards. A model may well fix more: a study on pupils’ texts in French suggests so, but it has no human answer key, and no result in this entry comes from a model call. If you go up to N3, keep the comparison, read the list of changes, and run N0 again on the result."
+  fr: "N0, parce que c’est le seul niveau que nous avons pu mesurer, et qu’il garde le texte chez vous. Ce n’est pas un correcteur complet : sur cent phrases de Wikipédia qui portent une faute réelle, il en a signalé deux sur trois, et sa première proposition était la bonne pour un peu moins de la moitié de toutes les fautes, non signalées comprises. Il faut donc une personne pour choisir, et une relecture derrière. Un modèle corrige peut-être davantage : une étude sur des textes d’élèves en français le laisse penser, mais elle n’a pas de corrigé humain, et aucun résultat de cette fiche ne vient d’un appel de modèle. Si vous montez à N3, gardez la comparaison, lisez la liste des changements, et repassez N0 sur le résultat."
+  en: "N0, because it is the only level we were able to measure, and because it keeps the text with you. It is not a complete corrector: across a hundred Wikipedia sentences carrying a real mistake, it flagged two in three, and its first offer was the right one for a little under half of all the mistakes, missed ones included. So a person has to choose, and somebody has to proofread afterwards. A model may well fix more: a study on pupils’ texts in French suggests so, but it has no human answer key, and no result in this entry comes from a model call. If you go up to N3, keep the comparison, read the list of changes, and run N0 again on the result."
 
 further_reading:
   - label: "LanguageTool — installer son propre serveur"

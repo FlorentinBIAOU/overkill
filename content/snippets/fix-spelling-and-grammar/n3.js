@@ -4,10 +4,11 @@
  * Rung N3. The model hands back a whole text and does not say what it changed.
  * The code finds out: it aligns the two versions word by word and lists every
  * change with its place in your text. One that only touches the letters of a word
- * is applied. One that touches a number, a capitalised word or the count of
- * words, or that replaces half the letters of a word, waits for a person: it is
- * listed with its reason and your words stay. A sentence can therefore come back
- * half corrected.
+ * is applied. One that touches a number, the words or signs right next to it
+ * (minus, currency, percent, unit, month), any other symbol, a capitalised word or
+ * the count of words, or that replaces half the letters of a word, waits for a
+ * person: it is listed with its reason and your words stay. A sentence can
+ * therefore come back half corrected, and a plain mistake beside a number waits too.
  *
  * No result on this page comes from a model: the tests replace it with a double,
  * and prove the comparison, not the quality of the corrections.
@@ -16,8 +17,9 @@
  *
  * - a mistake the model left alone. Nothing in the answer points at it;
  * - a small change that alters the meaning: "je viendrai" (I will come) and "je
- *   viendrais" (I would come) are one letter apart, and so are "six" and "dix".
- *   It is applied, and a change of punctuation is too. Read the list.
+ *   viendrais" (I would come) are one letter apart, and so are "six" and "dix",
+ *   since a number written in words is a word here. It is applied, and a change of
+ *   punctuation away from any number is too. Read the list.
  *
  * Spacing, line breaks and the shape of apostrophes stay yours. Places are
  * counted in UTF-16 units here, and in characters in the Python version: an
@@ -30,7 +32,7 @@
 export const MODEL = 'gpt-4.1-mini'; // an example id, retired by its provider on 14 January 2027: put yours
 export const [MAX_CHARACTERS, ATTEMPTS] = [4000, 2]; // the comparison grows with the square of the length
 // A number with its separators, a word, a run of spaces, or a sign. é can be written as e + accent.
-const TOKEN = /[0-9][0-9.,:/-]*[0-9]|[\p{L}\p{N}_\u{300}-\u{36F}]+|\s+|[^\p{L}\p{N}_\u{300}-\u{36F}\s]/gu;
+const TOKEN = /\p{Nd}[\p{Nd}.,:/-]*\p{Nd}|[\p{L}\p{N}_\u{300}-\u{36F}]+|\s+|[^\p{L}\p{N}_\u{300}-\u{36F}\s]/gu;
 
 export const PROMPT = `Correct the spelling and grammar of the text below, and change only what is wrong.
 Keep the wording, the tone, the order of the words, the line breaks, every number and every name.
@@ -54,29 +56,30 @@ export async function correct(text, language = 'French', client = undefined) {
   const answer = await ask(client ?? (await providerClient()), `${PROMPT}\n\nLanguage: ${language}\nText:\n${text}`);
 
   const [old, fresh] = [text, answer].map((side) => side.match(TOKEN) ?? []);
-  let [corrected, changes, start, i, j] = ['', [], 0, 0, 0];
+  let [corrected, changes, i, j] = ['', [], 0, 0];
   for (const [nextI, nextJ] of [...common(old.map(key), fresh.map(key)), [old.length, fresh.length]]) {
     let [before, after] = [old.slice(i, nextI).join(''), fresh.slice(j, nextJ).join('')];
     if ((before + after).trim()) { // a change of spacing alone is dropped
-      const review = reasons(old.slice(i, nextI), fresh.slice(j, nextJ));
-      changes.push({ start, before, after, review });
+      const around = [...old.slice(Math.max(i - 3, 0), nextI + 3), ...fresh.slice(Math.max(j - 3, 0), nextJ + 3)];
+      const review = reasons(/\p{Nd}/u.test(around.join('')), old.slice(i, nextI), fresh.slice(j, nextJ));
+      changes.push({ start: old.slice(0, i).join('').length, before, after, review });
       if (!review.length) before = after;
     }
-    corrected += before + (old[nextI] ?? '');
-    [start, i, j] = [start + old.slice(i, nextI + 1).join('').length, nextI + 1, nextJ + 1];
+    [corrected, i, j] = [corrected + before + (old[nextI] ?? ''), nextI + 1, nextJ + 1];
   }
   return { text: corrected, changes };
 }
 
 /** What a person has to look at in one change. None: only the letters of a word moved. */
-function reasons(...sides) {
+function reasons(nearANumber, ...sides) {
   const [old, fresh] = sides.map((side) => side.filter((t) => /^[\p{L}\p{N}_]/u.test(t)).map(key));
-  const differ = (pick) => JSON.stringify(pick(old)) !== JSON.stringify(pick(fresh));
+  const differ = (kind, as = String) => new Set(sides.map((s) => s.map(key).filter((t) => kind.test(t)).map(as).join('\n'))).size > 1;
   const rewritten = (a, b) => 2 * common(bare(a), bare(b)).length <= Math.max([...a].length, [...b].length);
   return [
-    ['a number changed', differ((words) => words.filter((w) => /[0-9]/.test(w)))],
-    ['a capitalised word changed', differ((words) => words.filter((w) => /^\p{Lu}/u.test(w)).map((w) => bare(w).join('')))],
-    ['the count of words changed', differ((words) => words.length)],
+    [differ(/\p{Nd}/u) ? 'a number changed' : 'right next to a number', nearANumber],
+    ['a symbol changed', differ(/^[^\p{L}\p{N}_\s.,;:!?'"«»“”()…–—-]/u)],
+    ['a capitalised word changed', differ(/^\p{Lu}/u, (word) => bare(word).join(''))],
+    ['the count of words changed', old.length !== fresh.length],
     ['half the letters of a word, or more, are new', old.length === fresh.length && old.some((w, n) => rewritten(w, fresh[n]))],
   ].filter(([, found]) => found).map(([reason]) => reason);
 }

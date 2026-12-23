@@ -16,7 +16,7 @@ from n3 import MAX_CHARACTERS, MODEL, PROMPT, CorrectionUnavailable, ProviderCli
 
 # [texte, réponse du modèle, [[avant, après, motifs]]]
 CASES = [
-    ["Le client a rembourser 150 000 FCFA.", "Le client a remboursé 150 000 FCFA.", [["rembourser", "remboursé", []]]],
+    ["Le client a rembourser 150 000 FCFA.", "Le client a remboursé 150 000 FCFA.", [["rembourser", "remboursé", ["right next to a number"]]]],
     ["Le client a remboursé 150 000 FCFA.", "Le client a remboursé 15 000 FCFA.", [["150", "15", ["a number changed"]]]],
     ["Le taux est de 2,5 %.", "Le taux est de 2.5 %.", [["2,5", "2.5", ["a number changed"]]]],
     ["Kidjo chante.", "Vidéo chante.", [["Kidjo", "Vidéo", ["a capitalised word changed"]]]],
@@ -28,6 +28,22 @@ CASES = [
     ["je viendrai demain", "je viendrais demain", [["viendrai", "viendrais", []]]],
     ["Il en reste six.", "Il en reste dix.", [["six", "dix", []]]],
     ["Non, merci", "Non merci", [[",", "", []]]],
+    ["Le solde du compte est de -45 000 FCFA.", "Le solde du compte est de 45 000 FCFA.", [["-", "", ["right next to a number"]]]],
+    ["Les ventes évoluent de +5 % en mars.", "Les ventes évoluent de -5 % en mars.", [["+", "-", ["right next to a number", "a symbol changed"]]]],
+    ["Il fait -5 °C à Paris.", "Il fait 5 °C à Paris.", [["-", "", ["right next to a number"]]]],
+    ["Le loyer est de 150 € par mois.", "Le loyer est de 150 $ par mois.", [["€", "$", ["right next to a number", "a symbol changed"]]]],
+    ["Le solde est de 45 000 FCFA.", "Le solde est de -45 000 FCFA.", [["", "-", ["right next to a number"]]]],
+    ["Un solde de (45 000) FCFA.", "Un solde de 45 000 FCFA.", [["(", "", ["right next to a number"]], [")", "", ["right next to a number"]]]],
+    ["Une remise de 5 %.", "Une remise de 5.", [[" %", "", ["right next to a number", "a symbol changed"]]]],
+    ["Un prêt de 5 millions.", "Un prêt de 5 milliards.", [["millions", "milliards", ["right next to a number"]]]],
+    ["Un colis de 5 kg.", "Un colis de 5 g.", [["kg", "g", ["right next to a number", "half the letters of a word, or more, are new"]]]],
+    ["Une pièce de 20 m².", "Une pièce de 20 m³.", [["m²", "m³", ["right next to a number", "half the letters of a word, or more, are new"]]]],
+    ["Rendez-vous le 5 janvier.", "Rendez-vous le 5 février.", [["janvier", "février", ["right next to a number"]]]],
+    ["Rendez-vous mercredi 5 mai.", "Rendez-vous vendredi 5 mai.", [["mercredi", "vendredi", ["right next to a number"]]]],
+    ["Coût : $150.", "Coût : €150.", [["$", "€", ["right next to a number", "a symbol changed"]]]],
+    ["Payé en €.", "Payé en $.", [["€", "$", ["a symbol changed"]]]],
+    ["Le total est ٤٥٦.", "Le total est ٤٥٧.", [["٤٥٦", "٤٥٧", ["a number changed"]]]],
+    ["Il a rembourser 150 000 FCFA.", "Il a remboursé 150 000 FCFA.", [["rembourser", "remboursé", ["right next to a number"]]]],
     ["Oui ;\r\nl’école 😀 est ferme.", "Oui; l'école 😀 est fermée.", [["ferme", "fermée", []]]],
 ]
 
@@ -37,8 +53,9 @@ def run(text, answer):
 
 
 def test_point_de_rupture_une_lettre_change_le_sens_et_le_nombre_est_retenu():
-    """« je viendrai » devient « je viendrais » et c'est appliqué ; témoin : « 150 000 » reste."""
+    """« je viendrai » devient « je viendrais » et c'est appliqué ; témoin : « -45 000 » et « 150 000 » restent."""
     assert run("je viendrai demain", "je viendrais demain")["text"] == "je viendrais demain"
+    assert run("Le solde est de -45 000 FCFA.", "Le solde est de 45 000 FCFA.")["text"] == "Le solde est de -45 000 FCFA."
     assert run("Le client a remboursé 150 000 FCFA.", "Le client a remboursé 15 000 FCFA.")["text"] == (
         "Le client a remboursé 150 000 FCFA.")
 
@@ -61,8 +78,17 @@ def test_chaque_changement_et_son_motif(text, answer, expected):
 def test_seuls_les_changements_sans_motif_sont_appliques():
     """Une phrase peut revenir à moitié corrigée."""
     result = run("Les client est venu le 12 mais.", "Les clients sont venus le 13 mai.")
-    assert result["text"] == "Les clients est venus le 12 mai."
-    assert [c["before"] for c in result["changes"] if c["review"]] == ["est", "12"]
+    assert result["text"] == "Les clients est venus le 12 mais."
+    assert [c["before"] for c in result["changes"] if c["review"]] == ["est", "12", "mais"]
+
+
+def test_un_nombre_garde_son_signe_sa_monnaie_son_unite_et_sa_date():
+    """Rien de ce qui touche un nombre n'est appliqué, même une vraie faute ; plus loin, si."""
+    kept = [case for case in CASES if any("right next to a number" in review for _, _, review in case[2])]
+    assert len(kept) > 10
+    for text, answer, _ in kept:
+        assert run(text, answer)["text"] == text
+    assert run("En 2024, les client sont venus.", "En 2024, les clients sont venus.")["text"] == "En 2024, les clients sont venus."
 
 
 def test_espaces_et_apostrophes_restent_les_votres():
