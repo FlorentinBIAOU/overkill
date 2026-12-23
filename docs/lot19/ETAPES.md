@@ -45,9 +45,9 @@
 | 39 | `filter-out-bot-traffic-from-logs` | S | acceptée | 615ad23 | N0, noms déclarés puis conduites, pour une statistique juste |
 | 40 | `transcribe-a-meeting-recording` | O | à faire |  |  |
 | 41 | `answer-questions-from-an-internal-knowledge-base` | O | écrite | 09e98fb | N3, réponse rédigée puis citations et nombres vérifiés par le code ; N0 (BM25, droits avant classement) à construire d'abord |
-| 42 | `extract-structured-data-from-a-resume` | O | écrite | 630c7c8 | N0, coordonnées par motif et texte rangé sous ses titres, colonnes comprises ; N3 pour une seule rubrique, vérifiée sur la page |
-| 43 | `reconcile-a-bank-statement-with-a-ledger` | S | écrite | 12962c7 | N0, centimes exacts, fenêtre de dates, référence citée ; groupes proposés, ambiguïtés signalées |
-| 44 | `read-a-barcode-from-a-photo` | S | écrite | e00c2af | N0, lignes de balayage EAN-13 et clé de contrôle ; ZXing-C++ cité, non exécuté |
+| 42 | `extract-structured-data-from-a-resume` | O | refusée | 630c7c8 | N0, coordonnées par motif et texte rangé sous ses titres, colonnes comprises ; N3 pour une seule rubrique, vérifiée sur la page |
+| 43 | `reconcile-a-bank-statement-with-a-ledger` | S | refusée | 12962c7 | N0, centimes exacts, fenêtre de dates, référence citée ; groupes proposés, ambiguïtés signalées |
+| 44 | `read-a-barcode-from-a-photo` | S | acceptée | e00c2af | N0, lignes de balayage EAN-13 et clé de contrôle ; ZXing-C++ cité, non exécuté |
 | 45 | `fix-spelling-and-grammar` | O | à faire |  |  |
 | 46 | `write-alt-text-for-images` | O | à faire |  |  |
 | 47 | `gauge-the-sentiment-of-a-customer-review` | S | à faire |  |  |
