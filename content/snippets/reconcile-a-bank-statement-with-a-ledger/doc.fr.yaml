@@ -1,0 +1,78 @@
+# Traduction de la docstring d'en-tête, servie sur les pages françaises.
+n0.py: |
+  Rapprocher des opérations bancaires et des écritures, et dire ce qu'on ne peut pas trancher.
+
+  Niveau N0. Les montants sont lus dans du texte en centimes entiers, jamais en
+  nombre à virgule flottante. L'argent qui entre est positif des DEUX côtés :
+  convertissez les colonnes débit et crédit du journal avant l'appel.
+
+  Les lignes sont des dictionnaires de chaînes : `id`, `date` (AAAA-MM-JJ),
+  `amount` ("1234.56", "-1 234,56", "1.234,56"), et au besoin `label` (relevé),
+  `ref` (journal) et `currency` (des deux côtés ou d'aucun). Une ligne illisible
+  est listée dans `rejected` (côté et rang) et les autres continuent.
+
+  Chaque opération reçoit un statut :
+    matched_by_reference  son libellé cite la `ref` de la seule écriture qui
+                          convient ;
+    matched_by_amount     une seule écriture a ce montant dans la fenêtre et aucune
+                          autre opération ne peut la prendre. Rien ne dit qu'il
+                          s'agit de la même affaire ;
+    proposed              un groupe de 2 à 4 écritures fait la somme : à confirmer ;
+    ambiguous             plusieurs réponses conviennent : elles sont listées (20
+                          au plus) ;
+    review                le libellé cite une référence qui ne colle pas ;
+    unmatched             cherché, pas trouvé ;
+    not_searched          plus de 30 écritures à combiner, ou 2 000 000 de groupes
+                          déjà essayés : PAS cherché.
+
+  Ce que le code ne fait pas :
+    - un montant et une date ne disent pas qui a payé : une écriture absente du
+      journal laisse une autre du même montant prendre sa place ;
+    - les groupes ne sont pas essayés quand une écriture seule a déjà le montant ;
+    - plusieurs opérations payant une écriture (acomptes) ne sont pas cherchées ;
+    - des frais bancaires ou un écart de change laissent la paire séparée : au
+      centime près seulement ;
+    - une `ref` citée réserve son écriture : aucune autre opération ne la prend ;
+    - un journal aux signes inversés n'apparie rien, sans le diagnostiquer ;
+    - une `ref` de moins de quatre lettres ou chiffres est ignorée, comme celle
+      que le libellé écrit autrement (F20260142 pour F-2026-0142) ;
+    - un chèque encaissé après la fenêtre est signalé, pas apparié.
+
+n0.js: |
+  Rapprocher des opérations bancaires et des écritures, et dire ce qu'on ne peut pas trancher.
+
+  Niveau N0. Les montants sont lus dans du texte en centimes entiers, jamais en
+  nombre à virgule flottante. L'argent qui entre est positif des DEUX côtés :
+  convertissez les colonnes débit et crédit du journal avant l'appel.
+
+  Les lignes sont des dictionnaires de chaînes : `id`, `date` (AAAA-MM-JJ),
+  `amount` ("1234.56", "-1 234,56", "1.234,56"), et au besoin `label` (relevé),
+  `ref` (journal) et `currency` (des deux côtés ou d'aucun). Une ligne illisible
+  est listée dans `rejected` (côté et rang) et les autres continuent.
+
+  Chaque opération reçoit un statut :
+    matched_by_reference  son libellé cite la `ref` de la seule écriture qui
+                          convient ;
+    matched_by_amount     une seule écriture a ce montant dans la fenêtre et aucune
+                          autre opération ne peut la prendre. Rien ne dit qu'il
+                          s'agit de la même affaire ;
+    proposed              un groupe de 2 à 4 écritures fait la somme : à confirmer ;
+    ambiguous             plusieurs réponses conviennent : elles sont listées (20
+                          au plus) ;
+    review                le libellé cite une référence qui ne colle pas ;
+    unmatched             cherché, pas trouvé ;
+    not_searched          plus de 30 écritures à combiner, ou 2 000 000 de groupes
+                          déjà essayés : PAS cherché.
+
+  Ce que le code ne fait pas :
+    - un montant et une date ne disent pas qui a payé : une écriture absente du
+      journal laisse une autre du même montant prendre sa place ;
+    - les groupes ne sont pas essayés quand une écriture seule a déjà le montant ;
+    - plusieurs opérations payant une écriture (acomptes) ne sont pas cherchées ;
+    - des frais bancaires ou un écart de change laissent la paire séparée : au
+      centime près seulement ;
+    - une `ref` citée réserve son écriture : aucune autre opération ne la prend ;
+    - un journal aux signes inversés n'apparie rien, sans le diagnostiquer ;
+    - une `ref` de moins de quatre lettres ou chiffres est ignorée, comme celle
+      que le libellé écrit autrement (F20260142 pour F-2026-0142) ;
+    - un chèque encaissé après la fenêtre est signalé, pas apparié.
