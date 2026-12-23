@@ -1,4 +1,4 @@
-REFUSÉE
+ACCEPTÉE
 
 # transcribe-a-meeting-recording — avis de relecture
 
@@ -33,3 +33,15 @@ Deux affirmations publiées ne correspondent pas à ce que le relevé mesure. Le
 - N0 : un nom écrit dans l'identifiant de la réplique (`1 "Awa Diop" (1234567)`) disparaît, speaker vide. Je n'ai pas pu confirmer par une source qu'un outil courant écrit cette forme.
 - La docstring cite Zoom parmi les outils qui donnent souvent le nom ; des sites tiers montrent ses exports avec le nom dans le texte, donc `speaker` vide. Le cas est annoncé, sans dire que c'est celui de Zoom.
 - N2, Python : si le moteur date une ligne plus de dix secondes après la fin du son (lignes 5–39,5 s puis 50,5–52 s, son de 40 s), `ValueError: max() iterable argument is empty` ; JavaScript rend `sound: false`. Entrée fabriquée, mais les deux langages divergent.
+
+## Seconde lecture
+
+ACCEPTÉE. Les motifs ci-dessus sont ceux de la première lecture ; ils sont levés.
+
+- **Motif 1, levé.** « Plus vite » est retiré dans les deux langues, et la fiche dit que les temps n'ont pas été comparés. « Modèle plus petit » s'appuie sur la page de Vosk (41 Mo). « Plus lentement » est aussi retiré de la docstring N2.
+- **Motif 2, levé.** Le verdict parle des enregistrements dont aucune ligne ne portait de doute, « en proportion » / « at about half the rate » : 80 sur 1 040 contre 201 sur 1 168. Français, anglais et relevé d'accord.
+- **Exports SRT.** Neuf textes, sorties identiques en Python et en JavaScript : couleur, police, position, `&#39;` et `&quot;` nettoyés ; `{rires}` et `a < b` gardés. Nom dans le numéro de réplique et mots après une ligne vide : pertes désormais annoncées.
+- **Ligne datée après la fin du son.** Python ne lève plus ; les deux langages rendent la même chose. Six essais avec le vrai ffmpeg et un double de whisper-cli : seule l'adresse mémoire citée dans un message d'erreur de ffmpeg diffère.
+- Tests de la fiche : verts. Contrôles : verts, sauf check-figures, dont le seul signalement vise `fix-spelling-and-grammar/n3.js` (un `$1` de remplacement), hors de cette fiche.
+
+Remarque, sans refus : les balises en capitales (`<FONT COLOR=red>`) et `&apos;` restent dans le texte.

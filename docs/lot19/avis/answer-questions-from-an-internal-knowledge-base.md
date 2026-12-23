@@ -1,4 +1,4 @@
-REFUSÉE
+ACCEPTÉE
 
 # answer-questions-from-an-internal-knowledge-base — avis de relecture
 
@@ -42,3 +42,17 @@ REFUSÉE
 - Le verdict explique l'écart entre WixQA et PIAF par la façon d'écrire les questions. La taille des bases (6 221 pages contre 163 paragraphes) et la langue changent aussi ; cela ne se devine qu'en lisant les sources.
 - « Peut-on télétravailler ? » ne trouve pas la page Télétravail. La docstring dit que seuls s et x finaux sont retirés ; l'exemple parlerait plus que « vacances ».
 - « Après 6 mois » est refusé quand la page écrit « six mois » : refus prudent, à prévoir.
+
+## Seconde lecture
+
+ACCEPTÉE. Les motifs ci-dessus sont ceux de la première lecture ; ils sont levés.
+
+- **Motif 1, levé.** Les valeurs reprises sont celles du tableau 3, ExpertWritten (rappel 0.72 à 0.73 et 0.81, exactitude 0.72 à 0.85) ; celles du tableau 4 sont données à part. Rappel et exactitude sont bien notés par un modèle, selon l'article. N2 (« huit dixièmes, contre un peu plus de sept ») et le verdict (« d'un peu plus de sept dixièmes à huit et demi ») en découlent. « Ne comptez pas sur mieux que la recherche », que le tableau 3 ne soutenait pas, est retiré. Le verdict N3 tient : il repose sur le besoin d'une réponse rédigée.
+- **Motif 2, levé.** La docstring ne promet plus le statut. Elle dit qu'une phrase d'ignorance citée sort en `answered` et que, sans citation, elle est refusée : c'est ce que rend le code.
+- **Motif 3, levé.** La phrase inventée sans source est dans le point de rupture et dans la docstring, en français et en anglais. Le code la laisse passer, comme annoncé.
+- **Motif 4, levé.** « 15 200 euros » est refusé, que les citations soient séparées, réunies ou collées ; « 15 jours, et 200 euros » est accepté.
+- **Voisines.** Vingt-quatre réponses en tout, sorties identiques dans les deux langages. Refusés, à raison : « 200 € » tiré de « 1 200 € », « 3 mois » de « 13 mois », « 5 jours » de « 2,5 jours ». Acceptés : téléphone, heures, date, pourcentages, `$1,200.50`, espace fine, liste en `\r\n`, tableau à tabulations, nombre en fin de ligne.
+- La portée de PIAF (petite base en français) est maintenant dite dans le verdict, dans les deux langues. L'exemple « télétravailler » est ajouté à N0, dont seule la docstring a changé : ses mesures n'ont pas été rejouées cette fois.
+- Tests de la fiche : verts. Contrôles : verts, sauf check-figures, dont le seul signalement vise `fix-spelling-and-grammar/n3.js` (un `$1` de remplacement), hors de cette fiche.
+
+Remarque, sans refus : « $1200 » est refusé quand la page écrit « $1,200 ». Refus prudent, la virgule étant ambiguë entre les deux langues.
