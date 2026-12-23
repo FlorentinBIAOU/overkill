@@ -45,7 +45,7 @@
 | 39 | `filter-out-bot-traffic-from-logs` | S | acceptée | 615ad23 | N0, noms déclarés puis conduites, pour une statistique juste |
 | 40 | `transcribe-a-meeting-recording` | O | à faire |  |  |
 | 41 | `answer-questions-from-an-internal-knowledge-base` | O | à faire |  |  |
-| 42 | `extract-structured-data-from-a-resume` | O | à faire |  |  |
+| 42 | `extract-structured-data-from-a-resume` | O | écrite | 630c7c8 | N0, coordonnées par motif et texte rangé sous ses titres, colonnes comprises ; N3 pour une seule rubrique, vérifiée sur la page |
 | 43 | `reconcile-a-bank-statement-with-a-ledger` | S | à faire |  |  |
 | 44 | `read-a-barcode-from-a-photo` | S | à faire |  |  |
 | 45 | `fix-spelling-and-grammar` | O | à faire |  |  |
