@@ -7,7 +7,7 @@
 | 1 | `check-a-package-suggested-by-an-ai` | O | en ligne | e9bfb53 | N0, lecture du registre : âge, versions, nom proche |
 | 2 | `find-hidden-text-in-a-document` | O | en ligne | 008262e | N0, page dessinée puis comparée à son texte |
 | 3 | `stop-an-ai-agent-running-a-destructive-command` | O | en ligne | 7ba42bf | N0, liste d'autorisés, options comprises, sans shell |
-| 4 | `replace-personal-data-before-a-model-call` | O | brouillon | 7ced3c9 | N2, jetons stables, noms repérés par un petit modèle hébergé ; deux refus : de deux téléphones séparés par « / » ou « - », le second part à moitié en clair |
+| 4 | `replace-personal-data-before-a-model-call` | O | écrite | 65d64e8 | N2, jetons stables, noms repérés par un petit modèle hébergé ; deux refus, reprise à la demande de Florentin, relecteur neuf |
 | 5 | `cap-what-a-user-can-cost-in-ai-calls` | S | en ligne | 6aebffa | N0, réservation conditionnelle dans SQLite |
 | 6 | `detect-secrets-in-source-code` | S | en ligne | df8e9d6 | N0, formats publiés et noms de variables, tout l'historique |
 | 7 | `check-a-release-does-not-expose-source-code` | S | en ligne | 2900038 | N0, lecture de ce qui part vraiment, cartes de source ouvertes |
