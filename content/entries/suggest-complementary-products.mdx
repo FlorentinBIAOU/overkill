@@ -1,0 +1,92 @@
+---
+id: suggest-complementary-products
+family: recommend
+status: draft
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Suggérer des produits complémentaires"
+  en: "Suggest products that go together"
+
+need:
+  fr: "Proposer, à côté d'un article consulté, ce que les clients achètent habituellement avec lui."
+  en: "Offer, next to a viewed item, what customers usually buy along with it."
+
+scenario:
+  fr: "On demande à un modèle quels articles vont avec celui qu’on consulte, à partir de son nom. La question porte pourtant sur ce que vos clients achètent, et la réponse est dans vos commandes. Votre logiciel de boutique a souvent déjà un champ de compléments saisis à la main, chez Shopify comme chez WooCommerce : pour un petit catalogue ou un produit neuf, commencez par là."
+  en: "People ask a model which items go with the one on screen, from its name alone. Yet the question is what your customers buy, and the answer sits in your orders. Your shop software often has a field for hand-picked add-ons already, in Shopify as in WooCommerce: for a small catalogue or a new product, start there."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Comptage des achats conjoints, avec seuils de commandes et de lift"
+      en: "Counting what is bought together, with floors on orders and lift"
+    cost: nul
+    latency: "<1 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr:
+          - "Traitement de vos commandes sur votre infrastructure : le code demande des identifiants de produits, aucun identifiant de client"
+          - "La même table pour tous les visiteurs : aucun profil individuel n’est construit"
+        en:
+          - "Your orders are processed on your own infrastructure: the code asks for product ids, no customer id"
+          - "The same table for every visitor: no individual profile is built"
+    code:
+      python: snippets/suggest-complementary-products/n0.py
+      javascript: snippets/suggest-complementary-products/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Un moulin vu dans quatre commandes ne reçoit rien ; à la cinquième, il reçoit les filtres. Et acheté ensemble ne veut pas dire complémentaire : deux articles vendus en décembre seulement, sans lien entre eux, sortent appariés sur une année de commandes, alors que sur les seules commandes de décembre le code ne propose rien."
+      en: "A grinder seen in four orders gets nothing; at the fifth it gets the filters. And bought together does not mean goes with: two unrelated items sold only in December come out paired over a year of orders, while on December orders alone the code offers nothing."
+    escalate_when:
+      fr: "Il n’y a pas de niveau au-dessus dans cette fiche. Quand trop de pages reviennent sans suggestion, lisez la raison rendue, puis saisissez des compléments à la main, réunissez les variantes d’un produit ou allongez la période ; quand des articles de saison se proposent entre eux, construisez la table par saison."
+      en: "There is no level above this one here. When too many pages come back empty, read the reason returned, then enter add-ons by hand, pool the variants of a product or lengthen the period; when seasonal items start recommending each other, build one table per season."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Un modèle qui compare les voisinages d’achat rapproche les produits de substitution : un test construit deux cafés jamais achetés ensemble, et leurs voisinages les placent en tête l’un de l’autre. Sur le corpus public Online Retail II, une factorisation de la matrice des achats a retrouvé un article de la même commande moins souvent que le comptage."
+      en: "A model that compares purchase neighbourhoods brings substitutes together: a test builds two coffees never bought together, and their neighbourhoods rank each first for the other. On the public Online Retail II dataset, factorising the purchase matrix found another item of the same order less often than counting did."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Comparer des descriptions trouve ce qui se ressemble, pas ce qui s’achète avec. Sur le même corpus, comparer les libellés par TF-IDF a retrouvé un article de la commande moins souvent que le comptage ; aucun encodeur neuronal n’a été essayé."
+      en: "Comparing descriptions finds what looks alike, not what is bought along with it. On the same dataset, comparing item labels with TF-IDF found another item of the order less often than counting did; no neural encoder was tried."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Le besoin porte sur ce que vos clients achètent, et un modèle généraliste ne l’a pas vu : sans vos commandes il devine, et avec elles il faudrait lui faire refaire un comptage. Aucun modèle n’a été appelé pour cette fiche, ses idées pour un produit neuf n’ont donc pas été évaluées."
+      en: "The need is about what your customers buy, and a general model has not seen it: without your orders it guesses, and with them you would be asking it to redo a count. No model was called for this entry, so its ideas for a new product were not assessed."
+
+verdict_rationale:
+  fr: "Compter suffit, et le code dit pourquoi il se tait au lieu de remplir la case au hasard. Sur deux ans de commandes d’un détaillant en ligne dont beaucoup de clients sont des grossistes, ses trois suggestions pour un article d’une commande récente en contenaient un autre près d’une fois sur deux, contre une sur cinq pour les meilleures ventes ; le seuil de lift n’y a rien changé, le minimum de commandes y coûte un peu de réussite, et plus d’une première suggestion sur cinq ressemble à une autre couleur du même objet, à déclarer comme groupe. La table se construit hors ligne, en quelques secondes en JavaScript et une douzaine en Python sur ce corpus ; mlxtend ferait le même comptage pour des ensembles de toute taille."
+  en: "Counting is enough, and the code says why it stays silent instead of filling the slot at random. On two years of orders from an online retailer with many wholesale customers, its three suggestions for one item of a recent order held another item of it nearly half the time, against one in five for best sellers; the lift floor changed nothing there, the minimum number of orders costs a little accuracy, and more than one first suggestion in five looks like another colour of the same object, to be declared as a group. The table is built offline, in a few seconds in JavaScript and about a dozen in Python on that dataset; mlxtend would do the same counting for item sets of any size."
+
+further_reading:
+  - label: "mlxtend — règles d’association : support, confiance, lift"
+    url: "https://rasbt.github.io/mlxtend/user_guide/frequent_patterns/association_rules/"
+  - label: "Shopify — recommandations de produits dans un thème, liées et complémentaires"
+    url: "https://shopify.dev/docs/storefronts/themes/product-merchandising/recommendations"
+  - label: "WooCommerce — produits liés, montées en gamme et ventes croisées"
+    url: "https://woocommerce.com/document/related-products-up-sells-and-cross-sells/"
+
+sources:
+  - label: "Chen, D. (2012). Online Retail II, UCI Machine Learning Repository, licence CC BY 4.0 : « A real online retail transaction data set of two years » ; corpus des mesures de cette fiche, factures d’annulation et lignes hors produit écartées"
+    url: "https://archive.ics.uci.edu/dataset/502/online+retail+ii"
+  - label: "Shopify, documentation des thèmes : « Complementary recommendations need to be manually set up »"
+    url: "https://shopify.dev/docs/storefronts/themes/product-merchandising/recommendations"
+  - label: "WooCommerce : « You choose cross-sells in the product editor »"
+    url: "https://woocommerce.com/document/related-products-up-sells-and-cross-sells/"
+  - label: "mlxtend, guide des règles d’association : « If A and C are independent, the Lift score will be exactly 1 »"
+    url: "https://rasbt.github.io/mlxtend/user_guide/frequent_patterns/association_rules/"
+---

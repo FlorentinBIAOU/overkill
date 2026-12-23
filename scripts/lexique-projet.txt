@@ -705,3 +705,7 @@ Mustache
 Jinja
 Odoo
 stockpyl
+Shopify
+Online
+Retail
+mlxtend
