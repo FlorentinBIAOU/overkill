@@ -54,7 +54,7 @@
 | 48 | `personalise-a-mass-mailing` | S | écrite | 013f413 | N0, gabarit à champs stricts et valeurs de repli ; prépare les messages, n'en envoie aucun |
 | 49 | `anticipate-a-stock-shortage` | S | écrite | 8dc9750 | N0, point de commande et stock de sécurité ; jours de rayon vide écartés de la demande |
 | 50 | `suggest-complementary-products` | S | écrite | 28c663c | N0, achats conjoints avec minimum de commandes et lift ; rien plutôt qu'une suggestion au hasard |
-| 51 | `detect-copied-text-between-documents` | O | à faire |  | remplaçante de la fiche 4 |
+| 51 | `detect-copied-text-between-documents` | O | écrite | 111657c | N0, suites de quatre mots indexées puis prolongées ; montre les passages, ni taux ni accusation ; remplaçante de la fiche 4 |
 
 ## Décisions prises seul
 
