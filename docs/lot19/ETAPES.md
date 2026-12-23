@@ -49,10 +49,10 @@
 | 43 | `reconcile-a-bank-statement-with-a-ledger` | S | acceptée | 5f41214 | N0, centimes exacts, fenêtre de dates, référence citée ; groupes proposés, ambiguïtés signalées |
 | 44 | `read-a-barcode-from-a-photo` | S | acceptée | e00c2af | N0, lignes de balayage EAN-13 et clé de contrôle ; ZXing-C++ cité, non exécuté |
 | 45 | `fix-spelling-and-grammar` | O | acceptée | 970764b | N0, LanguageTool hébergé et liste de noms propres ; il signale, une personne choisit |
-| 46 | `write-alt-text-for-images` | O | refusée | 5ff893f | N3, brouillon relu par une personne ; N0 trie d'abord les images d'après le balisage |
+| 46 | `write-alt-text-for-images` | O | écrite | df3efb7 | N3, brouillon relu par une personne ; N0 trie d'abord les images d'après le balisage |
 | 47 | `gauge-the-sentiment-of-a-customer-review` | S | acceptée | de77c75 | N0 si l'avis porte une note en étoiles ; sans note, le code ne conclut jamais « positif » et renvoie à N1 ou N2 |
-| 48 | `personalise-a-mass-mailing` | S | refusée | 013f413 | N0, gabarit à champs stricts et valeurs de repli ; prépare les messages, n'en envoie aucun |
-| 49 | `anticipate-a-stock-shortage` | S | refusée | 8dc9750 | N0, point de commande et stock de sécurité ; jours de rayon vide écartés de la demande |
+| 48 | `personalise-a-mass-mailing` | S | écrite | 279b9d1 | N0, gabarit à champs stricts et valeurs de repli ; prépare les messages, n'en envoie aucun |
+| 49 | `anticipate-a-stock-shortage` | S | écrite | 43e091e | N0, point de commande et stock de sécurité ; jours de rayon vide écartés de la demande |
 | 50 | `suggest-complementary-products` | S | acceptée | 28c663c | N0, achats conjoints avec minimum de commandes et lift ; rien plutôt qu'une suggestion au hasard |
 | 51 | `detect-copied-text-between-documents` | O | acceptée | 27ad6f3 | N0, suites de quatre mots indexées puis prolongées ; montre les passages, ni taux ni accusation ; remplaçante de la fiche 4 |
 
