@@ -8,13 +8,14 @@
 | 4 | N0 docstring | document sans groupe ou sans texte signalé ; rien trouvé / pas regardé | démontrée | un document sans groupe… ; rien trouvé ne se confond pas… |
 | 5 | N0 docstring | deux versions sortent avec leur date ; l’exception peut tomber au passage suivant | démontrée | deux versions… ; l’exception peut tomber… |
 | 6 | N0 docstring | aucun score ne sépare de façon fiable bonne et mauvaise page | mesurée hors dépôt, plus bas | — |
-| 7 | N3 breaking_point | « Oui, les stagiaires peuvent télétravailler » passe sous la phrase qui dit non ; citation inventée refusée | démontrée | point de rupture : une citation exacte… |
+| 7 | N3 breaking_point | « Oui, les stagiaires peuvent télétravailler » passe sous la phrase qui dit non ; une phrase inventée sans source passe à côté d’une citation juste ; citation inventée refusée | démontrée | point de rupture : une citation exacte… ; une phrase sans source passe… |
 | 8 | N3 docstring | passage interdit absent de la consigne | démontrée | droits : un passage interdit n’entre pas dans la consigne |
-| 9 | N3 docstring | citations, nombres, listes, « trente », unité changée, fragment de phrase | démontrée | une citation inventée… ; un nombre absent… ; les numéros d’une liste… ; un fragment… |
-| 10 | N3 docstring | deux statuts pour « je ne sais pas », sans appel quand il n’y a rien à lire | démontrée | « je ne sais pas » a deux statuts |
+| 9 | N3 docstring | citations, nombres, listes, « trente », unité changée, fragment de phrase | démontrée | une citation inventée… ; un nombre absent… ; un nombre ne se forme pas de deux autres ; un nombre coupé par la citation… ; « six » en lettres… ; les numéros d’une liste… ; un fragment… |
+| 10 | N3 docstring | deux statuts, sans appel quand il n’y a rien à lire ; une phrase d’ignorance citée passe pour une réponse, sans citation elle est refusée | démontrée | « je ne sais pas » a deux statuts ; une phrase d’ignorance n’est un statut que si… |
 | 11 | verdict (R4) | N0 et N3 sur les mêmes questions : N0 rend la phrase qui dit non ; N3 réunit deux pages et peut dire qu’il ne sait pas | démontrée avec un double | verdict : N0 et N3 sur la même question |
 | 12 | verdict, N1, sources | proportions sur WixQA et PIAF | mesurées hors dépôt, plus bas | — |
-| 13 | N2 | deux tiers contre un peu plus de la moitié ; réponses notées entre six et huit dixièmes | lues dans l’article WixQA (tableau 3), non refaites | — |
+| 13 | N2, verdict, sources | huit dixièmes contre un peu plus de sept ; réponses notées d’un peu plus de sept dixièmes à huit et demi | lues dans l’article WixQA, tableau 3 (ExpertWritten), non refaites | — |
+| 14 | N0 docstring | « peut-on télétravailler ? » ne trouve pas « télétravail » | démontrée | le verbe ne trouve pas le nom |
 
 Choix R3. Le premier geste serait LangChain ou LlamaIndex : même enchaînement, et le tutoriel LangChain ne dit rien des
 droits d’accès. Les citations de Claude garantissent des renvois valides ; elles sont nommées dans l’extrait, mais lient
@@ -48,6 +49,22 @@ l’octet ; la consigne N3 aussi, avec emoji, tabulations et fins de ligne Windo
 
 Latence N0 sur ces 15 777 passages, question courte médiane : 66 ms en Python, 37 ms en JavaScript. Question de mille
 caractères : 541 ms et 217 ms, soit plus que la classe affichée ; la docstring le dit. N3 : non mesurée.
+
+## Correction du 23 décembre 2026
+
+- Article WixQA rouvert (arXiv 2505.08643, page 7, légendes sous les tableaux). Tableau 3, ExpertWritten, les questions
+  réelles : rappel 0.72 à 0.73 avec BM25, 0.81 avec e5 ; exactitude 0.72 à 0.85. Tableau 4, Simulated : 0.55, 0.67, 0.63 à
+  0.77 : ce sont ces valeurs que la fiche attribuait aux questions réelles. Sur le tableau 3, l’exactitude avec BM25 (jusqu’à
+  0.83) dépasse le rappel : la phrase « ne comptez pas sur mieux que la recherche » n’est pas soutenue, elle est retirée. Le
+  verdict reste N3 et N2 reste fermé, parce qu’il ne rédige rien ; l’avantage de l’encodeur est plus petit qu’annoncé.
+- « Je ne sais pas » et la phrase sans source : pas de contrôle ajouté, une liste de tournures en manquerait. La promesse est
+  réduite dans la docstring, en deux langues, et la phrase sans source entre dans le point de rupture.
+- Nombres : relevés citation par citation, sans traverser une fin de ligne ni une tabulation, et exigés aussi dans le passage.
+  La citation « 200 euros par an », découpée dans « 1 200 euros par an », est donc refusée ; « 1,200,000 » n’est plus lu « 1,200 ».
+  Le prix : « En 2026 » est refusé sous « 01.03.2026 », refus prudent.
+- Vingt-cinq réponses voisines (barème kilométrique, date, heures, téléphone, tableau, étapes, montants anglais et suisse,
+  entrées de l’avis) : sorties identiques en Python et en JavaScript. Mesures WixQA, PIAF et N1 rejouées : mêmes nombres.
+  Latence sur les 15 777 passages, ce jour : 45 et 23 ms ; mille caractères, 346 et 143 ms.
 
 ## Dix entrées ordinaires
 

@@ -59,8 +59,8 @@ rungs:
   - level: N2
     available: false
     unavailable_reason:
-      fr: "Un encodeur hébergé chez vous retrouve mieux les pages : dans les essais publiés avec le jeu WixQA, non refaits ici, il ramène environ deux tiers de l’information utile, contre un peu plus de la moitié pour la recherche par mots. Mais il rend des passages, pas une réponse : il remplace le classement de N0, il ne rédige rien. La fiche « Chercher dans vos propres documents » en donne le code."
-      en: "An encoder hosted on your side retrieves better: in the trials published with the WixQA dataset, not rerun here, it brings back about two thirds of the useful information, against a little over half for keyword search. But it returns passages, not an answer: it replaces N0’s ranking and writes nothing. The entry “Search in your own documents” has the code."
+      fr: "Un encodeur hébergé chez vous retrouve mieux les pages : dans les essais publiés avec le jeu WixQA, non refaits ici, il ramène, sur de vraies questions, environ huit dixièmes de l’information utile, contre un peu plus de sept pour la recherche par mots. Mais il rend des passages, pas une réponse : il remplace le classement de N0, il ne rédige rien. La fiche « Chercher dans vos propres documents » en donne le code."
+      en: "An encoder hosted on your side retrieves better: in the trials published with the WixQA dataset, not rerun here, it brings back about eight tenths of the useful information on real questions, against a little over seven for keyword search. But it returns passages, not an answer: it replaces N0’s ranking and writes nothing. The entry “Search in your own documents” has the code."
 
   - level: N3
     available: true
@@ -89,15 +89,15 @@ rungs:
       javascript: snippets/answer-questions-from-an-internal-knowledge-base/n3.js
       verification: stubbed
     breaking_point:
-      fr: "Une phrase fausse sous une citation exacte : « Oui, les stagiaires peuvent télétravailler » passe, alors que la phrase citée dit « Le télétravail n’est pas ouvert aux stagiaires ». Le témoin : la même réponse sous une citation inventée est refusée."
-      en: "A false sentence over an exact quote: “Oui, les stagiaires peuvent télétravailler” (yes, interns can work remotely) goes through, although the quoted sentence says remote work is not open to interns. The witness: the same answer over an invented quote is refused."
+      fr: "Le sens n’est pas vérifié : « Oui, les stagiaires peuvent télétravailler » passe sous la phrase exacte qui dit le contraire, et une phrase inventée, sans nombre ni source, passe à côté d’une citation juste. Le témoin : la même réponse sous une citation inventée est refusée."
+      en: "Meaning is not checked: “Oui, les stagiaires peuvent télétravailler” (yes, interns can work remotely) goes through over the exact sentence that says the opposite, and a made-up sentence, with no number and no source, goes through next to a right quote. The witness: the same answer over an invented quote is refused."
     escalate_when:
       fr: "Il n’y a pas de niveau au-dessus. Pour une réponse qui engage la maison, renvoyez vers la personne responsable de la page."
       en: "There is no level above this one. For an answer that commits the organisation, send the reader to the person in charge of the page."
 
 verdict_rationale:
-  fr: "N3, parce que le besoin est une réponse rédigée, et qu’aucune règle ne rédige. Sur deux cents vraies questions de clients, le premier passage de N0 vient de la bonne page un peu moins d’une fois sur trois, les cinq premiers un peu plus d’une fois sur deux, et une question sur quatre demande plusieurs pages. Ne comptez pas sur mieux que la recherche : les auteurs de ce jeu notent leurs réponses rédigées entre six et huit dixièmes. Construisez donc N0 d’abord, et gardez-le en secours : il ne peut pas contredire la page, N3 le peut. S’il suffit à vos lecteurs de lire trois passages, arrêtez-vous à N0 ; sur des questions écrites avec le paragraphe sous les yeux, il tombe juste près de quatre fois sur cinq."
-  en: "N3, because the need is a written answer, and no rule writes one. On two hundred real customer questions, N0’s first passage comes from the right page a little under one time in three, its first five a little over one time in two, and one question in four needs several pages. Do not expect better than the search allows: the dataset’s authors score their written answers between six and eight tenths. So build N0 first and keep it as the fallback: it cannot contradict the page, N3 can. If your readers are happy to read three passages, stop at N0; on questions written with the paragraph in view, it is right close to four times in five."
+  fr: "N3, parce que le besoin est une réponse rédigée, et qu’aucune règle ne rédige. Sur deux cents vraies questions de clients, le premier passage de N0 vient de la bonne page un peu moins d’une fois sur trois, les cinq premiers un peu plus d’une fois sur deux, et une question sur quatre demande plusieurs pages. Un modèle ne rend pas la réponse sûre : sur ces mêmes questions, avec leur propre recherche, les auteurs du jeu font noter leurs réponses rédigées par un modèle, et obtiennent d’un peu plus de sept dixièmes à huit et demi. Construisez donc N0 d’abord, et gardez-le en secours : il ne peut pas contredire la page, N3 le peut. S’il suffit à vos lecteurs de lire trois passages, arrêtez-vous à N0 ; sur une petite base en français, avec des questions écrites le paragraphe sous les yeux, il tombe juste près de quatre fois sur cinq."
+  en: "N3, because the need is a written answer, and no rule writes one. On two hundred real customer questions, N0’s first passage comes from the right page a little under one time in three, its first five a little over one time in two, and one question in four needs several pages. A model does not make the answer safe: on these same questions, with their own search, the dataset’s authors had their written answers graded by a model, and got from a little over seven tenths to eight and a half. So build N0 first and keep it as the fallback: it cannot contradict the page, N3 can. If your readers are happy to read three passages, stop at N0; on a small French collection, with questions written while looking at the paragraph, it is right close to four times in five."
 
 further_reading:
   - label: "Claude — citations, quand le fournisseur extrait lui-même les passages cités"
@@ -110,7 +110,7 @@ further_reading:
 sources:
   - label: "WixQA (téléchargé et utilisé, licence MIT) : 6 221 pages d’aide en anglais et deux cents questions de clients réelles. Avec N0 : bonne page en premier passage 62 fois sur 200, dans les cinq premiers 117 fois ; 52 questions demandent plusieurs pages. Sur les deux cents questions tirées de conversations : 47 et 97. Question préparée la plus proche (N1, TF-IDF) : 34 et 37"
     url: "https://huggingface.co/datasets/Wix/WixQA"
-  - label: "Article WixQA (consulté), questions réelles : rappel du contexte 0.55 avec BM25 et 0.67 avec l’encodeur e5 ; exactitude des réponses rédigées de 0.63 à 0.77 sur 1, notée par un modèle"
+  - label: "Article WixQA (consulté), tableau 3, les deux cents questions réelles : rappel du contexte de 0.72 à 0.73 avec BM25 et 0.81 avec l’encodeur e5 ; exactitude des réponses rédigées de 0.72 à 0.85 sur 1. Tableau 4, questions tirées de conversations : 0.55, 0.67, et de 0.63 à 0.77. Rappel et exactitude sont notés par un modèle"
     url: "https://arxiv.org/abs/2505.08643"
   - label: "PIAF (échantillon de 800 questions, licence MIT) : questions en français écrites à partir du paragraphe, 163 paragraphes. Avec N0, la réponse est dans le premier passage 633 fois"
     url: "https://huggingface.co/datasets/AgentPublic/piaf"

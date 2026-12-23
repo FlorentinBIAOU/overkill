@@ -21,9 +21,10 @@
  *
  * What it does not do: tell which of two versions of a rule is in force (the
  * date is all you get), join two passages, or know that "holiday" and "annual
- * leave" are one thing. Only a final s or x is dropped, for plurals. A document
- * is cut every 1200 characters or so, at the end of a line or of a sentence:
- * the exception to a rule may land in the next passage.
+ * leave" are one thing. Only a final s or x is dropped, for plurals: "can I
+ * telework?" does not find the page that says "teleworking". A document is
+ * cut every 1200 characters or so, at the end of a line or of a sentence: the
+ * exception to a rule may land in the next passage.
  *
  * Every passage is read at each question. On about fifteen thousand of them, a
  * short question keeps to the latency shown on this page; one of a thousand

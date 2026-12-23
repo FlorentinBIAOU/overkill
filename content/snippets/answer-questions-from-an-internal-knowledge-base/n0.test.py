@@ -42,6 +42,14 @@ def test_point_de_rupture_vacances_ne_trouve_pas_conges_payes():
     assert ids("Combien de congés par an ?") == ["conges"]
 
 
+def test_le_verbe_ne_trouve_pas_le_nom():
+    """Docstring : « peut-on télétravailler ? » ne trouve pas la page qui dit « télétravail »."""
+    assert find("Peut-on télétravailler ?", INDEX, ["tous"]) == {"searched": 3, "passages": []}
+    page = build_index([{"id": "a", "title": "Teleworking", "text": "Teleworking is open to all.", "readers": ["tous"]}])
+    assert find("Can I telework?", page, ["tous"])["passages"] == []
+    assert len(find("teleworking", page, ["tous"])["passages"]) == 1
+
+
 def test_le_passage_revient_mot_pour_mot_avec_sa_source():
     assert find("stagiaires", INDEX, ["tous"])["passages"] == [
         {"id": "teletravail", "title": "Télétravail", "updated": "2026-03-02", "readers": ["tous"],

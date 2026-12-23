@@ -40,7 +40,7 @@ CONGES = [{key: BASE[1][key] for key in ("id", "title", "updated", "readers", "t
 GOOD = {"answer": "Vous acquérez 2,5 jours ouvrables par mois.", "quotes": [{"passage": 1, "quote": SENTENCE}]}
 UNKNOWN = {"answer": None, "quotes": []}
 NOT_FOUND = "a quote is not in the passage it names, or is too short to check"
-NEW_NUMBER = "the answer gives a number that none of its quotes carries"
+NEW_NUMBER = "the answer gives a number that is not in both a quote and its passage"
 
 
 def ask(reply, passages=CONGES, question=QUESTION, groups=("tous",)):
@@ -154,6 +154,65 @@ def test_un_nombre_absent_des_citations_est_refuse():
     assert ask(saying("2,5 semaines par mois."))[0]["status"] == "answered"
     # « Only digits are compared: "thirty" is not checked ».
     assert ask(saying("Trente jours par an."))[0]["status"] == "answered"
+
+
+def test_un_nombre_ne_se_forme_pas_de_deux_autres():
+    """« a number made up of two others is refused » : ni entre deux citations, ni en collant une ligne à la suivante."""
+    first, second = "Nombre de jours de congés : 15", "200 euros de prime de vacances"
+    for passages, quotes in (
+        ([{**CONGES[0], "text": first}, {**CONGES[0], "text": second}], [(1, first), (2, second)]),
+        ([{**CONGES[0], "text": f"{first}\n{second}"}], [(1, first), (1, second)]),
+        ([{**CONGES[0], "text": f"{first}\r\n{second}"}], [(1, f"{first} {second}")]),
+        ([{**CONGES[0], "text": f"{first}\t{second}"}], [(1, f"{first}\t{second}")]),
+    ):
+        cited = [{"passage": n, "quote": quote} for n, quote in quotes]
+        with pytest.raises(AnswerNotVerified, match=NEW_NUMBER):
+            ask({"answer": "La prime est de 15 200 euros.", "quotes": cited}, passages)
+    for quotes in ([first, second], [f"{first}\n{second}"]):
+        cited = [{"passage": 1, "quote": quote} for quote in quotes]
+        passages = [{**CONGES[0], "text": f"{first}\n{second}"}]
+        assert ask({"answer": "15 jours, et 200 euros.", "quotes": cited}, passages)[0]["status"] == "answered"
+
+
+def test_un_nombre_coupe_par_la_citation_est_refuse():
+    """La citation « 200 euros par an », découpée dans « 1 200 euros par an », ne porte pas le nombre de la page."""
+    for text in ("Le plafond est de 1 200 euros par an.", "Le plafond est de 1'200 euros par an.", "Le plafond est de 3,200 euros par an."):
+        with pytest.raises(AnswerNotVerified, match=NEW_NUMBER):
+            ask(saying("Le plafond est de 200 euros.", "200 euros par an"), [{**CONGES[0], "text": text}])
+    text = "The budget is 1,200,000 dollars."
+    with pytest.raises(AnswerNotVerified, match=NEW_NUMBER):
+        ask(saying("1,200 dollars.", text), [{**CONGES[0], "text": text}])
+    assert ask(saying("1,200,000 dollars.", text), [{**CONGES[0], "text": text}])[0]["status"] == "answered"
+
+
+def test_le_numero_dune_etape_citee_reste_un_nombre_de_la_page():
+    text = "1. Ouvrez le menu.\n2. Cliquez sur Valider.\n3. Attendez le message."
+    assert ask(saying("À l’étape 3, attendez.", "3. Attendez le message."), [{**CONGES[0], "text": text}])[0]["status"] == "answered"
+
+
+def test_six_en_lettres_et_6_en_chiffres_ne_se_rapprochent_pas():
+    """« "6" is refused when the page writes "six" »."""
+    with pytest.raises(AnswerNotVerified, match=NEW_NUMBER):
+        ask(saying("Après 6 mois.", "ouvert après six mois d’ancienneté"), [BASE[0]])
+
+
+def test_une_phrase_sans_source_passe_a_cote_dune_citation_juste():
+    """« One right quote is enough for the whole answer » ; le point de rupture le dit au lecteur."""
+    said = ("Oui, 2 jours par semaine. Le matériel est fourni par la maison et une prime est versée chaque mois.")
+    result, _ = ask(saying(said, "Le télétravail est ouvert après six mois d’ancienneté, à raison de 2 jours par semaine."), [BASE[0]])
+    assert (result["status"], result["answer"], len(result["sources"])) == ("answered", said, 1)
+
+
+def test_une_phrase_dignorance_nest_un_statut_que_si_le_modele_rend_null():
+    """Docstring : écrite avec une citation, elle passe pour une réponse ; sans citation, elle est refusée."""
+    quote = "Le télétravail est ouvert après six mois d’ancienneté, à raison de 2 jours par semaine."
+    for said in ("Je ne sais pas : les passages ne précisent pas le montant de la prime de télétravail.", "I don't know.",
+                 "La documentation ne le précise pas."):
+        result, _ = ask(saying(said, quote), [BASE[0]], "Quel est le montant de la prime de télétravail ?")
+        assert (result["status"], result["answer"]) == ("answered", said)
+        with pytest.raises(AnswerNotVerified, match="the answer quotes nothing"):
+            ask({"answer": said, "quotes": []}, [BASE[0]])
+    assert ask(UNKNOWN, [BASE[0]])[0]["status"] == "not_in_passages"
 
 
 def test_un_nombre_se_compare_quelle_que_soit_son_ecriture():

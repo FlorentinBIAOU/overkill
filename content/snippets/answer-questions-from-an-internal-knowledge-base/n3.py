@@ -10,19 +10,27 @@ What the code guarantees, whatever the model replies:
 - a passage none of `groups` may read never enters the prompt, so it cannot
   leak into the answer. `groups` comes from your session, not from the request,
   and an answer kept in a cache belongs to those groups only;
-- every quote is found, word for word, in the passage it names. Case,
-  spacing, quotation marks, the kind of dash and bold marks are ignored;
-- every number in the answer stands in one of the quotes, so a sum or a
-  conversion made by the model is refused too. The "1." and "2." of a list
-  are set aside. Only digits are compared: "thirty" is not checked;
-- "I don't know" is a status, never a sentence: `nothing_to_read` means no call
-  was made, `not_in_passages` that the model did not find the answer in them.
+- every quote is found, word for word, in the passage it names. Case, spacing,
+  quotation marks, the kind of dash or apostrophe and Markdown's * _ ` are
+  ignored;
+- every number the answer writes in digits stands in one of the quotes, and in
+  the passage that quote comes from: a sum, a conversion, or a number made up of
+  two others is refused. The "1." and "2." of a list are set aside. "Thirty" is
+  not checked, and "6" is refused when the page writes "six".
 
-What it does not: that the sentence says what its quote says. "Open to
-interns", cut out of "not open to interns", is an exact quote, and "2 weeks"
-passes over a quote that says "2 days". That is why each source carries the
-whole passage: show it under the answer. Nor does it know the exception written
-on a page nobody retrieved, or which version is in force.
+What it does not:
+
+- that every sentence has a quote. One right quote is enough for the whole
+  answer: a second sentence the model made up, with no number, goes through;
+- that a sentence says what its quote says. "Open to interns", cut out of "not
+  open to interns", is an exact quote, and "2 weeks" passes over a quote that
+  says "2 days". That is why each source carries the whole passage: show it
+  under the answer;
+- that "I don't know" comes back as a status. `nothing_to_read` means no call was
+  made, `not_in_passages` that the model replied null, as it is told to. If it
+  writes "The documentation does not say" with a quote instead, the status is
+  `answered`; with no quote, the answer is refused;
+- the exception written on a page nobody retrieved, or which version is in force.
 
 Some providers extract the quotes themselves (Claude calls it citations): their
 pointers are always valid, and the rights and the numbers remain yours to check.
@@ -102,14 +110,14 @@ def answer(question: str, passages: list[dict], groups: list[str], client=None) 
                         "quote": item["quote"], "text": passage["text"]})
     if not sources:
         raise AnswerNotVerified("the answer quotes nothing")
-    if _numbers(reply["answer"]) - _numbers("\n".join(source["quote"] for source in sources)):
-        raise AnswerNotVerified("the answer gives a number that none of its quotes carries")
+    quoted = set().union(*(_numbers(s["quote"]) & _numbers(s["text"], lists=True) for s in sources))
+    if _numbers(reply["answer"]) - quoted:
+        raise AnswerNotVerified("the answer gives a number that is not in both a quote and its passage")
     return {"status": "answered", "answer": reply["answer"].strip(), "sources": sources}
 
 
 def _ask(client, prompt: str) -> dict:
     """The decoded reply. JSON, alone or wrapped whole in one code fence: nothing else is guessed at."""
-    problem = None
     for _ in range(ATTEMPTS):
         try:
             text = client.complete(prompt=prompt, temperature=0).strip()
@@ -131,9 +139,9 @@ def _plain(text: str) -> str:
     return re.sub(r"\s+", "", text).lower()
 
 
-def _numbers(text: str) -> set[str]:
-    """Numbers written in digits, "1 200,5" and "1200.5" being one."""
-    if re.search(r"(?ms)^[ \t]*1[.)]\s.*^[ \t]*2[.)]\s", text):  # a numbered list
+def _numbers(text: str, lists: bool = False) -> set[str]:
+    """Numbers written in digits, "1 200,5" and "1200.5" being one. List numbers count if `lists`."""
+    if not lists and re.search(r"(?ms)^[ \t]*1[.)]\s.*^[ \t]*2[.)]\s", text):  # a numbered list
         text = re.sub(r"(?m)^[ \t]*[0-9]+[.)]\s", "", text)
-    found = re.findall(r"[0-9]{1,3}(?:\s[0-9]{3})+(?![0-9])(?:[.,][0-9]+)?|[0-9]+(?:[.,][0-9]+)?", text)
-    return {re.sub(r"\s", "", number).replace(",", ".") for number in found}
+    found = re.findall(r"[0-9]{1,3}(?:[^\S\r\n\t][0-9]{3})+(?![0-9])(?:[.,][0-9]+)?|[0-9]+(?:[.,'’][0-9]+)*", text)
+    return {re.sub(r"[\s'’]", "", number).replace(",", ".") for number in found}

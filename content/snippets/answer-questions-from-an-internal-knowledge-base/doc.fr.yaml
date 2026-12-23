@@ -28,7 +28,8 @@ n0: |
   Ce qu'il ne fait pas : dire laquelle de deux versions d'une règle s'applique
   (vous n'avez que la date), réunir deux passages, ou savoir que « vacances » et
   « congés payés » sont une même chose. Seul un s ou un x final est retiré, pour
-  les pluriels. Un document est coupé tous les 1200 caractères environ, en fin
+  les pluriels : « peut-on télétravailler ? » ne trouve pas la page qui dit
+  « télétravail ». Un document est coupé tous les 1200 caractères environ, en fin
   de ligne ou de phrase : l'exception à une règle peut tomber dans le passage
   suivant.
 
@@ -50,22 +51,29 @@ n3: |
     session, pas de la requête, et une réponse gardée en cache n'appartient
     qu'à ces groupes ;
   - chaque citation se trouve, mot pour mot, dans le passage qu'elle désigne. La
-    casse, les espaces, les guillemets, le type de tiret et le gras ne comptent
-    pas ;
-  - chaque nombre de la réponse figure dans une des citations : une somme ou une
-    conversion faite par le modèle est donc refusée aussi. Les « 1. » et « 2. »
-    d'une liste sont mis de côté. Seuls les chiffres sont comparés : « trente »
-    n'est pas contrôlé ;
-  - « je ne sais pas » est un statut, jamais une phrase : `nothing_to_read` dit
-    qu'aucun appel n'a été fait, `not_in_passages` que le modèle n'y a pas trouvé
-    la réponse.
+    casse, les espaces, les guillemets, le type de tiret ou d'apostrophe et les
+    signes * _ ` de Markdown ne comptent pas ;
+  - chaque nombre que la réponse écrit en chiffres figure dans une des
+    citations, et dans le passage d'où elle vient : une somme, une conversion ou
+    un nombre formé de deux autres est refusé. Les « 1. » et « 2. » d'une liste
+    sont mis de côté. « Trente » n'est pas contrôlé, et « 6 » est refusé quand la
+    page écrit « six ».
 
-  Ce qu'il ne garantit pas : que la phrase dise ce que dit sa citation. « Ouvert
-  aux stagiaires », découpé dans « n'est pas ouvert aux stagiaires », est une
-  citation exacte, et « 2 semaines » passe sous une citation qui dit « 2 jours ».
-  C'est pour cela que chaque source porte le passage entier : affichez-le sous
-  la réponse. Le code ne connaît pas non plus l'exception écrite sur une page que
-  personne n'a retrouvée, ni la version en vigueur.
+  Ce qu'il ne garantit pas :
+
+  - que chaque phrase ait sa citation. Une seule citation juste suffit pour toute
+    la réponse : une seconde phrase inventée par le modèle, sans nombre, passe ;
+  - qu'une phrase dise ce que dit sa citation. « Ouvert aux stagiaires », découpé
+    dans « n'est pas ouvert aux stagiaires », est une citation exacte, et
+    « 2 semaines » passe sous une citation qui dit « 2 jours ». C'est pour cela
+    que chaque source porte le passage entier : affichez-le sous la réponse ;
+  - que « je ne sais pas » revienne comme un statut. `nothing_to_read` dit
+    qu'aucun appel n'a été fait, `not_in_passages` que le modèle a répondu null,
+    comme on le lui demande. S'il écrit à la place « La documentation ne le
+    précise pas » avec une citation, le statut est `answered` ; sans citation, la
+    réponse est refusée ;
+  - l'exception écrite sur une page que personne n'a retrouvée, ni la version en
+    vigueur.
 
   Certains fournisseurs extraient eux-mêmes les citations (Claude appelle cela
   « citations ») : leurs renvois sont toujours valides, et les droits et les

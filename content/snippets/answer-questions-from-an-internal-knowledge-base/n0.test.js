@@ -33,6 +33,14 @@ test('point de rupture : « vacances » ne trouve pas « congés payés »', () 
   assert.deepEqual(ids('Combien de congés par an ?'), ['conges']);
 });
 
+test('le verbe ne trouve pas le nom', () => {
+  // Docstring : « peut-on télétravailler ? » ne trouve pas la page qui dit « télétravail ».
+  assert.deepEqual(find('Peut-on télétravailler ?', INDEX, ['tous']), { searched: 3, passages: [] });
+  const page = buildIndex([{ id: 'a', title: 'Teleworking', text: 'Teleworking is open to all.', readers: ['tous'] }]);
+  assert.deepEqual(find('Can I telework?', page, ['tous']).passages, []);
+  assert.equal(find('teleworking', page, ['tous']).passages.length, 1);
+});
+
 test('le passage revient mot pour mot avec sa source', () => {
   assert.deepEqual(find('stagiaires', INDEX, ['tous']).passages, [
     { id: 'teletravail', title: 'Télétravail', updated: '2026-03-02', readers: ['tous'], text: BASE[0].text }]);

@@ -38,7 +38,7 @@ const CONGES = [BASE[1]];
 const GOOD = { answer: 'Vous acquérez 2,5 jours ouvrables par mois.', quotes: [{ passage: 1, quote: SENTENCE }] };
 const UNKNOWN = { answer: null, quotes: [] };
 const NOT_FOUND = { constructor: AnswerNotVerified, message: 'a quote is not in the passage it names, or is too short to check' };
-const NEW_NUMBER = { constructor: AnswerNotVerified, message: 'the answer gives a number that none of its quotes carries' };
+const NEW_NUMBER = { constructor: AnswerNotVerified, message: 'the answer gives a number that is not in both a quote and its passage' };
 
 const ask = async (reply, passages = CONGES, question = QUESTION, groups = ['tous']) => {
   const client = new FakeLLM({ response: reply });
@@ -166,6 +166,68 @@ test('un nombre absent des citations est refusé', async () => {
   assert.equal((await ask(saying('2,5 semaines par mois.')))[0].status, 'answered');
   // « Only digits are compared: "thirty" is not checked ».
   assert.equal((await ask(saying('Trente jours par an.')))[0].status, 'answered');
+});
+
+test('un nombre ne se forme pas de deux autres', async () => {
+  // « a number made up of two others is refused » : ni entre deux citations, ni en collant une ligne à la suivante.
+  const [first, second] = ['Nombre de jours de congés : 15', '200 euros de prime de vacances'];
+  const page = (text) => ({ ...CONGES[0], text });
+  for (const [passages, quotes] of [
+    [[page(first), page(second)], [[1, first], [2, second]]],
+    [[page(`${first}\n${second}`)], [[1, first], [1, second]]],
+    [[page(`${first}\r\n${second}`)], [[1, `${first} ${second}`]]],
+    [[page(`${first}\t${second}`)], [[1, `${first}\t${second}`]]],
+  ]) {
+    const cited = quotes.map(([passage, quote]) => ({ passage, quote }));
+    await assert.rejects(ask({ answer: 'La prime est de 15 200 euros.', quotes: cited }, passages), NEW_NUMBER);
+  }
+  for (const quotes of [[first, second], [`${first}\n${second}`]]) {
+    const cited = quotes.map((quote) => ({ passage: 1, quote }));
+    const [result] = await ask({ answer: '15 jours, et 200 euros.', quotes: cited }, [page(`${first}\n${second}`)]);
+    assert.equal(result.status, 'answered');
+  }
+});
+
+test('un nombre coupé par la citation est refusé', async () => {
+  // La citation « 200 euros par an », découpée dans « 1 200 euros par an », ne porte pas le nombre de la page.
+  for (const text of ['Le plafond est de 1 200 euros par an.', 'Le plafond est de 1\'200 euros par an.', 'Le plafond est de 3,200 euros par an.']) {
+    await assert.rejects(ask(saying('Le plafond est de 200 euros.', '200 euros par an'), [{ ...CONGES[0], text }]), NEW_NUMBER);
+  }
+  const text = 'The budget is 1,200,000 dollars.';
+  await assert.rejects(ask(saying('1,200 dollars.', text), [{ ...CONGES[0], text }]), NEW_NUMBER);
+  assert.equal((await ask(saying('1,200,000 dollars.', text), [{ ...CONGES[0], text }]))[0].status, 'answered');
+});
+
+test('le numéro d’une étape citée reste un nombre de la page', async () => {
+  const text = '1. Ouvrez le menu.\n2. Cliquez sur Valider.\n3. Attendez le message.';
+  const [result] = await ask(saying('À l’étape 3, attendez.', '3. Attendez le message.'), [{ ...CONGES[0], text }]);
+  assert.equal(result.status, 'answered');
+});
+
+test('« six » en lettres et 6 en chiffres ne se rapprochent pas', async () => {
+  // « "6" is refused when the page writes "six" ».
+  await assert.rejects(ask(saying('Après 6 mois.', 'ouvert après six mois d’ancienneté'), [BASE[0]]), NEW_NUMBER);
+});
+
+test('une phrase sans source passe à côté d’une citation juste', async () => {
+  // « One right quote is enough for the whole answer » ; le point de rupture le dit au lecteur.
+  const said = 'Oui, 2 jours par semaine. Le matériel est fourni par la maison et une prime est versée chaque mois.';
+  const quote = 'Le télétravail est ouvert après six mois d’ancienneté, à raison de 2 jours par semaine.';
+  const [result] = await ask(saying(said, quote), [BASE[0]]);
+  assert.deepEqual([result.status, result.answer, result.sources.length], ['answered', said, 1]);
+});
+
+test('une phrase d’ignorance n’est un statut que si le modèle rend null', async () => {
+  // Docstring : écrite avec une citation, elle passe pour une réponse ; sans citation, elle est refusée.
+  const quote = 'Le télétravail est ouvert après six mois d’ancienneté, à raison de 2 jours par semaine.';
+  for (const said of ['Je ne sais pas : les passages ne précisent pas le montant de la prime de télétravail.', 'I don\'t know.',
+    'La documentation ne le précise pas.']) {
+    const [result] = await ask(saying(said, quote), [BASE[0]], 'Quel est le montant de la prime de télétravail ?');
+    assert.deepEqual([result.status, result.answer], ['answered', said]);
+    await assert.rejects(ask({ answer: said, quotes: [] }, [BASE[0]]),
+      { constructor: AnswerNotVerified, message: 'the answer quotes nothing' });
+  }
+  assert.equal((await ask(UNKNOWN, [BASE[0]]))[0].status, 'not_in_passages');
 });
 
 test('un nombre se compare quelle que soit son écriture', async () => {
