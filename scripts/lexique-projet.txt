@@ -674,3 +674,11 @@ relay
 addy
 crawlers
 xls
+Harbour
+Foods
+Europass
+Northgate
+Logistics
+Operations
+Analyst
+structured

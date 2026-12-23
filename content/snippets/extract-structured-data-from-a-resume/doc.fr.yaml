@@ -1,0 +1,73 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+# Une clé par niveau quand les deux langages disent la même chose, une clé par
+# fichier — « n1.js » — quand ils diffèrent. Le code, lui, n'est pas traduit.
+
+n0: |
+  Lire un CV : les coordonnées par motif, tout le reste sous son propre titre.
+
+  Niveau N0. Aucun modèle, aucun service, aucun avis : ce code lit ce que la
+  page dit, et ne note, ne classe ni ne trie personne.
+
+  Un CV n'a pas de format, mais il a des titres, et les titres portent la mise
+  en page. Le texte est coupé en morceaux avec leur position ; une barre
+  latérale compte pour une colonne quand ses titres partent de la même
+  verticale et que peu de morceaux la traversent, si bien qu'un titre
+  simplement centré n'en ouvre aucune. Chaque morceau va ensuite sous le dernier
+  titre au-dessus de lui dans sa propre colonne. `pdftotext -layout`, lui,
+  imprime la barre latérale et le texte principal sur les mêmes lignes. Deux
+  colonnes qui commencent sous une partie en pleine largeur ne sont pas
+  distinguées : c'est le point de rupture de cette fiche.
+
+  Un titre se reconnaît à ses mots, en français ou en anglais. Dès que deux
+  titres partagent une police, un corps et une casse que le texte courant
+  n'emploie pas, une ligne seule dans ce style est un titre aussi, quoi qu'elle
+  dise : « Mes engagements » ferme la rubrique des compétences au lieu d'y être
+  versé. Son genre est alors `other`. Imprimé comme le texte courant, il n'est
+  pas vu, et ses lignes restent dans la rubrique du dessus. Des intitulés de
+  poste imprimés comme les titres ouvrent chacun leur rubrique. Des titres côte
+  à côte sur une ligne donnent une seule rubrique de genre `mixed`, avec une
+  tabulation entre les colonnes.
+
+  Ce qui revient est le texte tel qu'il est écrit, ligne par ligne, avec une
+  tabulation là où la page laisse un vide. Les postes ne sont pas découpés en
+  intitulé, employeur et dates, et le nom n'est pas deviné : il est parmi les
+  lignes de la rubrique `header`, au-dessus du premier titre.
+
+  Un numéro sans indicatif est lu dans la `region` que vous passez, et
+  `assumed_region` le dit : 01 97 est un début valable en France comme au Bénin.
+  Chaque coordonnée nomme sa rubrique, parce qu'une adresse trouvée sous
+  « Références » est celle de quelqu'un d'autre. Une ligne qui porte un @ ou
+  huit chiffres et n'a donné aucune coordonnée va dans `to_check`, et
+  `not_found` liste les genres qu'aucun titre n'a annoncés.
+
+  Il ne lit que le PDF, et lève une erreur sur le reste : exportez d'abord un
+  fichier Word en PDF. Un lien caché derrière un mot ou une icône n'est pas
+  rendu, et un texte caché est lu comme le reste. Une page scannée n'a pas de
+  texte, et `reason` le dit. Un PDF Europass peut porter ses données dans un
+  fichier XML joint : quand il est là, lisez-le plutôt. La lecture du PDF prend
+  presque tout le temps : un CV dense de plusieurs pages coûte plus que la
+  classe annoncée par la fiche, surtout en Python.
+
+n3: |
+  Demander à un modèle généraliste de découper une rubrique de CV en entrées
+  datées.
+
+  Niveau N3. N0 sait déjà quelles lignes sont les postes et lesquelles sont les
+  formations. Ce qu'il ne sait pas, c'est que « Harbour Foods » est un employeur
+  et « Data Assistant » un intitulé de poste. C'est la seule étape demandée au
+  modèle, et rien d'autre : ni note, ni classement, ni avis sur la personne.
+
+  Envoyez les lignes de la rubrique `experience` ou `education`, pas le CV
+  entier : le nom et les coordonnées n'ont rien à faire dans cette question.
+
+  Le modèle répond avec les numéros des lignes que chaque entrée couvre, et le
+  code vérifie sur la page. Une valeur qui n'est pas écrite sur ces lignes, mot
+  pour mot, est vidée et listée dans `refused`. Une ligne qu'aucune entrée ne
+  réclame revient dans `uncovered` : c'est ainsi qu'un poste oublié se voit. Une
+  ligne que deux entrées réclament est dans `shared`, parce que la vérification
+  ne vaut que ce que valent les lignes données. Ce qui n'est pas vérifié, c'est
+  le sens : un employeur rangé comme intitulé de poste est sur la bonne ligne,
+  et passe.
+
+  Quand le fournisseur ne répond pas, ce code lève une erreur : gardez les
+  lignes que N0 a rendues.

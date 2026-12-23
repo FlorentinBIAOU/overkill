@@ -1,0 +1,127 @@
+---
+id: extract-structured-data-from-a-resume
+family: extract
+status: draft
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Extraire les informations d’un CV"
+  en: "Extract the details held in a CV"
+
+need:
+  fr: "Récupérer les coordonnées, les expériences, les formations et les compétences d’une candidature reçue en fichier."
+  en: "Recover the contact details, jobs, studies and skills from an application received as a file."
+
+scenario:
+  fr: "On envoie volontiers le CV entier à un modèle, nom, adresse et téléphone compris, pour remplir un formulaire. Une adresse électronique et un numéro se lisent pourtant par motif, et les intitulés d’un CV disent déjà où commencent les expériences, les formations et les compétences. La vraie difficulté est la mise en page : une barre latérale lue à travers mélange les langues et les emplois. Cette fiche extrait ce qui est écrit ; elle ne note, ne classe et n’écarte personne."
+  en: "The usual move is to send the whole CV to a model, name, address and phone number included, to fill in a form. Yet an email address and a phone number can be read by pattern, and a CV’s own headings already say where the jobs, the studies and the skills begin. The hard part is the layout: read straight across, a sidebar mixes languages with jobs. This entry extracts what is written; it scores, ranks and rejects nobody."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Coordonnées par motif, puis texte rangé sous les titres de chaque colonne"
+      en: "Contact details by pattern, then text filed under the headings of each column"
+    cost: nul
+    latency: "~100 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: library
+      footprint: negligible
+      regulatory:
+        fr:
+          - "Traitement de données personnelles de candidats sur votre infrastructure ; les coordonnées de tiers cités en référence en font partie"
+          - "L’annexe III du règlement européen sur l’IA, point 4, vise les systèmes d’IA destinés à analyser et filtrer les candidatures ou à évaluer les candidats ; ce niveau n’emploie aucun modèle et ne rend aucun avis"
+        en:
+          - "Processing of candidates’ personal data on your own infrastructure; the contact details of referees are part of it"
+          - "Annex III of the EU AI Act, point 4, covers AI systems meant to analyse and filter job applications or to evaluate candidates; this level uses no model and gives no opinion"
+    code:
+      python: snippets/extract-structured-data-from-a-resume/n0.py
+      javascript: snippets/extract-structured-data-from-a-resume/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Deux colonnes qui commencent sous une partie en pleine largeur se mélangent sans alerte : « Chorale » sort sous « Langues », alors qu’une barre latérale sur toute la hauteur est bien séparée. Et un poste reste une ligne : « Harbour Foods — Data Assistant » ne dit pas lequel est l’employeur."
+      en: "Two columns that begin under a full-width part get mixed with no warning: “Chorale” comes out under “Langues”, while a sidebar running the full height is kept apart. And a job stays one line: “Harbour Foods — Data Assistant” does not say which one is the employer."
+    escalate_when:
+      fr: "Votre formulaire a des cases séparées pour l’intitulé, l’employeur et les dates, et quelqu’un les recopie à la main depuis les lignes extraites."
+      en: "Your form has separate boxes for the job title, the employer and the dates, and somebody copies them by hand from the extracted lines."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Un classifieur de lignes s’entraîne sur des CV annotés, donc sur les données personnelles de vrais candidats, et il rendrait le nom de la rubrique, que le titre imprimé donne déjà. Il ne dirait pas mieux que N0 lequel est l’employeur dans « Harbour Foods — Data Assistant »."
+      en: "A line classifier is trained on labelled CVs, that is, on the personal data of real candidates, and it would return the name of the section, which the printed heading already gives. It would do no better than N0 at saying which one is the employer in “Harbour Foods — Data Assistant”."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Un modèle d’entités repère des passages, pas des postes : `gliner_multi-v2.1`, multilingue, rend une liste de textes étiquetés, sans dire quelle date va avec quel employeur. Le modèle spécialisé `resume-ner-bert-v2` se dit réservé aux CV en anglais, et le paquet `pyresparser` n’a pas eu de version depuis décembre 2019. Cités d’après leurs fiches, non essayés ici."
+      en: "An entity model finds spans, not jobs: `gliner_multi-v2.1`, which is multilingual, returns a list of labelled texts and does not say which date goes with which employer. The specialised `resume-ner-bert-v2` describes itself as meant for English CVs only, and the `pyresparser` package has had no release since December 2019. Quoted from their own pages, not tried here."
+
+  - level: N3
+    available: true
+    name:
+      fr: "Découpage d’une seule rubrique par un modèle, chaque valeur retrouvée dans la page"
+      en: "One section split by a model, every value found again on the page"
+    cost: modéré
+    latency: ">1 s"
+    risks:
+      data_egress: third-party
+      deterministic: false
+      testability: hard
+      vendor_lock: provider
+      footprint: high
+      regulatory:
+        fr:
+          - "Transfert à un sous-traitant du parcours d’un candidat, avec l’encadrement contractuel que cela suppose ; retirer le nom ne rend pas un parcours anonyme"
+          - "L’annexe III du règlement européen sur l’IA, point 4, range parmi les systèmes à haut risque ceux destinés à analyser et filtrer les candidatures ou à évaluer les candidats ; ces règles s’appliquent à partir du 2 décembre 2027"
+          - "Localisation du traitement à vérifier auprès du fournisseur"
+        en:
+          - "Transfer of a candidate’s career history to a processor, with the contractual framing that implies; removing the name does not make a career anonymous"
+          - "Annex III of the EU AI Act, point 4, lists as high-risk the systems meant to analyse and filter job applications or to evaluate candidates; those rules apply from 2 December 2027"
+          - "Processing location to be confirmed with the provider"
+    code:
+      python: snippets/extract-structured-data-from-a-resume/n3.py
+      javascript: snippets/extract-structured-data-from-a-resume/n3.js
+      verification: stubbed
+    breaking_point:
+      fr: "Le code vérifie que chaque valeur est écrite sur les lignes citées, pas ce qu’elle veut dire : « Harbour Foods » rendu comme intitulé de poste passe, alors qu’un employeur absent de ces lignes est vidé et listé."
+      en: "The code checks that every value is written on the lines quoted, not what it means: “Harbour Foods” returned as a job title gets through, while an employer missing from those lines is emptied and listed."
+    escalate_when:
+      fr: "Il n’y a pas de niveau au-dessus : faites relire les champs par le candidat, qui sait lequel est son employeur."
+      en: "There is no level above this one: have the candidate check the fields, since they know which one is their employer."
+
+verdict_rationale:
+  fr: "N0, parce que les coordonnées et les rubriques sont déjà écrites sur la page : le code les rend telles quelles, dit quelle rubrique il n’a pas trouvée, et le CV ne sort pas de chez vous. Il ne découpe pas les postes, et là le modèle est le bon choix : « Harbour Foods — Data Assistant » demande de savoir ce qu’est un employeur, pas une règle de plus. N’y envoyez alors que la rubrique concernée, sans le nom ni les coordonnées. Aucun des deux niveaux n’a été mesuré sur de vrais CV : ceux des essais sont inventés, et le modèle n’a pas été appelé."
+  en: "N0, because the contact details and the sections are already written on the page: the code returns them as they stand, says which section it did not find, and the CV stays with you. It does not split the jobs, and there the model is the right choice: “Harbour Foods — Data Assistant” takes knowing what an employer is, not one more rule. When you get there, send only the section concerned, without the name or the contact details. Neither level has been measured on real CVs: the ones used here are made up, and the model was not called."
+
+further_reading:
+  - label: "pdfplumber — mots, positions et polices d’un PDF"
+    url: "https://github.com/jsvine/pdfplumber"
+  - label: "JSON Resume — un schéma ouvert pour ranger un CV une fois extrait"
+    url: "https://jsonresume.org/schema"
+  - label: "Europass Candidate XML — description non officielle du fichier joint aux PDF Europass"
+    url: "https://github.com/J0ker98/europass-cv"
+
+sources:
+  - label: "pdfplumber, licence MIT : « Works best on machine-generated, rather than scanned, PDFs »"
+    url: "https://github.com/jsvine/pdfplumber"
+  - label: "python-phonenumbers : la région est nécessaire pour un numéro qui n’est pas au format international"
+    url: "https://github.com/daviddrysdale/python-phonenumbers"
+  - label: "Commission européenne, AI Act Service Desk, annexe III, point 4 : « to analyse and filter job applications, and to evaluate candidates »"
+    url: "https://ai-act-service-desk.ec.europa.eu/en/ai-act/annex-3"
+  - label: "Commission européenne, cadre réglementaire sur l’IA : les règles des systèmes à haut risque des domaines sensibles « will apply from 2 December 2027 »"
+    url: "https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai"
+  - label: "Carte de gliner_multi-v2.1 : Apache-2.0, multilingue, chaque entité porte un texte et une étiquette"
+    url: "https://huggingface.co/urchade/gliner_multi-v2.1"
+  - label: "Carte de resume-ner-bert-v2 : « Currently optimized for English resumes only »"
+    url: "https://huggingface.co/yashpwr/resume-ner-bert-v2"
+  - label: "PyPI, pyresparser 1.0.6 : publié le 15 décembre 2019, GPLv3"
+    url: "https://pypi.org/project/pyresparser/"
+  - label: "europass-cv, projet non officiel : le fichier de données est « embedded as attachment.xml in every PDF the editor exports »"
+    url: "https://github.com/J0ker98/europass-cv"
+---
