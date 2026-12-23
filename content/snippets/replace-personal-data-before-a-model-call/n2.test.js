@@ -173,6 +173,23 @@ test('les trois étiquettes sont remplacées et les autres ignorées', async () 
   assert.equal((await swapOutWithModel('Lyon, Acme, mardi', { model }))[0], '[PLACE_1], [ORG_1], mardi');
 });
 
+test('un téléphone de huit chiffres groupés est remplacé ici aussi', async () => {
+  for (const [text, expected] of [
+    ["Bonjour, je suis à Lomé, rappelez-moi au 90 12 34 56. Merci", "Bonjour, je suis à Lomé, rappelez-moi au [PHONE_1]. Merci"],
+    ["Tél. 76 12 34 56 (Bamako)", "Tél. [PHONE_1] (Bamako)"],
+    ["Tél : 70 12 34 56 / 78 65 43 21", "Tél : [PHONE_1] / [PHONE_2]"],
+    ["Tunis : 20 123 456", "Tunis : [PHONE_1]"],
+    ["My number is 20 12 34 56, I live in Copenhagen", "My number is [PHONE_1], I live in Copenhagen"],
+    ["Call me on 8123 4567 tomorrow", "Call me on [PHONE_1] tomorrow"],
+    ["+228 90 12 34 56", "[PHONE_1]"],
+    ["Sénégal 77 123 45 67", "Sénégal [NUMBER_1]"],
+  ]) {
+    const [safe, vault] = await n2.swapOutWithModel(text, { model: async () => [] });
+    assert.equal(safe, expected);
+    assert.equal(putBack(safe, vault).text, text);
+  }
+});
+
 test("production : la fin d'un long texte est lue", async () => {
   const seen = [];
   const model = async (window) => {

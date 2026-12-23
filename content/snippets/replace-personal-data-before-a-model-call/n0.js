@@ -11,12 +11,21 @@
  * numbers of France and the United States) and what you already know: pass the
  * names and addresses of the customer record in `known`.
  *
+ * A phone number with no country code has eight digits in some forty countries. It
+ * is seen when grouped as people write it there: "90 12 34 56", "20 123 456",
+ * "412 34 567", "34 10 1234", "8123 4567". Some writings are too ambiguous and go
+ * out in clear: eight digits stuck together ("90123456") or grouped otherwise
+ * ("99 123456", "2222-1234"), those that read as a year or an amount
+ * ("2012 3456", "20 123 000"), and any shorter number. Write the country code
+ * ("+228 90123456") or pass the number in `known`. Conversely, a list such as
+ * "12 15 09 18" becomes a token, unless "scores", "marks" or "sizes" announces it.
+ *
  * Two values that touch, or have only a "/" or a "-" between them, are both
  * replaced, sometimes under one token. What reads as a date or a dated reference
  * ("2026-0417") is left alone, even inside a phone number ("030 12 10 1985").
  * Part of the data also stays in clear in "06 12 34 56 78 or 79", in
- * "claire/paul@example.org", in a number written with commas or cut by a line
- * break, in an IBAN whose letters are in lower case, and when a known value is
+ * "claire/paul@example.org", in a number written with commas, tabs or
+ * double spaces, or cut by a line break, in an IBAN whose letters are in lower case, and when a known value is
  * stuck to another word ("Claire FontainePaul") or a known address to a figure.
  *
  * Each word of a person's name is also looked for on its own, with two limits: a
@@ -44,14 +53,21 @@ const EDGE = '(?:(?<!\\p{L})|(?!\\p{L}))(?:(?<!\\p{Nd})|(?!\\p{Nd}))';
 // TIGHT is a space, a dot, a hyphen or one of the longer dashes from ‐ to ―; WIDE adds the slash and the brackets.
 const [TIGHT, WIDE] = ['[ .‐-―-]', '[ ./()‐-―-]{0,3}'];
 // 01/02/2026, 2026-02-01, 01/02/26, 02/2026 or invoice 2026-0417: two in a row have as many digits as a number.
-const DATE = '(?<!\\d)(?:[0-3]?\\d[ ./-][0-3]?\\d[ ./-](?:19|20)\\d\\d|(?:19|20)\\d\\d[./-][01]\\d[./-]\\d\\d|(?<!\\d/)(?:[0-3]?\\d/[0-3]?\\d/\\d\\d|[01]?\\d/(?:19|20)\\d\\d)(?![ ./]\\d)'
+const DATE = '(?<!\\d)(?:(?:[0-2]?\\d|3[01])[ ./-](?:[0-2]?\\d|3[01])[ ./-](?:19|20)\\d\\d|(?:19|20)\\d\\d[./-][01]\\d[./-]\\d\\d|(?<!\\d/)(?:(?:[0-2]?\\d|3[01])/(?:[0-2]?\\d|3[01])/\\d\\d|[01]?\\d/(?:19|20)\\d\\d)(?![ ./]\\d)'
   + '|(?<![\\d)][ ./-])(?<!\\d\\))(?:19|20)\\d\\d-\\d{4}(?![ .-]?\\d))(?!\\d)';
 // The two shapes whose end is known, French 2-2-2-2-2 and North American 3-3-4: the next number starts after them.
 const SHAPE = `(?<!\\d)(?:0[1-9](?:${TIGHT}?\\d\\d){4}|(?:1${TIGHT})?\\(?\\d{3}\\)?${TIGHT}\\d{3}${TIGHT}\\d{4})(?!\\d)`;
 const NEW = `${DATE}|${SHAPE}`;
 // A digit, or the A or B of a French social security number from Corsica, as in 1 85 05 2A 006 084.
 const DIGIT = `(?:\\d|(?<=2)[ABab](?=${TIGHT}?\\d))`;
-const MORE = `(?:${WIDE}(?!${NEW})${DIGIT})`;
+// Eight digits, the whole number in some forty countries, grouped as libphonenumber groups them: 90 12 34 56, 34 10 1234,
+// 20 123 456, 412 34 567, 8123 4567. An amount, a time or a year has as many digits: what is written around them tells.
+const MONEY = '(?:[€$£%]|(?:EUR|USD|GBP|FCFA|CFA|XOF|XAF|GNF|TND|DT|F|euros?|francs?|dollars?|dinars?|pounds?)(?![\\w]))';
+const GROUPS = [' ', '\\.', '[‐-―-]'].map((s) => `\\d\\d${s}(?:\\d\\d${s}(?:\\d\\d${s}\\d\\d|\\d{4})|\\d{3}${s}\\d{3})|\\d{3}${s}\\d\\d${s}\\d{3}`).join('|');
+const SHORT = `(?<!\\d)(?!${DATE})(?:${GROUPS}|(?!19|20)[1-9]\\d{3} \\d{4})(?!\\d|:\\d|,\\d\\d?(?![ .]?\\d)| ?h[\\d ]| ?${MONEY})(?!${TIGHT}?(?!${NEW})${DIGIT})`;
+// Left alone: an amount after its currency or in round thousands, a list announced by its word, match scores (21-19 18-21).
+const PLAIN = `(?:${MONEY} ?\\d\\d[ .]\\d{3}[ .]\\d{3}|(?<!\\d)\\d\\d[ .]\\d{3}[ .]000|(?:[Ss]cores?|[Nn]otes?|[Mm]arks|[Tt]ailles?|[Ss]izes?)[ :]{1,3}\\d\\d(?: \\d\\d){3}|(?<!\\d)(?:\\d|[1-9]\\d)-\\d\\d?(?: \\d\\d?-\\d\\d?)+)(?![ .-]?\\d)`;
+const TAIL = `(?:${WIDE}(?!${NEW}|${SHORT})${DIGIT})*`;
 const [IBAN, IBAN_END] = ['(?<![A-Za-z0-9])[A-Za-z]{2}\\d\\d(?:[ .-]?[A-Z0-9]){11}', '[A-Z0-9]*(?:(?![A-Za-z0-9])|(?<=\\d)(?=[A-Za-z]))'];
 // \d and \w for every alphabet, as Python reads them; \w is always written inside brackets.
 const pattern = (source) => new RegExp(source.replaceAll('\\d', '\\p{Nd}').replaceAll('\\w', '\\p{L}\\p{N}_'), 'gu');
@@ -63,8 +79,9 @@ const PATTERNS = [
   ['IBAN', pattern(`(?<=[A-Za-z0-9])[A-Z]{2}\\d\\d(?:[ .-]?[A-Z0-9]){11,30}${IBAN_END}`)], // stuck to what comes before
   // Read from left to right: a date is stepped over, then a phone starts with 0, 00, + or a "(415)", or has a known shape.
   // A run stops where a new number or a date starts, then, if that left it too short, goes on. Digits left behind join it.
-  ['NUMBER', pattern(`(?<DATE>${DATE})|(?<PHONE>(?:${SHAPE}|(?:\\+|(?<!\\d)0|\\((?=\\d{3}\\)[ .-]?\\d{3}))${MORE}{8}|(?:\\+|(?<!\\d)00)(?:${WIDE}${DIGIT}){8,}|(?<!\\d)0(?:${WIDE}(?!${DATE})${DIGIT}){8,})${MORE}*)`
-      + `|(?<!\\d)\\d(?:(?:${TIGHT}?(?!${NEW})${DIGIT}){8,}|(?:${TIGHT}?(?!${DATE})${DIGIT}){8,})${MORE}*`)],
+  ['NUMBER', pattern(`(?<DATE>${DATE}|${PLAIN})|(?<PHONE>(?:${SHAPE}|${SHORT}|(?:\\+|(?<!\\d)(?!000)0|\\((?=\\d{3}\\)[ .-]?\\d{3}))(?:${WIDE}(?!${NEW})${DIGIT}){8}`
+      + `|(?:\\+|(?<!\\d)(?!000)00)(?:${WIDE}${DIGIT}){8,}|(?<!\\d)(?!000)0(?:${WIDE}(?!${DATE})${DIGIT}){8,})${TAIL})`
+      + `|(?<!\\d)\\d(?:(?:${TIGHT}?(?!${NEW})${DIGIT}){8,}|(?:${TIGHT}?(?!${DATE})${DIGIT}){8,})${TAIL}`)],
 ];
 // Models escape brackets in Markdown, or change the case: both are read back.
 const TOKEN = /\\?\[([A-Za-z]+)\\?_(\d+)\\?\]/g;
@@ -74,12 +91,11 @@ const SMALL_WORDS = 'al an as au da de del den der des di do du el en et go he i
 
 /** The text without accents or invisible characters, and where each character came from. */
 function fold(text) {
-  let [plain, index, origin] = ['', 0, []];
-  for (const char of text) {
+  let [plain, origin] = ['', []];
+  for (const { index, 0: char } of text.matchAll(/./gsu)) {
     const kept = char.normalize('NFKD').replace(/[\p{Mn}\p{Cf}]/gu, '');
     plain += kept;
     for (let i = 0; i < kept.length; i += 1) origin.push(index);
-    index += char.length;
   }
   return [plain, [...origin, text.length]];
 }
@@ -94,7 +110,8 @@ function needles(value, kind) {
     if (SMALL_WORDS.includes(low)) found.push([`(?:${low[0].toUpperCase()}${low.slice(1)}|${word.toUpperCase()})`, 'gu']);
     else if ([...word].length > 1 && !TITLES.includes(low)) found.push([word, 'giu']);
   }
-  return found.map(([needle, flags]) => [label, new RegExp(EDGE + needle + EDGE, flags)]);
+  // Python takes the Turkish dotless ı for an i when it ignores case; here the pattern has to say it.
+  return found.map(([needle, flags]) => [label, new RegExp(EDGE + (flags === 'gu' ? needle : needle.replace(/[Iiı]/g, '[Iiı]')) + EDGE, flags)]);
 }
 
 const nameOf = (match) => `[${match[1].toUpperCase()}_${match[2]}]`;
@@ -121,20 +138,16 @@ export function swapOut(text, known = {}, vault = {}) {
     const value = text.slice(start, end);
     if (!tokens.has(value)) {
       do counts[kind] = (counts[kind] ?? 0) + 1; while (taken.has(`[${kind}_${counts[kind]}]`));
-      tokens.set(value, `[${kind}_${counts[kind]}]`);
-      issued.set(tokens.get(value), value);
+      issued.set(tokens.set(value, `[${kind}_${counts[kind]}]`).get(value), value);
     }
-    out += text.slice(last, start) + tokens.get(value);
-    last = end;
+    [out, last] = [out + text.slice(last, start) + tokens.get(value), end];
   }
   return [out + text.slice(last), Object.fromEntries(issued)];
 }
 
 /** Returns the text, the tokens the answer dropped, and those the vault never issued. */
 export function putBack(answer, vault) {
-  const issued = new Map(Object.entries(vault));
-  const seen = new Set([...answer.matchAll(TOKEN)].map(nameOf));
+  const [issued, seen] = [new Map(Object.entries(vault)), new Set([...answer.matchAll(TOKEN)].map(nameOf))];
   const text = answer.replace(TOKEN, (...match) => issued.get(nameOf(match)) ?? match[0]);
-  const missing = [...issued.keys()].filter((token) => !seen.has(token));
-  return { text, missing, unknown: [...seen].filter((token) => !issued.has(token)).sort() };
+  return { text, missing: [...issued.keys()].filter((token) => !seen.has(token)), unknown: [...seen].filter((token) => !issued.has(token)).sort() };
 }

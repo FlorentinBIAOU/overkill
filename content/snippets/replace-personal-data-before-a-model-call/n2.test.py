@@ -175,6 +175,22 @@ def test_les_trois_etiquettes_sont_remplacees_et_les_autres_ignorees():
     assert swap_out_with_model("Lyon, Acme, mardi", model=model)[0] == "[PLACE_1], [ORG_1], mardi"
 
 
+def test_un_telephone_de_huit_chiffres_groupes_est_remplace_ici_aussi():
+    """Le modèle n'étiquette pas les numéros : ce sont les motifs de N0 qui le font."""
+    for text, expected in [
+        ("Bonjour, je suis à Lomé, rappelez-moi au 90 12 34 56. Merci", "Bonjour, je suis à Lomé, rappelez-moi au [PHONE_1]. Merci"),
+        ("Tél. 76 12 34 56 (Bamako)", "Tél. [PHONE_1] (Bamako)"),
+        ("Tél : 70 12 34 56 / 78 65 43 21", "Tél : [PHONE_1] / [PHONE_2]"),
+        ("Tunis : 20 123 456", "Tunis : [PHONE_1]"),
+        ("My number is 20 12 34 56, I live in Copenhagen", "My number is [PHONE_1], I live in Copenhagen"),
+        ("Call me on 8123 4567 tomorrow", "Call me on [PHONE_1] tomorrow"),
+        ("+228 90 12 34 56", "[PHONE_1]"),
+        ("Sénégal 77 123 45 67", "Sénégal [NUMBER_1]"),
+    ]:
+        safe, vault = swap_out_with_model(text, model=lambda window: [])
+        assert safe == expected and put_back(safe, vault)["text"] == text
+
+
 def test_production_la_fin_d_un_long_texte_est_lue():
     """Le modèle ne lit que 512 jetons : aucune fenêtre ne dépasse 500 caractères, et un nom à cheval est vu."""
     seen = []

@@ -15,12 +15,23 @@ n0.py: |
   cartes et les numéros de sécurité sociale français et américains) et ce que vous
   connaissez déjà : passez les noms et adresses de la fiche client dans `known`.
 
+  Un numéro de téléphone sans indicatif a huit chiffres dans une quarantaine de
+  pays. Il est vu quand il est groupé comme on l'y écrit : « 90 12 34 56 »,
+  « 20 123 456 », « 412 34 567 », « 34 10 1234 », « 8123 4567 ». Certaines écritures
+  sont trop ambiguës et partent en clair : huit chiffres collés (« 90123456 ») ou
+  groupés autrement (« 99 123456 », « 2222-1234 »), ceux qui se lisent comme une
+  année ou un montant (« 2012 3456 », « 20 123 000 »), et tout numéro plus court.
+  Écrivez l'indicatif (« +228 90123456 ») ou passez le numéro dans `known`. À
+  l'inverse, une liste comme « 12 15 09 18 » devient un jeton, sauf si « scores »,
+  « notes » ou « tailles » l'annonce.
+
   Deux coordonnées collées, ou séparées par un simple « / » ou « - », sont
   remplacées toutes les deux, parfois sous un seul jeton. Ce qui se lit comme une
   date ou une référence datée (« 2026-0417 ») reste en place, même dans un numéro
   de téléphone (« 030 12 10 1985 »). Une partie de la donnée reste aussi en clair
   dans « 06 12 34 56 78 ou 79 », dans « claire/paul@example.org », dans un numéro
-  écrit avec des virgules ou coupé par un retour à la ligne, dans un IBAN dont les
+  écrit avec des virgules, des tabulations ou des espaces doubles, ou coupé par un
+  retour à la ligne, dans un IBAN dont les
   lettres sont en minuscules, et quand une valeur connue est collée à un autre mot
   (« Claire FontainePaul ») ou une adresse connue à un chiffre.
 
@@ -57,12 +68,23 @@ n0.js: |
   cartes et les numéros de sécurité sociale français et américains) et ce que vous
   connaissez déjà : passez les noms et adresses de la fiche client dans `known`.
 
+  Un numéro de téléphone sans indicatif a huit chiffres dans une quarantaine de
+  pays. Il est vu quand il est groupé comme on l'y écrit : « 90 12 34 56 »,
+  « 20 123 456 », « 412 34 567 », « 34 10 1234 », « 8123 4567 ». Certaines écritures
+  sont trop ambiguës et partent en clair : huit chiffres collés (« 90123456 ») ou
+  groupés autrement (« 99 123456 », « 2222-1234 »), ceux qui se lisent comme une
+  année ou un montant (« 2012 3456 », « 20 123 000 »), et tout numéro plus court.
+  Écrivez l'indicatif (« +228 90123456 ») ou passez le numéro dans `known`. À
+  l'inverse, une liste comme « 12 15 09 18 » devient un jeton, sauf si « scores »,
+  « notes » ou « tailles » l'annonce.
+
   Deux coordonnées collées, ou séparées par un simple « / » ou « - », sont
   remplacées toutes les deux, parfois sous un seul jeton. Ce qui se lit comme une
   date ou une référence datée (« 2026-0417 ») reste en place, même dans un numéro
   de téléphone (« 030 12 10 1985 »). Une partie de la donnée reste aussi en clair
   dans « 06 12 34 56 78 ou 79 », dans « claire/paul@example.org », dans un numéro
-  écrit avec des virgules ou coupé par un retour à la ligne, dans un IBAN dont les
+  écrit avec des virgules, des tabulations ou des espaces doubles, ou coupé par un
+  retour à la ligne, dans un IBAN dont les
   lettres sont en minuscules, et quand une valeur connue est collée à un autre mot
   (« Claire FontainePaul ») ou une adresse connue à un chiffre.
 

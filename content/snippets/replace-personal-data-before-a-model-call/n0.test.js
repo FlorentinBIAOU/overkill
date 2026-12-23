@@ -147,6 +147,8 @@ test('les restes en clair que la docstring annonce', () => {
   for (const [text, expected] of [
     ["06 12 34 56 78 ou 79", "[PHONE_1] ou 79"],
     ["claire/paul@example.org", "claire/[EMAIL_1]"],
+    ["06\t12\t34\t56\t78", "06\t12\t34\t56\t78"],
+    ["4111  1111  1111  1111", "4111  1111  1111  1111"],
     ["06,12,34,56,78", "06,12,34,56,78"],
     ["06 12 34\n56 78", "06 12 34\n56 78"],
     ["06 12 34\r\n56 78", "06 12 34\r\n56 78"],
@@ -163,7 +165,7 @@ test('deux mille paires tirées au hasard ne laissent rien à moitié', () => {
     "0% ## ## ## ##", "0%.##.##.##.##", "0%########", "0%/##/##/##/##", "+33 % ## ## ## ##", "+33 (0)% ## ## ## ##", "0033%########",
     "+32 47# ## ## ##", "047#/## ## ##", "02/### ## ##", "079 ### ## ##", "020 #### ####", "+221 77 ### ## ##", "(4%#) ###-####", "4%#-###-####",
     "FR## #### #### #### #### #### ###", "FR############A########", "DE####################", "GB## WXYZ #### #### #### ##", "NL##ABCD##########",
-    "MT## WXYZ #### #### ###W XYWX ##Z", "1 8# 05 ## ### ### ##", "28#112B########", "2 9# 11 2A ### ### ##", "1 8# 05 ## ### ### / ##", "###-##-####",
+    "MT## WXYZ #### #### ###W XYWX ##Z", "%# ## ## 57", "%#.##.##.57", "%# ### #57", "4## ## #57", "8### ##57", "1 8# 05 ## ### ### ##", "28#112B########", "2 9# 11 2A ### ### ##", "1 8# 05 ## ### ### / ##", "###-##-####",
     "4### #### #### ####", "5###############", "claire##@example.org", "o'brien.li@mail.example.org",
   ];
   const separators = ["", " ", "/", " / ", "-", " - ", "–", " – ", "—", ".", ", ", ";", " | ", "_", "+", "&", " : ", " (", "\n", "\r\n"];
@@ -178,8 +180,8 @@ test('deux mille paires tirées au hasard ne laissent rien à moitié', () => {
     const separator = separators[draw(separators.length)];
     const text = `voir ${one}${separator}${two}, merci`;
     const [safe, vault] = swapOut(text);
-    const rest = safe.match(/^voir (?:\[[A-Z]+_\d\](.*))?\[[A-Z]+_\d\], merci$/s);
-    assert.ok(rest && !/[\p{L}\p{N}]/u.test(rest[1] ?? ''), `${text} => ${safe}`);
+    const rest = safe.replace(/\[[A-Z]+_\d\]/g, '');
+    assert.ok(rest.startsWith('voir ') && rest.endsWith(', merci') && !/[\p{L}\p{N}]/u.test(rest.slice(5, -7)), `${text} => ${safe}`);
     assert.equal(putBack(safe, vault).text, text);
   }
 });
@@ -191,6 +193,59 @@ test('production : les fins de ligne Windows ne changent rien', () => {
     assert.equal(safe.replaceAll('\r\n', '\n'), '[PHONE_1] / [PHONE_2]\n[ADDRESS_1]\n[PERSON_1]\nle 01/02/2026\n');
     assert.equal(putBack(safe, vault).text, written);
   }
+});
+
+test('un téléphone de huit chiffres groupés est remplacé', () => {
+  for (const [text, expected] of [
+    ["Bonjour, je suis à Lomé, rappelez-moi au 90 12 34 56. Merci", "Bonjour, je suis à Lomé, rappelez-moi au [PHONE_1]. Merci"],
+    ["Tél. 76 12 34 56 (Bamako)", "Tél. [PHONE_1] (Bamako)"],
+    ["Tél : 70 12 34 56 / 78 65 43 21", "Tél : [PHONE_1] / [PHONE_2]"],
+    ["Tunis : 20 123 456", "Tunis : [PHONE_1]"],
+    ["My number is 20 12 34 56, I live in Copenhagen", "My number is [PHONE_1], I live in Copenhagen"],
+    ["Call me on 8123 4567 tomorrow", "Call me on [PHONE_1] tomorrow"],
+    ["+228 90 12 34 56", "[PHONE_1]"],
+    ["Sénégal 77 123 45 67", "Sénégal [NUMBER_1]"],
+    ["412 34 567, 34 10 1234, 90.12.34.56, 90-12-34-56", "[PHONE_1], [PHONE_2], [PHONE_3], [PHONE_4]"],
+    ["70 12 34 56/57", "[PHONE_1]"],
+    ["90 12 34 56 01/02/2026", "[PHONE_1] 01/02/2026"],
+    ["70 12 34 56 06 12 34 56 78", "[PHONE_1] [PHONE_2]"],
+    ["liste 12 15 09 18", "liste [PHONE_1]"],
+    ["+228 90123456", "[PHONE_1]"],
+  ]) {
+    const [safe, vault] = swapOut(text);
+    assert.equal(safe, expected);
+    assert.equal(putBack(safe, vault).text, text);
+  }
+  for (const text of ["rappelez le 90123456", "99 123456", "2222-1234", "2012 3456", "20 123 000", "555 1234"]) assert.deepEqual(swapOut(text), [text, {}]);
+  assert.equal(swapOut('rappelez le 90123456 ou le 2222-1234', { 90123456: 'PHONE', '2222-1234': 'PHONE' })[0], 'rappelez le [PHONE_1] ou le [PHONE_2]');
+});
+
+test('huit chiffres ordinaires restent en place', () => {
+  for (const text of [
+    "12 500 000 FCFA",
+    "12 345 678 FCFA",
+    "12 345 678,90 €",
+    "12.345.678 €",
+    "€12 345 678",
+    "10 500 000 habitants",
+    "budget 120 000 - 150 000 €",
+    "scores 12 15 09 18",
+    "Notes : 12 14 09 17",
+    "Tailles 36 38 40 42",
+    "21-19 18-21 21-15",
+    "6-4 7-5 6-3",
+    "12 03 26 09h30",
+    "12 03 26 09:30",
+    "3 March 2026 1430",
+    "exercices 2024 2025",
+    "articles 1240-1245",
+    "10 20 30 40 %",
+    "69002 Lyon 75011 Paris",
+  ]) assert.deepEqual(swapOut(text), [text, {}]);
+});
+
+test('un nom turc est reconnu sans égard à la casse', () => {
+  assert.equal(swapOut('ışık, ISIK et Işık', { Işık: 'PERSON' })[0], '[PERSON_1], [PERSON_2] et [PERSON_3]');
 });
 
 test('neuf chiffres ou plus sont remplacés', () => {

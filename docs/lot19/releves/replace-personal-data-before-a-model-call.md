@@ -18,6 +18,9 @@ langages. Aucun marquage `INFIRMÉ` ni `DÉFAUT`. Toutes les personnes sont fict
 | 7 ter B | N0 docstring | ce qui se lit comme une date ou une référence datée reste en place | démontrée | test_dates_montants_references_et_plages_ordinaires_restent_en_place |
 | 7 ter C | N0 docstring | les formes dont une partie reste en clair, une par une | démontrée | test_les_restes_en_clair_que_la_docstring_annonce |
 | 7 ter D | N0 production | les fins de ligne Windows donnent les mêmes jetons | démontrée | test_production_les_fins_de_ligne_windows_ne_changent_rien |
+| 7 ter E | N0 docstring | un numéro de huit chiffres groupé est vu, aux deux niveaux ; les écritures ambiguës partent en clair, l'indicatif ou `known` y remédie | démontrée | test_un_telephone_de_huit_chiffres_groupes_est_remplace, test_un_telephone_de_huit_chiffres_groupes_est_remplace_ici_aussi |
+| 7 ter F | N0 docstring | montants, scores, listes annoncées, dates, heures et années de huit chiffres restent en place | démontrée | test_huit_chiffres_ordinaires_restent_en_place |
+| 7 ter G | N0 `known` | un nom turc (« Işık ») est vu quelle que soit la casse, dans les deux langages | démontrée | test_un_nom_turc_est_reconnu_sans_egard_a_la_casse |
 | 7 quater | N0 `known` | étiquette de A à Z ; toute autre lève au lieu de produire un jeton illisible | démontrée | test_production_une_etiquette_illisible_est_refusee |
 | 8 | N1 unavailable_reason | une liste remplace « une pierre rose », ne contient pas « Ramel » | démontrée | test_une_liste_de_prenoms_remplace_aussi_les_mots_ordinaires |
 | 9 | N2 breaking_point | « Bonjour Ramel » sort intact, Karim est remplacé | démontrée sur réponses enregistrées, avec témoin | test_point_de_rupture_un_prenom_que_le_modele_ne_reconnait_pas_part_en_clair |
@@ -153,6 +156,91 @@ Messages essayés sans rien de fourni, sorties identiques en Python et en JavaSc
 | Tailles 36 38 40 42 44 | Tailles [NUMBER_1] |
 | 08.30 - 12.00 / 14.00 - 18.00 | [PHONE_1] |
 | 10 000-20 000 € | [NUMBER_1] € |
+
+## Après la troisième lecture (23 décembre 2026)
+
+Un téléphone de huit chiffres sans indicatif partait en clair. Les groupements reconnus (2-2-2-2, 2-3-3, 3-2-3, 2-2-4, et
+4-4 avec une espace) viennent des règles d'écriture de [libphonenumber](https://github.com/google/libphonenumber/blob/master/resources/PhoneNumberMetadata.xml),
+où 53 territoires ont un tel format sans préfixe national, certains (Chine, Italie, Japon) pour des numéros spéciaux seulement.
+
+- **Tirage** : 24000 textes de deux valeurs dont une de huit chiffres au moins, sorties identiques et retour exact dans les deux
+  langages. Il reste un numéro en clair dans 7, tous lus comme une date (« 30 25 2063 »), limite dite dans la docstring.
+- **Fausses alertes** : sur les 46 541 lignes sans arobase des textes du dépôt, 374 jetons au lieu de 363.
+- **Latence de N0**, qui remplace les mesures ci-dessus : 118, 5 000, 20 000 et 200 000 caractères, de 0,12 à 0,17, de 4 à 7, de 17 à 25 et de 170 à 263 ms en
+  Python ; de 0,04 à 0,06, de 0,7 à 1,3, de 3 à 5 et de 36 à 59 ms en JavaScript (deux mesures, machine plus ou moins chargée).
+- **Prix** : une liste non annoncée (« 12 15 09 18 »), une adresse IP à groupes de deux chiffres ou « 12 450 300 abonnés »
+  deviennent un jeton, et reviennent exactement.
+- **Corrigé aussi** : `120 000 - 150 000 €` reste en place ; « Işık » fourni couvre `ışık` et `ISIK` en JavaScript comme en Python.
+
+| Entrée | Sortie |
+|---|---|
+| Bonjour, je suis à Lomé, rappelez-moi au 90 12 34 56. Merci | Bonjour, je suis à Lomé, rappelez-moi au [PHONE_1]. Merci |
+| Tél. 76 12 34 56 (Bamako) | Tél. [PHONE_1] (Bamako) |
+| Tél : 70 12 34 56 / 78 65 43 21 | Tél : [PHONE_1] / [PHONE_2] |
+| Tunis : 20 123 456 | Tunis : [PHONE_1] |
+| My number is 20 12 34 56, I live in Copenhagen | My number is [PHONE_1], I live in Copenhagen |
+| Call me on 8123 4567 tomorrow | Call me on [PHONE_1] tomorrow |
+| +228 90 12 34 56 | [PHONE_1] |
+| Sénégal 77 123 45 67 | Sénégal [NUMBER_1] |
+| 412 34 567 (Oslo) | [PHONE_1] (Oslo) |
+| Haïti 34 10 1234 | Haïti [PHONE_1] |
+| 03 123 456 | [PHONE_1] |
+| 90.12.34.56 ou 90-12-34-56 | [PHONE_1] ou [PHONE_2] |
+| 70 12 34 56/57 | [PHONE_1] |
+| 70 12 34 56 78 65 43 21 | [NUMBER_1] |
+| 70 12 34 56 06 12 34 56 78 | [PHONE_1] [PHONE_2] |
+| 90 12 34 56 le 01/02/2026 | [PHONE_1] le 01/02/2026 |
+| 90 12 34 56, 91 22 33 44 | [PHONE_1], [PHONE_2] |
+| 90 12 34 56claire@example.org | [EMAIL_1] |
+| +228 90123456 | [PHONE_1] |
+| 90123456 | inchangé |
+| 2222-1234 | inchangé |
+| 2012 3456 | inchangé |
+| 20 123 000 | inchangé |
+| 2222 12 34 | inchangé |
+| 99 123456 | inchangé |
+| 555 1234 | inchangé |
+| 12 500 000 FCFA | inchangé |
+| 12 345 678 FCFA | inchangé |
+| montant 12 345 678,90 € | inchangé |
+| 12.345.678 € | inchangé |
+| €12 345 678 | inchangé |
+| $ 12 345 678 | inchangé |
+| 10 500 000 habitants | inchangé |
+| 12 450 300 abonnés | [PHONE_1] abonnés |
+| 1 250 000 FCFA | inchangé |
+| 120 000 - 150 000 € | inchangé |
+| budget 120 000 - 150 000 € | inchangé |
+| scores 12 15 09 18 | inchangé |
+| Notes : 12 14 09 17 | inchangé |
+| Tailles 36 38 40 42 | inchangé |
+| 21-19 18-21 21-15 | inchangé |
+| 21-19 18-21 | inchangé |
+| 6-4 7-5 6-3 | inchangé |
+| 12 03 26 09h30 | inchangé |
+| 12 03 26 09:30 | inchangé |
+| le 12 03 2026 | inchangé |
+| le 12-03-2026 09 h | inchangé |
+| 3 March 2026 1430 | inchangé |
+| exercices 2024 2025 | inchangé |
+| 2019-2024 | inchangé |
+| 2026-0417 | inchangé |
+| lots 0012-0045 | inchangé |
+| articles 1240-1245 | inchangé |
+| de 1200 à 1500 € | inchangé |
+| 1200-1500 € | inchangé |
+| 12 15 09 18 pour finir | [PHONE_1] pour finir |
+| 10.20.30.40 | [PHONE_1] |
+| 69002 Lyon 75011 Paris | inchangé |
+| BP 123 69002 Lyon | inchangé |
+| facture 20260417 | inchangé |
+| 10 20 30 40 % | inchangé |
+| version 12.04.05 | inchangé |
+| SIREN 552 100 554 | SIREN [NUMBER_1] |
+| 06 12 34 56 78 / 04 72 10 20 30 | [PHONE_1] / [PHONE_2] |
+| commande 1204567 / 1204568 | inchangé |
+| 12 rue des Lilas 69002 Lyon | inchangé |
+| 4111 1111 1111 1111 | [NUMBER_1] |
 
 ## Quatorze messages écrits pour la fiche
 
