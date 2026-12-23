@@ -1,0 +1,72 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+# Une clé par niveau quand les deux langages disent la même chose, une clé par
+# fichier quand ils diffèrent. Le code, lui, n'est pas traduit.
+
+n0: |
+  Lire le ton d'un avis client : la note en étoiles d'abord, une courte liste de
+  mots quand il n'y a pas de note.
+
+  Niveau N0. Une note est la réponse de l'auteur lui-même, elle passe donc avant
+  le texte. Quand le texte dit le contraire de la note, l'avis est signalé pour
+  qu'une personne le lise. Sans note, quelques mots français et anglais sont
+  comptés, et une négation placée dans les trois mots qui précèdent en renverse
+  un. Aucun mot de la liste donne « unknown », jamais « neutre ».
+
+  La liste est courte à dessein et c'est un échantillon : ajoutez les mots de
+  votre métier. Elle ne lit ni l'ironie, ni les espoirs (« j'espérais que ce
+  serait bien »), ni les comparaisons, ni une négation placée à plus de trois
+  mots.
+
+n1: |
+  Lire le ton d'un avis sans note avec un classifieur bayésien naïf entraîné sur
+  vos propres avis notés.
+
+  Niveau N1. Les notes que vous détenez déjà servent d'étiquettes : personne n'a
+  rien à annoter. Le modèle compte les mots et les paires de mots des avis
+  positifs, mitigés et négatifs ; il apprend ainsi le vocabulaire de votre
+  métier, et « pas terrible » y est une paire à part.
+
+  Il ne connaît que ce sur quoi il a été entraîné. Un avis sans aucun mot connu
+  revient « unknown ». Une étiquette dont vous n'avez aucun exemple n'est jamais
+  prédite.
+
+n2.py: |
+  Lire le ton d'un avis avec un petit modèle qui prédit une note en étoiles,
+  hébergé par vous.
+
+  Niveau N2. nlptown/bert-base-multilingual-uncased-sentiment a été ajusté sur
+  des avis de produits en six langues, dont le français et l'anglais, et répond
+  de « 1 star » à « 5 stars ». Il ne demande aucune donnée d'entraînement de
+  votre part. Les poids sont téléchargés une fois ; les avis restent sur votre
+  machine.
+
+  Il répond à tous les textes, y compris ceux qui n'expriment aucun avis. Un
+  texte au-delà du plafond de caractères n'est pas lu : le modèle le couperait
+  sans le dire.
+
+n2.js: |
+  Lire le ton d'un avis avec un petit modèle qui prédit une note en étoiles,
+  hébergé par vous.
+
+  Niveau N2. nlptown/bert-base-multilingual-uncased-sentiment a été ajusté sur
+  des avis de produits en six langues, dont le français et l'anglais, et répond
+  de « 1 star » à « 5 stars ». Il ne demande aucune donnée d'entraînement de
+  votre part. Les poids sont téléchargés une fois ; les avis restent sur votre
+  machine. Il s'agit ici de la copie ONNX de ces poids, pour
+  @huggingface/transformers.
+
+  Il répond à tous les textes, y compris ceux qui n'expriment aucun avis. Un
+  texte au-delà du plafond de caractères n'est pas lu : le modèle le couperait
+  sans le dire.
+
+n3: |
+  Lire le ton d'un avis en interrogeant un modèle généraliste.
+
+  Niveau N3. L'ironie et les tournures détournées font partie de la question
+  qu'on lui pose, ce qu'une liste de mots ne sait pas faire. Aucun modèle n'a été
+  appelé pour écrire cette fiche : les tests emploient un double local, rien ici
+  ne dit donc si un modèle répond bien.
+
+  L'avis part chez un tiers, avec les noms et les numéros qu'il contient. C'est
+  un texte écrit par un inconnu : il peut s'adresser au modèle, et la seule
+  protection de ce code est que la réponse doit être l'une de quatre étiquettes.

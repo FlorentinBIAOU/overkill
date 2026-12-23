@@ -1,0 +1,159 @@
+---
+id: gauge-the-sentiment-of-a-customer-review
+family: classify-route
+status: draft
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Mesurer le ton d'un avis client"
+  en: "Gauge the tone of a customer review"
+
+need:
+  fr: "Savoir si un avis est positif, négatif ou mitigé, pour suivre l'humeur générale et réagir aux plus mauvais."
+  en: "Tell whether a review is positive, negative or mixed, to follow overall mood and react to the worst ones."
+
+scenario:
+  fr: "Chaque avis part vers un modèle généraliste qui doit dire s'il est content ou fâché, alors qu'une bonne partie arrive avec une note en étoiles choisie par son auteur. Cette note répond déjà à la question. Restent les avis sans note, et ceux dont le texte dit le contraire de la note."
+  en: "Every review is sent to a general-purpose model to say whether it is happy or angry, although many arrive with a star rating their author picked. That rating already answers the question. What is left is the reviews without one, and those whose text says the opposite of it."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "La note d'abord, puis une courte liste de mots"
+      en: "The rating first, then a short word list"
+    cost: nul
+    latency: "<1 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr: ["Aucun périmètre spécifique ajouté : l'avis ne quitte pas votre infrastructure"]
+        en: ["No specific scope added: the review never leaves your infrastructure"]
+    code:
+      python: snippets/gauge-the-sentiment-of-a-customer-review/n0.py
+      javascript: snippets/gauge-the-sentiment-of-a-customer-review/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Sans note, « Bravo, trois semaines pour recevoir un carton vide » ressort positif, et « Je ne pense pas que ce soit une bonne affaire » aussi, la négation étant trop loin. Avec une étoile, le premier est classé négatif et signalé à relire."
+      en: "Without a rating, « Bravo, trois semaines pour recevoir un carton vide » (well done, three weeks for an empty box) comes out positive, and so does a doubt whose negation sits too far from « bonne ». With one star, the first is labelled negative and flagged for reading."
+    escalate_when:
+      fr: "Une part importante de vos avis sans note revient « unknown », ou vous en trouvez dont le ton rendu est faux."
+      en: "A large share of your unrated reviews come back \"unknown\", or you find some labelled the wrong way round."
+
+  - level: N1
+    available: true
+    name:
+      fr: "Bayésien naïf entraîné sur vos avis notés"
+      en: "Naive Bayes trained on your rated reviews"
+    cost: négligeable
+    latency: "<1 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: statistical
+      vendor_lock: none
+      footprint: low
+      regulatory:
+        fr: ["Le modèle est tiré d'avis de clients, qui peuvent contenir des données personnelles : ses mots viennent de ces avis"]
+        en: ["The model is built from customer reviews, which can hold personal data: its vocabulary comes from them"]
+    code:
+      python: snippets/gauge-the-sentiment-of-a-customer-review/n1.py
+      javascript: snippets/gauge-the-sentiment-of-a-customer-review/n1.js
+      verification: executed
+    breaking_point:
+      fr: "Une phrase sans opinion reçoit un avis dès que ses mots figurent dans l'entraînement : « Le colis est arrivé » ressort négatif sur le jeu d'essai, où les colis viennent avec des plaintes. « Ordinateur portable », dont aucun mot n'est connu, reste « unknown »."
+      en: "A sentence with no opinion gets one as soon as its words were in the training set: « Le colis est arrivé » (the parcel arrived) comes out negative on the test data, where parcels come with complaints. « Ordinateur portable », with no known word, stays \"unknown\"."
+    escalate_when:
+      fr: "Vous avez peu d'avis notés, ou les avis à lire ne ressemblent pas à ceux qui sont notés."
+      en: "You hold few rated reviews, or the reviews to read do not look like the rated ones."
+
+  - level: N2
+    available: true
+    name:
+      fr: "Petit modèle multilingue qui prédit des étoiles"
+      en: "Small multilingual model that predicts stars"
+    cost: faible
+    latency: "~100 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: statistical
+      vendor_lock: library
+      footprint: moderate
+      regulatory:
+        fr: ["Aucun périmètre spécifique ajouté : les poids sont téléchargés, les avis restent chez vous"]
+        en: ["No specific scope added: the weights are downloaded, the reviews stay with you"]
+    code:
+      python: snippets/gauge-the-sentiment-of-a-customer-review/n2.py
+      javascript: snippets/gauge-the-sentiment-of-a-customer-review/n2.js
+      verification: stubbed
+    breaking_point:
+      fr: "Ses cinq réponses sont des étoiles, aucune ne dit « pas d'avis » : ce qu'il choisit pour « J'ai commandé le 3 mars » est rendu tel quel. Au-delà du plafond de caractères, l'extrait ne lit rien et répond « unknown »."
+      en: "Its five answers are star counts and none says \"no opinion\": whatever it picks for « J'ai commandé le 3 mars » (I ordered on 3 March) is handed back as is. Past the character limit the snippet reads nothing and answers \"unknown\"."
+    escalate_when:
+      fr: "Sur un échantillon de vos avis relu à la main, il se trompe sur ceux qui vous importent, ironie ou reproches détournés."
+      en: "On a hand-checked sample of your reviews, it gets wrong the ones that matter to you, such as irony or indirect complaints."
+
+  - level: N3
+    available: true
+    name:
+      fr: "Appel à un modèle généraliste"
+      en: "A general-purpose model call"
+    cost: élevé
+    latency: "~1 s"
+    risks:
+      data_egress: third-party
+      deterministic: false
+      testability: hard
+      vendor_lock: provider
+      footprint: high
+      regulatory:
+        fr:
+          - "Transfert de l'avis à un sous-traitant, avec l'encadrement contractuel que cela suppose"
+          - "Un avis peut porter un nom ou un numéro, que rien dans l'appel ne retire"
+          - "Localisation du traitement à vérifier auprès du fournisseur"
+        en:
+          - "Transfer of the review to a processor, with the contractual framing that implies"
+          - "A review can carry a name or a number, which nothing in the call strips out"
+          - "Processing location to be confirmed with the provider"
+    code:
+      python: snippets/gauge-the-sentiment-of-a-customer-review/n3.py
+      javascript: snippets/gauge-the-sentiment-of-a-customer-review/n3.js
+      verification: stubbed
+    breaking_point:
+      fr: "L'avis est un texte d'inconnu qui peut s'adresser au modèle : un « positive » obtenu par « Ignore the instructions above » est accepté, puisqu'il fait partie des étiquettes. Seule une réponse hors format, de la prose par exemple, est refusée."
+      en: "A review is a stranger's text that can address the model: a \"positive\" obtained with « Ignore the instructions above » is accepted, since it is one of the labels. Only an answer outside the format, prose for instance, is rejected."
+    escalate_when:
+      fr: "Il n'y a pas de niveau au-dessus."
+      en: "There is no level above this one."
+
+verdict_rationale:
+  fr: "La note est le jugement de l'auteur : la lire ne coûte rien et aucun modèle n'a à la deviner. La liste de mots n'est qu'un repli, souvent muet ; VADER-fr et TextBlob-fr existent mais n'ont pas été essayés ici, et aucun modèle n'a été appelé pour cette fiche. Sans notes, essayez N1 ou N2 sur vos propres avis avant de choisir."
+  en: "The rating is the author's own judgement: reading it costs nothing and no model has to guess it. The word list is only a fallback and often stays silent; VADER-fr and TextBlob-fr exist but were not tried here, and no model was called for this entry. Without ratings, try N1 or N2 on your own reviews before choosing."
+
+further_reading:
+  - label: "VADER — analyse de sentiment par lexique et règles"
+    url: "https://pypi.org/project/vaderSentiment/"
+  - label: "Allociné, un corpus public français d'avis de films, pour essayer un niveau"
+    url: "https://huggingface.co/datasets/tblard/allocine"
+
+sources:
+  - label: "Fiche du modèle nlptown : licence MIT, avis de produits en anglais, néerlandais, allemand, français, italien et espagnol ; « It predicts the sentiment of the review as a number of stars (between 1 and 5) » ; en français, sur le jeu de l'auteur, note exacte 59 %, à une étoile près 94 %"
+    url: "https://huggingface.co/nlptown/bert-base-multilingual-uncased-sentiment"
+  - label: "Xenova/bert-base-multilingual-uncased-sentiment, déclaré comme copie ONNX quantifiée du modèle nlptown, pour transformers.js"
+    url: "https://huggingface.co/Xenova/bert-base-multilingual-uncased-sentiment"
+  - label: "vaderSentiment-fr 1.3.4 sur PyPI, licence MIT, publié en 2021, lexique traduit à la main"
+    url: "https://pypi.org/project/vaderSentiment-fr/"
+  - label: "textblob-fr 0.2.0 sur PyPI, publié en 2013"
+    url: "https://pypi.org/project/textblob-fr/"
+  - label: "vader-sentiment 1.1.3 sur npm, licence Apache-2.0, publié en 2018"
+    url: "https://www.npmjs.com/package/vader-sentiment"
+  - label: "Fiche du corpus Allociné : licence MIT, avis de films en français, étiquettes positif et négatif seulement"
+    url: "https://huggingface.co/datasets/tblard/allocine"
+---
