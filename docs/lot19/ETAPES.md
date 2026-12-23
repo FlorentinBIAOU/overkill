@@ -48,9 +48,9 @@
 | 42 | `extract-structured-data-from-a-resume` | O | brouillon | 6c9bf95 | N0, coordonnées par motif et texte rangé sous ses titres ; deux refus : sur un CV en deux colonnes où trois employeurs sont imprimés comme des titres, « EXPÉRIENCE » et « FORMATION » ne sont plus reconnues et les postes se mêlent à la colonne voisine. Piste dans l'avis |
 | 43 | `reconcile-a-bank-statement-with-a-ledger` | S | acceptée | 5f41214 | N0, centimes exacts, fenêtre de dates, référence citée ; groupes proposés, ambiguïtés signalées |
 | 44 | `read-a-barcode-from-a-photo` | S | acceptée | e00c2af | N0, lignes de balayage EAN-13 et clé de contrôle ; ZXing-C++ cité, non exécuté |
-| 45 | `fix-spelling-and-grammar` | O | écrite | 14c3fac | N0, LanguageTool hébergé et liste de noms propres ; il signale, une personne choisit |
+| 45 | `fix-spelling-and-grammar` | O | refusée | 14c3fac | N0, LanguageTool hébergé et liste de noms propres ; il signale, une personne choisit |
 | 46 | `write-alt-text-for-images` | O | écrite | 5ff893f | N3, brouillon relu par une personne ; N0 trie d'abord les images d'après le balisage |
-| 47 | `gauge-the-sentiment-of-a-customer-review` | S | écrite | 3c4402f | N0, la note en étoiles d'abord, puis une courte liste de mots avec négation ; mitigé ou inconnu dits comme tels |
+| 47 | `gauge-the-sentiment-of-a-customer-review` | S | refusée | 3c4402f | N0, la note en étoiles d'abord, puis une courte liste de mots avec négation ; mitigé ou inconnu dits comme tels |
 | 48 | `personalise-a-mass-mailing` | S | écrite | 013f413 | N0, gabarit à champs stricts et valeurs de repli ; prépare les messages, n'en envoie aucun |
 | 49 | `anticipate-a-stock-shortage` | S | à faire |  |  |
 | 50 | `suggest-complementary-products` | S | à faire |  |  |
