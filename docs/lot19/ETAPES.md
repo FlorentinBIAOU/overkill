@@ -7,7 +7,7 @@
 | 1 | `check-a-package-suggested-by-an-ai` | O | en ligne | e9bfb53 | N0, lecture du registre : âge, versions, nom proche |
 | 2 | `find-hidden-text-in-a-document` | O | en ligne | 008262e | N0, page dessinée puis comparée à son texte |
 | 3 | `stop-an-ai-agent-running-a-destructive-command` | O | en ligne | 7ba42bf | N0, liste d'autorisés, options comprises, sans shell |
-| 4 | `replace-personal-data-before-a-model-call` | O | écrite | 65d64e8 | N2, jetons stables, noms repérés par un petit modèle hébergé ; deux refus, reprise à la demande de Florentin, relecteur neuf |
+| 4 | `replace-personal-data-before-a-model-call` | O | brouillon | 84fc1a8 | N2, jetons stables, noms repérés par un petit modèle hébergé ; reprise relue par un relecteur neuf et refusée deux fois : téléphones à huit chiffres en clair, puis fuite après « Note : ». Dernier motif corrigé et testé, mais cette correction n'a pas été relue |
 | 5 | `cap-what-a-user-can-cost-in-ai-calls` | S | en ligne | 6aebffa | N0, réservation conditionnelle dans SQLite |
 | 6 | `detect-secrets-in-source-code` | S | en ligne | df8e9d6 | N0, formats publiés et noms de variables, tout l'historique |
 | 7 | `check-a-release-does-not-expose-source-code` | S | en ligne | 2900038 | N0, lecture de ce qui part vraiment, cartes de source ouvertes |
@@ -94,3 +94,4 @@
 - Fiche 38 : son extrait JavaScript importait `@techstark/opencv-js`, absent du projet, et le site ne se construisait plus. La liste des paquets à ignorer est dans `astro.config.mjs`, hors du périmètre du lot : c'est l'extrait qui a changé, il reçoit OpenCV de l'appelant. Tests et calcul inchangés. Désormais le site est construit à chaque assemblage, avant le contrôle complet.
 - Pastille de coût dans l'en-tête des pages anglaises : une fiche dont le verdict coûte « modéré » l'affiche en français (vu sur la fiche 38). La traduction existe dans `src/i18n/en.ts` ; c'est le gabarit qui ne la lit pas. Hors du lot : signalé, non corrigé.
 - Brouillons 4, 17 et 23, repris à la demande de Florentin : la relecture neuve lève tous les anciens motifs et en trouve d'autres, courts (téléphone à huit chiffres, soulignement et lien par référence en Markdown, sortie d'outil en chaîne JSON). Je traite la reprise comme un cycle normal : une correction, puis une vérification des points refusés. Un nouveau refus les laisse en brouillon.
+- Fiche 4 : la reprise a eu droit à une correction, puis le relecteur neuf a trouvé une fuite ouverte par cette correction. Second refus du cycle, donc brouillon. Le motif est corrigé et testé, mais pas relu : il ne manque à la fiche qu'une relecture de ce point.
