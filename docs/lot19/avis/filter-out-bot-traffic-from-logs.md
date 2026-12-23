@@ -1,3 +1,26 @@
+ACCEPTÉE
+
+# Seconde lecture, 23 décembre 2026, sur la correction 615ad23
+
+ACCEPTÉE. Je n’ai revu que les points refusés et leurs effets. Ni isbot, ni crawler-user-agents n’ont été exécutés.
+
+- **Motif 1, levé.** Le lecteur aux fichiers en cache et l’application okhttp sont toujours retirés dès cinq pages, mais c’est annoncé dans le point de rupture (le lecteur), le verdict et la docstring, avec un test pour chacun et un cas dans l’essai. Avec la page d’origine, le même lecteur est compté.
+- **Motif 2, levé.** Page, style, police, manifeste, vidéo et `.map` : 1 page. Un `.json`, un `.xml` ou un `.tiff` compte encore comme une page : la docstring dit que seule la fin du chemin décide, et `files` se règle.
+- **Motif 3, levé.** Un `.js` en 404 ou en 301 ne vaut plus un fichier chargé : les vingt pages du script sont retirées.
+- **Motif 4, levé.** La taille de référence est dans le verdict et la docstring. Chaque nom n’est jugé qu’une fois. En Python : 1,0 à 1,2 s pour cent mille lignes avec la liste par défaut ; 1,2 s avec 600 motifs inventés et vingt noms, contre 74 s avant ; 8,0 s avec cinq mille noms ; 11,6 s pour un million de lignes. La docstring dit que le temps croît ainsi.
+- **Motif 5, levé.** L’essai dit combien de lignes n’ont pas été lues et combien sont illisibles, dans les deux langues.
+- **Motif 6, levé.** N3 est dit « non essayé », et sa raison ne suppose plus rien d’un modèle.
+- **Phrases nouvelles.** Les citations de Google (Google-InspectionTool) et de Helmet (« It defaults to no-referrer ») sont exactes. Le français et l’anglais concordent.
+- Quatorze journaux à moi : sorties identiques en Python et en JavaScript, dont un avec des fins de ligne Windows. Tests de la fiche verts. `check-figures` n’est rouge que pour une autre fiche ; `check-longueur-rupture`, `check-raisons`, `check-chiffres-tenus`, `check-marquages` et `check-egress` sont verts.
+
+## Remarque
+
+- « Dès la première page : ce même lecteur, s’il a aussi ouvert robots.txt » ne parle que du site qui n’envoie pas la page d’origine. Un lecteur aux fichiers en cache est retiré aussi quand elle est envoyée. La règle, énoncée juste plus haut, est exacte.
+
+---
+
+# Premier avis, 22 décembre 2026 (refus, levé ci-dessus)
+
 REFUSÉE
 
 Le code tourne pareil dans les deux langages, et les sources disent ce qu’on leur fait dire. Le refus porte sur des comptes faux qui sortent sans avertissement, sur la latence et sur l’essai. Ni isbot, ni crawler-user-agents, ni GoAccess n’ont été exécutés pour cet avis.

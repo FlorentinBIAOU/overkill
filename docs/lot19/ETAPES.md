@@ -40,9 +40,9 @@
 | 34 | `turn-a-question-into-a-database-query` | O | acceptée | 4586941 | N3, questions prévues, puis requête écrite par un modèle et contrôlée |
 | 35 | `screen-uploaded-files-for-malware` | S | acceptée | 8b55ec0 | N0, macros et archives piégées refusées, puis ClamAV |
 | 36 | `block-disposable-email-addresses` | S | acceptée | b5882f4 | N0, liste publique datée, sous-domaines, alias épargnés |
-| 37 | `detect-fraudulent-payment-attempts` | O | écrite | 625d9c3 | N0, quatre comptes sur la dernière heure, qui demandent une vérification |
+| 37 | `detect-fraudulent-payment-attempts` | O | acceptée | 625d9c3 | N0, quatre comptes sur la dernière heure, qui demandent une vérification |
 | 38 | `blur-faces-in-photos` | O | acceptée | 13d78e0 | N2, YuNet hébergé, puis aplat noir |
-| 39 | `filter-out-bot-traffic-from-logs` | S | écrite | 615ad23 | N0, noms déclarés puis conduites, pour une statistique juste |
+| 39 | `filter-out-bot-traffic-from-logs` | S | acceptée | 615ad23 | N0, noms déclarés puis conduites, pour une statistique juste |
 | 40 | `transcribe-a-meeting-recording` | O | à faire |  |  |
 | 41 | `answer-questions-from-an-internal-knowledge-base` | O | à faire |  |  |
 | 42 | `extract-structured-data-from-a-resume` | O | à faire |  |  |
