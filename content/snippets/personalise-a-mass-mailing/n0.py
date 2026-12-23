@@ -7,30 +7,42 @@ never the value, so the report can be logged.
 
 A fallback applies to an empty cell, never to a missing column: a misspelled
 column would otherwise send the fallback to everybody. A cell with no letter or
-digit ("-", "?"), or holding only a spreadsheet or export marker ("#N/A",
-"NULL"), counts as empty. Every row sharing an address is held. Names
-are not recased: the ones listed in `names` are only flagged when written all in
-capitals or all in lower case. Every value must be text: format amounts and
-dates yourself.
+digit ("-", "?"), or holding only an export marker ("NULL", "NaN") or a
+spreadsheet error in French or English ("#N/A", "#VALUE!", "#NOM?", "Err:502"),
+counts as empty. Every row sharing an address is held. Names are not recased:
+the ones listed in `names` are flagged when written all in capitals or all in
+lower case, and held when they contain a "?". Every value must be text: format
+amounts and dates yourself.
+
+A value is held as wrongly decoded when it carries the usual traces of UTF-8
+read as Windows-1252 or as an old Mac or DOS encoding. Other damage goes out as
+it is: a letter simply lost, or "René" turned into "RenÈ".
 
 In the HTML part values are escaped, and a field that starts a quoted or bare
-href or src must be an http(s) link. That does not cover a field placed inside
-a script, a style, an event handler or an unquoted attribute: keep fields out
-of those places. Read the table with your own reader, then hand each ready
-message to your mail library.
+href or src must be an http(s) link. Further inside a link, in an href, a src or
+after "https://" in any part, the value is percent-encoded, except "/" and "@":
+hand it over raw. A piece of address with its own "?" or "&" has to be a whole
+link in its own column. That does not cover a field placed inside a script,
+a style, an event handler or another unquoted attribute: keep fields out of
+those places. Read the table with your own reader, then hand each ready message
+to your mail library.
 """
 
 import html as html_lib
 import re
 import unicodedata
 from collections import Counter
+from urllib.parse import quote
 
 FIELD = re.compile(r"\{\{([^{}]*)\}\}")
-NAME = re.compile(r"[\w '\-]+")
-LINK = re.compile(r"""(?:href|src)\s*=\s*["']?\s*\{\{([^{}]*)\}\}""", re.I)
-ADDRESS = re.compile(r'[^\s@,;<>()\[\]:\\"]+@(?:[^\s@,;<>()\[\]:\\".]+\.)+[^\s@,;<>()\[\]:\\".]{2,}')
-MARKERS = {"n/a", "#n/a", "null", "undefined", "#ref!", "#value!", "#name?", "#div/0!"}
-MOJIBAKE = re.compile(chr(0xFFFD) + r"|[ÃÂ][\x80-\xbf€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]|â€")
+# Read on the template text just before a field: does the field open a link, or sit further inside one?
+OPENS_LINK = re.compile(r"""(?:href|src)\s*=\s*["']?\s*\Z""", re.I)
+IN_LINK = re.compile(r"""(?:(?:href|src)\s*=\s*(?:"[^"]*|'[^']*|[^\s"'>]+)|https?://[^\s"'<>]*)\Z""", re.I)
+ADDRESS = re.compile(r'[^\s@,;<>()\[\]:\\".]+(?:\.[^\s@,;<>()\[\]:\\".]+)*@(?:[^\s@,;<>()\[\]:\\".]+\.)+[^\s@,;<>()\[\]:\\".]{2,}')
+MARKER = re.compile(r"#[^\s0-9]\S*\s?[!?]|#?n/[ad]|#\S+_\S+|err\s?:\s?[0-9]{3}|null|undefined|\((null|vide|blank)\)", re.I)
+TAIL = "[\x80-\xbf€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]"  # what the last bytes of a UTF-8 letter look like in Windows-1252
+MOJIBAKE = re.compile(f"(?=[^\x00-\x7f])(?:[{chr(0xFFFD)}{chr(0xD800)}-{chr(0xDFFF)}]|[ÂÃÄÅ]{TAIL}|([Æ-ß]{TAIL}){{2}}"
+                      f"|á[º»]{TAIL}|È[˜™š›]|Ì[€‚ƒˆŠŒ§\x81]|([à-ï]{TAIL}{{2}}){{2}}|â€|ðŸ|(?<=[a-z])[ÂÃ](?![A-Za-z])|[√├≈┼¬┬][^\\s0-9])")
 CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f" + chr(0x2028) + chr(0x2029) + "]")
 BLANK = " \t\r\n\f\v\xa0" + "".join(map(chr, (0x2009, 0x202F, 0x3000, 0xFEFF, 0x200B)))
 
@@ -43,65 +55,67 @@ def _is_address(value):
     return value.isprintable() and ADDRESS.fullmatch(value) is not None
 
 
-def _fill(template, values, escape=str):
-    return FIELD.sub(lambda m: escape(values[m[1].strip()]), template)
+def _first(checks):
+    return next((reason for wrong, reason in checks if wrong), None)
+
+
+def _parse(template):
+    """The template as pieces: the text before each field, its name, and its place in a link."""
+    rest = FIELD.sub(lambda m: "" if re.fullmatch(r"[\w '\-]+", m[1].strip()) else "{{", template)
+    if "{{{" in template or "{{" in rest or re.search(r"\{\w+\}", rest):
+        raise ValueError("unreadable placeholder in template")
+    pieces, parts = [], [*FIELD.split(template), ""]
+    for i in range(0, len(parts), 2):
+        before = "x".join(parts[: i + 1 : 2])
+        place = "opens" if OPENS_LINK.search(before) else "inside" if IN_LINK.search(before) else ""
+        pieces.append((parts[i], parts[i + 1].strip(), place))
+    return pieces
+
+
+def _fill(pieces, values, escape=str):
+    return "".join(text + (quote(values[name], safe="/@") if place == "inside" else escape(values[name])) for text, name, place in pieces)
 
 
 def prepare(rows, *, subject, text, names, html=None, fallbacks=None, address="email"):
-    templates = [_clean(t) for t in (subject, text, html or "")]
-    for template in templates:
-        rest = FIELD.sub(lambda m: "" if NAME.fullmatch(m[1].strip()) else "{{", template)
-        if "{{" in rest or re.search(r"\{\w+\}", rest):
-            raise ValueError("unreadable placeholder in template")
-    fields = dict.fromkeys(m.strip() for t in templates for m in FIELD.findall(t))
-    links = {m.strip() for m in LINK.findall(templates[2])}
+    subject, text, page = (_parse(_clean(template)) for template in (subject, text, html or ""))
+    fields = dict.fromkeys(name for _, name, _ in subject + text + page if name)
+    links = {name for _, name, place in page if place == "opens"}
     table = [{_clean(k) if k is not None else None: v for k, v in r.items()} for r in rows]
     addresses = [_clean(r[address]) if isinstance(r.get(address), str) else "" for r in table]
     seen = Counter(a.lower() for a in addresses if _is_address(a))
-    ready, held = [], []
+    ready, held, fallbacks = [], [], fallbacks or {}
 
     for number, (row, to) in enumerate(zip(table, addresses), start=1):
-        values, warnings, reason = {}, [], None
-        if None in row:
-            reason = "more cells than columns"
-        elif all(v is None or (isinstance(v, str) and not _clean(v)) for v in row.values()):
-            reason = "empty row"
-        elif address not in row:
-            reason = f"no column: {address}"
-        elif not _is_address(to):
-            reason = "not a single email address"
-        elif seen[to.lower()] > 1:
-            reason = "address on several rows"
+        values, warnings = {"": ""}, []  # the last piece of a template has no field
+        reason = _first([
+            (None in row, "more cells than columns"),
+            (all(v is None or (isinstance(v, str) and not _clean(v)) for v in row.values()), "empty row"),
+            (address not in row, f"no column: {address}"),
+            (not _is_address(to), "not a single email address"),
+            (seen[to.lower()] > 1, "address on several rows")])
         for field in [] if reason else fields:
             raw = "" if row.get(field) is None else row[field]
             value = _clean(raw) if isinstance(raw, str) else ""
-            if field not in row:
-                reason = f"no column: {field}"
-            elif not isinstance(raw, str):
-                reason = f"value is not text: {field}"
-            elif value.lower() in MARKERS or not any(c.isalnum() for c in value):
-                if field in (fallbacks or {}):
-                    value = fallbacks[field]
-                    warnings.append(f"fallback used: {field}")
-                else:
-                    reason = f"no usable value: {field}"
-            elif MOJIBAKE.search(value):
-                reason = f"wrongly decoded value: {field}"
-            elif field in links and not re.match(r"https?://", value, re.I):
-                reason = f"link is not http(s): {field}"
+            empty = MARKER.fullmatch(value) or value in ("NaN", "nan") or not any(c.isalnum() for c in value)
+            reason = _first([
+                (field not in row, f"no column: {field}"),
+                (not isinstance(raw, str), f"value is not text: {field}"),
+                (empty and field not in fallbacks, f"no usable value: {field}"),
+                (not empty and MOJIBAKE.search(raw), f"wrongly decoded value: {field}"),
+                (not empty and field in names and "?" in value, f"question mark in a name: {field}"),
+                (not empty and field in links and not re.match("https?://", value, re.I), f"link is not http(s): {field}")])
+            if reason:
+                break
+            if empty:
+                warnings.append(f"fallback used: {field}")
             elif field in names and sum(c.isalpha() for c in value) > 1 and value.upper() != value.lower():
                 if value in (value.upper(), value.lower()):
                     warnings.append(f"all capitals or all lower case: {field}")
-            if reason:
-                break
-            values[field] = value
-        title = "" if reason else _fill(templates[0], values)
-        if not reason and CONTROL.search(title):
-            reason = "line break or control character in subject"
+            values[field] = fallbacks[field] if empty else value
+        reason = reason or (CONTROL.search(_fill(subject, values)) and "line break or control character in subject")
         if reason:
             held.append({"row": number, "reason": reason})
             continue
-        extra = {} if html is None else {"html": _fill(templates[2], values, html_lib.escape)}
-        ready.append({"row": number, "to": to, "subject": title, **extra,
-                      "text": _fill(templates[1], values), "warnings": warnings})
+        ready.append({"row": number, "to": to, "subject": _fill(subject, values), "text": _fill(text, values),
+                      "warnings": warnings, **({} if html is None else {"html": _fill(page, values, html_lib.escape)})})
     return {"ready": ready, "held": held}

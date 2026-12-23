@@ -91,6 +91,7 @@ def test_les_autres_raisons():
     "marie@example.com, luc@example.com", "marie@example.com;luc@example.com",
     "Camille <camille@example.com>", "camille@example", "camille@example.com.",
     "camille@exa" + chr(0x200B) + "mple.com", "a@example.com\nBcc: b@example.com", "email",
+    "a..b@example.com", ".a@example.com", "a@b@example.com",
 ])
 def test_une_adresse_unique_et_nue(adresse):
     assert raisons(ligne(email=adresse)) == ["not a single email address"]
@@ -104,9 +105,18 @@ def test_une_adresse_presente_deux_fois_retient_les_deux_lignes():
                                 {"row": 2, "reason": "address on several rows"}]
 
 
-@pytest.mark.parametrize("casse", ["InÃ¨s", "Ren" + chr(0xFFFD), "Lâ€™Aigle", "Ã‰lodie"])
+@pytest.mark.parametrize("casse", [
+    "InÃ¨s", "Ren" + chr(0xFFFD), "Lâ€™Aigle", "Ã‰lodie", "LÃ¦titia", "LÅ“titia", "CÅ“ur", "Å’uvre",
+    "Nicol" + chr(0xC3) + chr(0xA0), "NicolÃ", "IonuÈ›", "Nguyá»…n", "ÐœÐ°Ñ€Ð¸Ñ", "IneÌ€s", "Ren√©", "Ren├®", "ÄŒapek",
+    "Ren" + chr(0xD83D)])
 def test_un_texte_mal_decode_est_retenu(casse):
     assert raisons(ligne(prénom=casse)) == ["wrongly decoded value: prénom"]
+
+
+def test_les_noms_bien_decodes_passent():
+    for nom in ["SÃO", "Åsa", "Älva", "Ângela", "CAFÉ®", "«Été»", "“Été”", "McÉvoy", "Đặng", "Ионут", "張偉", "Lætitia",
+                "Œuvre", "Nicolà", "ÇA…", "RenÈ"]:
+        assert un(prénom=nom)["text"].startswith(f"Bonjour {nom},"), nom
 
 
 def test_les_accents_et_le_fichier_venu_d_excel():
@@ -151,10 +161,44 @@ def test_un_saut_de_ligne_reste_permis_dans_le_corps():
 
 
 @pytest.mark.parametrize("gabarit", ["Bonjour {prénom},", "Bonjour {{prénom | upper}},",
-                                     "Bonjour {{prénom},", "Bonjour {{}},"])
+                                     "Bonjour {{prénom},", "Bonjour {{}},", "Bonjour {{{prénom}}},"])
 def test_un_gabarit_illisible_est_refuse(gabarit):
     with pytest.raises(ValueError, match="unreadable placeholder in template"):
         envoi([ligne()], text=gabarit)
+
+
+def test_les_erreurs_de_tableur_en_francais_et_en_anglais_sont_retenues():
+    nbsp = chr(0xA0)
+    for erreur in ["#VALEUR!", "#VALEUR !", f"#VALEUR{nbsp}!", "#NOM?", "#NOMBRE!", "#NUL!", "#NUM!", "#REF!", "#DIV/0!",
+                   "#N/A", "#N/D", "#PROPAGATION!", "#CHAMP!", "#BLOQUÉ!", "#VALUE!", "#NAME?", "#NULL!", "#SPILL!",
+                   "#CALC!", "#ERROR!", "#GETTING_DATA", "Err:502", "Err :508", "#######", "NaN", "(vide)"]:
+        assert raisons(ligne(ville=erreur)) == ["no usable value: ville"], erreur
+        assert raisons(ligne(prénom=erreur)) == ["no usable value: prénom"], erreur
+    for valeur in ["N° 3", "#1", "C#", "Bâtiment #12", "Blank", "Vide"]:
+        assert raisons(ligne(ville=valeur)) == [], valeur
+
+
+def test_une_valeur_dans_un_lien_est_encodee():
+    html = '<a href="https://example.com/rdv?nom={{prénom}}&amp;ref=12">x</a>'
+    message = envoi([ligne(prénom="Dupont & Fils")], html=html)["ready"][0]
+    assert message["html"] == '<a href="https://example.com/rdv?nom=Dupont%20%26%20Fils&amp;ref=12">x</a>'
+    html = "<a href='/x?n={{ prénom }}&v={{ville}}'>{{prénom}}</a> <a href=/y?n={{prénom}}>y</a>"
+    message = envoi([ligne(prénom="L'été (1*)!", ville="a/b@c")], html=html)["ready"][0]
+    code = "L%27%C3%A9t%C3%A9%20%281%2A%29%21"
+    assert message["html"] == f"<a href='/x?n={code}&v=a/b@c'>L&#x27;été (1*)!</a> <a href=/y?n={code}>y</a>"
+    message = envoi([ligne(prénom="A & B")], text="https://example.com/?n={{prénom}} pour {{prénom}}")["ready"][0]
+    assert message["text"] == "https://example.com/?n=A%20%26%20B pour A & B"
+    lien = '<a href="{{lien}}">{{lien}}</a>'
+    message = envoi([ligne(lien="https://example.com/r?a=1&b=2")], html=lien)["ready"][0]
+    assert message["html"] == '<a href="https://example.com/r?a=1&amp;b=2">https://example.com/r?a=1&amp;b=2</a>'
+    # Un morceau d'adresse avec son propre « ? » est encodé aussi : la docstring demande un lien entier.
+    message = envoi([ligne(bout="recu?id=1")], html='<a href="https://example.com/{{bout}}">x</a>')["ready"][0]
+    assert "example.com/recu%3Fid%3D1" in message["html"]
+
+
+def test_un_nom_avec_un_point_d_interrogation_est_retenu():
+    assert raisons(ligne(prénom="Ren?e")) == ["question mark in a name: prénom"]
+    assert raisons(ligne(ville="Où ?")) == []
 
 
 def test_les_prenoms_nan_et_none_ne_sont_pas_des_marqueurs():

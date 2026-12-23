@@ -14,16 +14,25 @@ n0: |
 
   Un repli s'applique à une case vide, jamais à une colonne absente : une
   colonne mal orthographiée enverrait sinon le repli à tout le monde. Une case
-  sans lettre ni chiffre (« - », « ? »), ou qui ne porte qu'un marqueur de
-  tableur ou d'export (« #N/A », « NULL »), compte pour vide. Toutes les lignes qui
-  partagent une adresse sont retenues. Les noms ne sont pas recasés : ceux
-  listés dans « names » sont seulement signalés quand ils sont tout en capitales
-  ou tout en minuscules. Toute valeur doit être du texte : formatez vous-même
-  les montants et les dates.
+  sans lettre ni chiffre (« - », « ? »), ou qui ne porte qu'un marqueur d'export
+  (« NULL », « NaN ») ou une erreur de tableur en français ou en anglais
+  (« #N/A », « #VALEUR! », « #NAME? », « Err:502 »), compte pour vide. Toutes les
+  lignes qui partagent une adresse sont retenues. Les noms ne sont pas recasés :
+  ceux listés dans « names » sont signalés quand ils sont tout en capitales ou
+  tout en minuscules, et retenus quand ils contiennent un « ? ». Toute valeur doit
+  être du texte : formatez vous-même les montants et les dates.
+
+  Une valeur est retenue comme mal décodée quand elle porte les traces courantes
+  d'un UTF-8 lu comme du Windows-1252 ou comme un ancien codage Mac ou DOS. Les
+  autres dégâts partent tels quels : une lettre simplement perdue, ou « René »
+  devenu « RenÈ ».
 
   Dans la partie HTML les valeurs sont échappées, et un champ qui ouvre un href
-  ou un src, avec ou sans guillemets, doit être un lien http(s). Cela ne couvre
-  pas un champ posé dans un script, un style, un gestionnaire d'événement ou un
-  attribut sans guillemets : tenez les champs hors de ces endroits. Lisez le
-  tableau avec votre lecteur, puis passez chaque message prêt à votre
-  bibliothèque de courriel.
+  ou un src, avec ou sans guillemets, doit être un lien http(s). Plus loin dans un
+  lien, dans un href, un src ou après « https:// » dans n'importe quelle partie,
+  la valeur est encodée pour l'adresse, sauf « / » et « @ » : donnez-la brute. Un
+  morceau d'adresse qui a son propre « ? » ou « & » doit être un lien entier dans
+  sa propre colonne. Cela ne couvre pas un champ posé dans un script, un style, un
+  gestionnaire d'événement ou un autre attribut sans guillemets : tenez les champs
+  hors de ces endroits. Lisez le tableau avec votre lecteur, puis passez chaque
+  message prêt à votre bibliothèque de courriel.

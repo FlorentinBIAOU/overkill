@@ -59,6 +59,7 @@ test('une adresse unique et nue', () => {
     'marie@example.com, luc@example.com', 'marie@example.com;luc@example.com',
     'Camille <camille@example.com>', 'camille@example', 'camille@example.com.',
     'camille@exa' + car(0x200b) + 'mple.com', 'a@example.com\nBcc: b@example.com', 'email',
+    'a..b@example.com', '.a@example.com', 'a@b@example.com',
   ]) {
     assert.deepEqual(raisons([ligne({ email })]), ['not a single email address'], email);
   }
@@ -74,8 +75,17 @@ test('une adresse présente deux fois retient les deux lignes', () => {
 });
 
 test('un texte mal décodé est retenu', () => {
-  for (const casse of ['InÃ¨s', 'Ren' + car(0xfffd), 'Lâ€™Aigle', 'Ã‰lodie']) {
+  for (const casse of ['InÃ¨s', 'Ren' + car(0xfffd), 'Lâ€™Aigle', 'Ã‰lodie', 'LÃ¦titia', 'LÅ“titia', 'CÅ“ur', 'Å’uvre',
+    'Nicol' + car(0xc3) + car(0xa0), 'NicolÃ', 'IonuÈ›', 'Nguyá»…n', 'ÐœÐ°Ñ€Ð¸Ñ', 'IneÌ€s', 'Ren√©', 'Ren├®', 'ÄŒapek',
+    'Ren' + car(0xd83d)]) {
     assert.deepEqual(raisons([ligne({ 'prénom': casse })]), ['wrongly decoded value: prénom']);
+  }
+});
+
+test('les noms bien décodés passent', () => {
+  for (const nom of ['SÃO', 'Åsa', 'Älva', 'Ângela', 'CAFÉ®', '«Été»', '“Été”', 'McÉvoy', 'Đặng', 'Ионут', '張偉', 'Lætitia',
+    'Œuvre', 'Nicolà', 'ÇA…', 'RenÈ']) {
+    assert.ok(un({ 'prénom': nom }).text.startsWith(`Bonjour ${nom},`), nom);
   }
 });
 
@@ -117,12 +127,46 @@ test("pas de saut de ligne dans l'objet", () => {
   assert.ok(un({ ville: 'Lyon\r\nCedex 3' }).text.endsWith('à Lyon\nCedex 3.'));
 });
 
+test('les erreurs de tableur, en français et en anglais, sont retenues', () => {
+  for (const erreur of ['#VALEUR!', '#VALEUR !', `#VALEUR${car(0xa0)}!`, '#NOM?', '#NOMBRE!', '#NUL!', '#NUM!', '#REF!', '#DIV/0!',
+    '#N/A', '#N/D', '#PROPAGATION!', '#CHAMP!', '#BLOQUÉ!', '#VALUE!', '#NAME?', '#NULL!', '#SPILL!',
+    '#CALC!', '#ERROR!', '#GETTING_DATA', 'Err:502', 'Err :508', '#######', 'NaN', '(vide)']) {
+    assert.deepEqual(raisons([ligne({ ville: erreur })]), ['no usable value: ville'], erreur);
+    assert.deepEqual(raisons([ligne({ 'prénom': erreur })]), ['no usable value: prénom'], erreur);
+  }
+  for (const valeur of ['N° 3', '#1', 'C#', 'Bâtiment #12', 'Blank', 'Vide']) {
+    assert.deepEqual(raisons([ligne({ ville: valeur })]), [], valeur);
+  }
+});
+
+test('une valeur dans un lien est encodée', () => {
+  let html = '<a href="https://example.com/rdv?nom={{prénom}}&amp;ref=12">x</a>';
+  let message = envoi([ligne({ 'prénom': 'Dupont & Fils' })], { html }).ready[0];
+  assert.equal(message.html, '<a href="https://example.com/rdv?nom=Dupont%20%26%20Fils&amp;ref=12">x</a>');
+  html = "<a href='/x?n={{ prénom }}&v={{ville}}'>{{prénom}}</a> <a href=/y?n={{prénom}}>y</a>";
+  message = envoi([ligne({ 'prénom': "L'été (1*)!", ville: 'a/b@c' })], { html }).ready[0];
+  const code = 'L%27%C3%A9t%C3%A9%20%281%2A%29%21';
+  assert.equal(message.html, `<a href='/x?n=${code}&v=a/b@c'>L&#x27;été (1*)!</a> <a href=/y?n=${code}>y</a>`);
+  message = envoi([ligne({ 'prénom': 'A & B' })], { text: 'https://example.com/?n={{prénom}} pour {{prénom}}' }).ready[0];
+  assert.equal(message.text, 'https://example.com/?n=A%20%26%20B pour A & B');
+  message = envoi([ligne({ lien: 'https://example.com/r?a=1&b=2' })], { html: '<a href="{{lien}}">{{lien}}</a>' }).ready[0];
+  assert.equal(message.html, '<a href="https://example.com/r?a=1&amp;b=2">https://example.com/r?a=1&amp;b=2</a>');
+  // Un morceau d'adresse avec son propre « ? » est encodé aussi : la docstring demande un lien entier.
+  message = envoi([ligne({ bout: 'recu?id=1' })], { html: '<a href="https://example.com/{{bout}}">x</a>' }).ready[0];
+  assert.ok(message.html.includes('example.com/recu%3Fid%3D1'));
+});
+
+test("un nom avec un point d'interrogation est retenu", () => {
+  assert.deepEqual(raisons([ligne({ 'prénom': 'Ren?e' })]), ['question mark in a name: prénom']);
+  assert.deepEqual(raisons([ligne({ ville: 'Où ?' })]), []);
+});
+
 test('les prénoms Nan et None ne sont pas des marqueurs', () => {
   for (const prenom of ['Nan', 'None', 'Na']) assert.ok(un({ 'prénom': prenom }).text.startsWith(`Bonjour ${prenom},`));
 });
 
 test('un gabarit illisible est refusé, le CSS passe', () => {
-  for (const text of ['Bonjour {prénom},', 'Bonjour {{prénom | upper}},', 'Bonjour {{prénom},', 'Bonjour {{}},']) {
+  for (const text of ['Bonjour {prénom},', 'Bonjour {{prénom | upper}},', 'Bonjour {{prénom},', 'Bonjour {{}},', 'Bonjour {{{prénom}}},']) {
     assert.throws(() => envoi([ligne()], { text }), /unreadable placeholder in template/);
   }
   const css = '<style>@media print{p{color: red}}</style>';
