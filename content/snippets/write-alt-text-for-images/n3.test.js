@@ -139,7 +139,10 @@ test('production : une réponse hors format lève', async () => {
     await assert.rejects(draftAlt(SWATCH, SHOP, 'français', { client }), DraftUnavailable);
     assert.equal(client.callCount, 3);
   }
-  for (const wrapped of [`${fence}json\n${good}\n${fence}`, `\r\n${fence}\r\n${good}\r\n${fence}\r\n`]) {
+  const quoted = new FakeLLM({ response: `${fence}json\n${answer('Un \x60tissu')}\n${fence}` });
+  assert.equal((await draftAlt(SWATCH, SHOP, 'français', { client: quoted })).alt, 'Un \x60tissu');
+  for (const wrapped of [`${fence}json\n${good}\n${fence}`, `\r\n${fence}\r\n${good}\r\n${fence}\r\n`,
+    `${fence}JSON\n${good}\n${fence}`, String.fromCharCode(0xfeff) + good]) {
     const client = new FakeLLM({ response: wrapped });
     assert.equal((await draftAlt(SWATCH, SHOP, 'français', { client })).alt, 'Un tissu');
   }

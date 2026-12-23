@@ -144,7 +144,10 @@ def test_production_une_reponse_hors_format_leve():
         with pytest.raises(DraftUnavailable):
             draft_alt(SWATCH, SHOP, "français", client=client)
         assert client.call_count == 3
-    for wrapped in (f"{fence}json\n{good}\n{fence}", f"\r\n{fence}\r\n{good}\r\n{fence}\r\n"):
+    quoted = draft_alt(SWATCH, SHOP, "français", client=FakeLLM(response=f"{fence}json\n{answer('Un ' + fence[0] + 'tissu')}\n{fence}"))
+    assert quoted["alt"] == "Un " + fence[0] + "tissu"
+    for wrapped in (f"{fence}json\n{good}\n{fence}", f"\r\n{fence}\r\n{good}\r\n{fence}\r\n",
+                    f"{fence}JSON\n{good}\n{fence}", chr(0xFEFF) + good):
         assert draft_alt(SWATCH, SHOP, "français", client=FakeLLM(response=wrapped))["alt"] == "Un tissu"
 
 

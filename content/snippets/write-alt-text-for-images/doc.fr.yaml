@@ -14,10 +14,15 @@ n0: |
   ou réduit à un pixel. Tout le reste revient sous forme de question, avec de
   quoi y répondre : la légende, ou le texte du lien.
 
-  Un texte existant est signalé quand c'est un nom de fichier, un mot seul comme
-  « image », ou la légende répétée. Tout autre texte revient « unchecked », non
-  vérifié : il peut décrire une autre image, et rien ici ne le saurait. Un texte
-  vide écrit par l'auteur revient « declared empty », pour la même raison.
+  Un texte existant est signalé quand il finit par une extension d'image, quand
+  c'est un mot seul comme « image » ou un nom automatique, ou quand il répète la
+  légende. Un signalement est une question, pas un verdict : « Photo » peut être
+  le bon nom d'un bouton, et « plan.png » celui d'un lien vers ce fichier même.
+  Tout autre texte revient « unchecked », non vérifié : il peut décrire une autre
+  image, et rien ici ne le saurait. C'est aussi le cas d'un texte égal au nom du
+  fichier, juste pour un logo (« Airbus » pour airbus.svg) et mauvais pour
+  « plage-2 » : la raison le dit. Un texte vide écrit par l'auteur revient
+  « declared empty », pour la même raison.
 
   « Caché » se lit sur l'image et sur son lien, pas sur les blocs qui les
   entourent, et un lien qui n'a qu'une infobulle (« title ») compte comme sans

@@ -12,10 +12,14 @@ text only, the empty one, and only for what the markup hides or shrinks to a
 pixel. Everything else comes back as a question with what is needed to answer
 it: the caption, or the text of the link.
 
-An existing text is flagged when it is a file name, a bare word such as
-« image », or the caption again. Any other text comes back « unchecked »: it
-may describe another picture, and nothing here would know. An empty text the
-author wrote comes back « declared empty », for the same reason.
+An existing text is flagged when it ends with an image extension, when it is a
+bare word such as « image » or an automatic name, or when it repeats the
+caption. A flag is a question, not a verdict: « Photo » can be the right name
+for a button, and « map.png » for a link to that very file. Any other text comes
+back « unchecked »: it may describe another picture, and nothing here would
+know. That includes a text equal to the name of the file, right for a logo
+(« Airbus » for airbus.svg) and wrong for « plage-2 »: the reason says so. An
+empty text the author wrote comes back « declared empty », for the same reason.
 
 « Hidden » is read on the image and on its link, not on the boxes around them,
 and a link that has nothing but a tooltip (« title ») counts as unnamed.
@@ -30,11 +34,11 @@ from html.parser import HTMLParser
 from urllib.parse import unquote
 
 BLANKS = re.compile(r"[\s\N{ZERO WIDTH SPACE}\N{ZERO WIDTH NO-BREAK SPACE}]+")
-EXTENSION = re.compile(r"\.(jpe?g|png|gif|webp|avif|svg|bmp|tiff?|heic)$", re.I)
+EXTENSION = re.compile(r"(?<=\S)\.(jpe?g|png|gif|webp|avif|svg|bmp|tiff?|heic)$", re.I)
 # What a camera, a phone or an editor writes when nobody wrote anything.
 PLACEHOLDER = re.compile(r"^(img|dscn?|pxl|image|photo|picture|graphic|icon|untitled|sans titre|screenshot|"
-                         r"capture d.e?.cran|whatsapp image)([\s_().:,0-9-]|à|at)*$", re.I)
-BOXES = {"button", "figure", "figcaption", "script", "style"}
+                         r"capture d.e?.cran|whatsapp image|(p|dji_|gopr)(?=[0-9]{4}))([\s_().:,0-9-]|à|at)*$", re.I)
+BOXES = {"button", "figure", "figcaption", "script", "style", "textarea", "title", "template"}
 
 
 def tidy(text) -> str:
@@ -55,9 +59,9 @@ class _Page(HTMLParser):
         # reversed: when an attribute is written twice, a browser keeps the first.
         values = {key: value or "" for key, value in reversed(attrs)}
         self.handle_data(" ")
-        if tag == "img":
+        if tag == "img" and not self.nearest("textarea", "title", "template"):  # in there, it is only text
             self.images.append((values, self.nearest("a", "button"), self.nearest("figure")))
-        self.not_read += tag == "svg" or values.get("type") == "image" or "background" in values.get("style", "")
+        self.not_read += tag == "svg" or values.get("type", "").lower() == "image" or "background" in values.get("style", "")
         if tag in BOXES or (tag == "a" and "href" in values):
             self.open.append({"tag": tag, "attrs": values, "text": [], "figure": self.nearest("figure")})
 
@@ -69,9 +73,8 @@ class _Page(HTMLParser):
         self.open = self.open[:self.open.index(box)] if box else self.open
 
     def handle_data(self, data):
-        if not self.nearest("script", "style"):
-            for box in self.open:
-                box["text"].append(data)
+        for box in [] if self.nearest("script", "style") else self.open:
+            box["text"].append(data)
 
 
 def sort_images(html) -> dict:
@@ -84,21 +87,22 @@ def sort_images(html) -> dict:
 
 
 def _decide(attrs, holder, figure, images) -> dict:
-    src = tidy(attrs.get("data-src") or attrs.get("src"))
+    src, caption = tidy(attrs.get("data-src") or attrs.get("src")), (figure or {}).get("caption", "")
     alt = next((tidy(attrs[name]) for name in ("alt", "aria-label") if name in attrs), None)
-    caption = (figure or {}).get("caption", "")
     link = _name(holder, attrs, images) if holder else ""
-    flaw = _flaw(alt, src, caption)
+    # A link named by its image alone may well carry the words of the caption beside it.
+    flaw = _flaw(alt, caption if link or not holder else "")
 
     def answer(decision, reason, text=None):
-        found = {"src": src[:80], "caption": caption, "link": link}
-        return {**found, "decision": decision, "alt": text, "reason": reason}
+        return {"src": src[:80], "caption": caption, "link": link, "decision": decision, "alt": text, "reason": reason}
 
-    set_aside = holder and holder["attrs"].get("aria-hidden") == "true"
-    if holder and not set_aside and not link and (flaw or not alt):
-        return answer("name the link", "no text, label or other image names this link or button")
-    pixel = {attrs.get("width"), attrs.get("height")} <= {"0", "1"}
-    if set_aside or attrs.get("role") in ("presentation", "none") or attrs.get("aria-hidden") == "true" or pixel:
+    set_aside = holder and holder["attrs"].get("aria-hidden", "").lower() == "true"
+    hidden = (attrs.get("aria-hidden", "").lower() == "true" or attrs.get("role", "").lower() in ("presentation", "none")
+              or {attrs.get("width"), attrs.get("height")} <= {"0", "1"})
+    if holder and not set_aside and not link and (flaw or hidden or not alt):
+        nameless = "no text, label or other image names this link or button"
+        return answer("name the link", flaw if alt and not hidden else nameless)
+    if set_aside or hidden:
         return answer("empty", "the markup hides this image or its link, or shrinks it to a pixel", "")
     if link and (flaw or alt.lower() == link.lower()):
         return answer("confirm empty", "the link or button already carries the text given in « link »")
@@ -106,18 +110,19 @@ def _decide(attrs, holder, figure, images) -> dict:
         return answer("describe", flaw)
     if not alt:
         return answer("declared empty", "the author left the text empty and nothing here checks why", "")
+    if alt.lower() == EXTENSION.sub("", unquote(re.split("[?#]", src)[0].split("/")[-1])).lower():
+        return answer("unchecked", "the text is also the name of the file and was not compared with the picture", alt)
     return answer("unchecked", "a text is present and was not compared with the picture", alt)
 
 
-def _flaw(alt, src, caption):
+def _flaw(alt, caption):
     """What the markup alone proves wrong with a text, or None."""
     if not alt:
         return "no alternative text" if alt is None else None
-    stem = EXTENSION.sub("", unquote(src.split("?")[0].split("/")[-1])).lower()
-    if EXTENSION.search(alt) or alt.lower() == stem:
-        return "the text is a file name"
+    if EXTENSION.search(alt):
+        return "the text ends like the name of an image file"
     if PLACEHOLDER.search(alt):
-        return "the text is a placeholder"
+        return "the text is only a generic word or an automatic name"
     return "the text repeats the caption" if alt.lower() == caption.lower() else None
 
 

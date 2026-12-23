@@ -8,7 +8,11 @@ Aucun modèle n'a été appelé, et aucun sous-agent n'a joué ce rôle. N3 est 
 | 2 | N0 breaking_point | la description d'une autre image ressort « unchecked » | démontrée | un texte faux ressort non vérifié |
 | 3 | N0 docstring, N1 | le même fichier à trois places appelle trois réponses | démontrée | le même fichier à trois places… |
 | 4 | verdict | sur dix images, N0 n'écrit qu'un texte | démontrée | dix images, un seul texte écrit |
-| 5 | N0 docstring | nom de fichier, mot seul, légende répétée | démontrée | les textes que personne n'a écrits |
+| 5 | N0 docstring | extension d'image, mot seul ou nom automatique, légende répétée | démontrée | les textes que personne n'a écrits |
+| 5a | N0 docstring | un texte égal au nom du fichier reste « unchecked », avec sa raison | démontrée | un texte égal au nom du fichier peut être le bon |
+| 5b | N0 docstring | « Photo » ou « plan.png » signalés même quand ils nomment bien le lien | démontrée | un lien dont le seul nom est un mauvais texte |
+| 5c | N0 production | attributs en capitales, sans guillemets, écrits deux fois | démontrée | attributs en capitales ou sans guillemets |
+| 5d | N0 production | « img » écrit dans textarea, title ou template | démontrée | une image écrite dans une zone de texte n'en est pas une |
 | 6 | N0 docstring | « caché » lu sur l'image et son lien ; « title » ne nomme pas | démontrée | ce que le balisage cache… ; ce qui nomme un lien |
 | 7 | N0 docstring | SVG, boutons-images et fonds comptés | démontrée | ce qui n'est pas trié est compté |
 | 8 | N3 breaking_point | aplat bleu décrit rouge : aucun signalement ; témoin « Norvane » | démontrée (réponse simulée) | point de rupture : un aplat bleu… |
@@ -19,15 +23,15 @@ Aucun modèle n'a été appelé, et aucun sous-agent n'a joué ce rôle. N3 est 
 
 ## Dix entrées ordinaires
 
-Quatorze vraies pages lues le 23 décembre 2026 (Louvre, Wikipédia fr et en, Debian, Insee, LDLC,
-service-public, NASA, Arte, Mozilla, Framasoft, GOV.UK, python.org, W3C), 388 images. Python et
+Quatorze vraies pages relues le 23 décembre 2026 avec le code corrigé (Louvre, Wikipédia fr et en, Debian,
+Insee, LDLC, service-public, NASA, Arte, Mozilla, Framasoft, GOV.UK, python.org, W3C), 393 images. Python et
 JavaScript rendent les mêmes entrées, sans un écart. Pages hors du dépôt : ces chiffres ne sont pas publiés.
 
 | Décision | Images |
 |---|---|
-| unchecked | 158 |
-| declared empty | 152 |
-| name the link | 57 |
+| unchecked | 161 |
+| declared empty | 155 |
+| name the link | 56 |
 | empty | 16 |
 | confirm empty | 5 |
 | describe | 0 |
@@ -47,6 +51,24 @@ JavaScript rendent les mêmes entrées, sans un écart. Pages hors du dépôt : 
 
 Point de rupture qui en découle : sur la page du Louvre, 52 images sur 53 ont un texte vide, tableaux
 compris, et N0 ne peut pas dire lesquelles le méritent.
+
+Sur ces pages, la correction change deux décisions : une image dont le lien n'a pas d'autre nom, dite sans
+texte alors que son alt répète la légende d'à côté (Wikipédia, Phare), et le logo du W3C, égal au nom de son
+fichier. Trois autres images gardent leur décision avec une raison plus juste.
+
+Reprise après refus, une quarantaine de fragments comparés avant et après, dans les deux langages, sans écart :
+
+| Entrée | Avant | Après |
+|---|---|---|
+| lien, airbus.svg, « Airbus » | name the link | unchecked, « the text is also the name of the file… » |
+| lien, france.png, « France » | name the link | unchecked, même raison |
+| paris.jpg, « Paris » | describe, « a file name » | unchecked, même raison |
+| 3m.svg « 3M », coca-cola.svg « Coca-Cola » | name the link | unchecked, même raison |
+| `<IMG SRC … ALT="Le port de Sète">` | texte perdu en JavaScript | unchecked dans les deux langages |
+| lien, « IMG_2041 » | name the link, « no text… » | name the link, « only a generic word or an automatic name » |
+| « P1020304 », « DJI_0042 » (autre nom de fichier) | unchecked | describe |
+| image cachée portant « Accueil », seule dans un lien | empty | name the link |
+| logo-airbus.svg, « Airbus » (témoin) | unchecked | unchecked |
 
 Trois défauts trouvés sur ces pages et corrigés : un lien `aria-hidden` était dit sans nom (Debian,
 8 images) ; une infobulle comptait comme nom (Insee, Wikipédia) ; les entités coupaient le texte
@@ -70,11 +92,12 @@ peu de contexte, le contrôle des noms est bavard ; il demande le vrai texte de 
 
 | Page | Python | JavaScript |
 |---|---|---|
-| W3C, 4 images | 2 ms | 1 ms |
-| LDLC, 57 images | 5 ms | 4 ms |
-| Wikipédia fr, 64 images, 600 Ko | 34 ms | 31 ms |
+| W3C, 9 images | 6 ms | 15 ms |
+| LDLC, 57 images | 15 ms | 23 ms |
+| Wikipédia fr, 64 images, 600 Ko | 100 ms | 111 ms |
 
-Médiane de cinq lectures. Classe annoncée `~10 ms`. Deux mille liens jamais refermés prennent deux secondes
+Médiane de cinq lectures, poste chargé par d'autres travaux ; le code d'avant la correction y met le même temps
+(101 et 116 ms sur la dernière page), et le relecteur a mesuré 48 et 44 ms au calme. Classe annoncée `~10 ms`. Deux mille liens jamais refermés prennent deux secondes
 en JavaScript. N3 : `>1 s` et `élevé` sont des estimations, aucun appel n'ayant été fait.
 
 ## Non testable, et pourquoi
@@ -88,4 +111,6 @@ Rien d'ouvert.
 
 ## Défauts de production
 
-Aucun ouvert. Longueur : 75, 60, 75 et 75 lignes (n0.py, n0.js, n3.py, n3.js).
+Aucun ouvert. N3 accepte désormais une clôture `JSON` en capitales, un accent grave dans le texte et une marque
+d'ordre des octets devant la réponse. Longueur : 75 lignes chacun (n0.py, n0.js, n3.py, n3.js). Limite
+restante : `aria-labelledby` et `title` posés sur l'image elle-même ne sont pas lus.

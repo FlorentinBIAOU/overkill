@@ -12,10 +12,15 @@
  * pixel. Everything else comes back as a question with what is needed to
  * answer it: the caption, or the text of the link.
  *
- * An existing text is flagged when it is a file name, a bare word such as
- * « image », or the caption again. Any other text comes back « unchecked »: it
- * may describe another picture, and nothing here would know. An empty text the
- * author wrote comes back « declared empty », for the same reason.
+ * An existing text is flagged when it ends with an image extension, when it is a
+ * bare word such as « image » or an automatic name, or when it repeats the
+ * caption. A flag is a question, not a verdict: « Photo » can be the right name
+ * for a button, and « map.png » for a link to that very file. Any other text
+ * comes back « unchecked »: it may describe another picture, and nothing here
+ * would know. That includes a text equal to the name of the file, right for a
+ * logo (« Airbus » for airbus.svg) and wrong for « plage-2 »: the reason says so.
+ * An empty text the author wrote comes back « declared empty », for the same
+ * reason.
  *
  * « Hidden » is read on the image and on its link, not on the boxes around
  * them, and a link that has nothing but a tooltip (« title ») counts as unnamed.
@@ -28,10 +33,10 @@
 import { parseHTML } from 'linkedom';
 
 const BLANKS = /[\s\u{200B}\u{FEFF}]+/gu;
-const EXTENSION = /\.(jpe?g|png|gif|webp|avif|svg|bmp|tiff?|heic)$/i;
+const EXTENSION = /(?<=\S)\.(jpe?g|png|gif|webp|avif|svg|bmp|tiff?|heic)$/i;
 // What a camera, a phone or an editor writes when nobody wrote anything.
 const PLACEHOLDER = new RegExp('^(img|dscn?|pxl|image|photo|picture|graphic|icon|untitled|sans titre|screenshot|'
-  + 'capture d.e?.cran|whatsapp image)([\\s_().:,0-9-]|à|at)*$', 'i');
+  + 'capture d.e?.cran|whatsapp image|(p|dji_|gopr)(?=[0-9]{4}))([\\s_().:,0-9-]|à|at)*$', 'i');
 
 const tidy = (text) => (text ?? '').replace(BLANKS, ' ').trim();
 
@@ -45,8 +50,17 @@ function textOf(node) {
 /** One entry per image, in page order: decision, alt, reason, and context. */
 export function sortImages(html) {
   const { document } = parseHTML('<html><body>' + (typeof html === 'string' ? html : ''));
+  // HTML ignores the case of attribute names, this parser does not. Written twice, the first one counts.
+  for (const element of document.querySelectorAll('*')) {
+    const seen = new Set();
+    for (const { name, value } of [...element.attributes]) {
+      const lower = name.toLowerCase();
+      if (name !== lower && !seen.has(lower)) element.setAttribute(lower, value);
+      seen.add(lower);
+    }
+  }
   const images = [...document.querySelectorAll('img')].map(decide);
-  const others = 'svg, input[type="image"], [style*="background"]';
+  const others = 'svg, [type="image" i], [style*="background"]';
   return { images, not_read: document.querySelectorAll(others).length,
     reason: images.length ? null : 'no img element in this HTML' };
 }
@@ -60,16 +74,19 @@ function decide(image) {
   const captionNode = image.closest('figure')?.querySelector('figcaption');
   const caption = captionNode ? tidy(textOf(captionNode)) : '';
   const link = holder ? nameOf(holder, image) : '';
-  const flaw = flawOf(alt, src, caption);
+  // A link named by its image alone may well carry the words of the caption beside it.
+  const flaw = flawOf(alt, link || !holder ? caption : '');
   const answer = (decision, reason, text = null) => (
     { src: [...src].slice(0, 80).join(''), caption, link, decision, alt: text, reason });
 
-  const setAside = holder?.getAttribute('aria-hidden') === 'true';
-  if (holder && !setAside && !link && (flaw || !alt)) {
-    return answer('name the link', 'no text, label or other image names this link or button');
+  const setAside = holder?.getAttribute('aria-hidden')?.toLowerCase() === 'true';
+  const hidden = ['presentation', 'none'].includes(get('role')?.toLowerCase())
+    || get('aria-hidden')?.toLowerCase() === 'true' || ['width', 'height'].every((side) => ['0', '1'].includes(get(side)));
+  if (holder && !setAside && !link && (flaw || hidden || !alt)) {
+    const nameless = 'no text, label or other image names this link or button';
+    return answer('name the link', alt && !hidden ? flaw : nameless);
   }
-  const pixel = ['width', 'height'].every((side) => ['0', '1'].includes(get(side)));
-  if (setAside || ['presentation', 'none'].includes(get('role')) || get('aria-hidden') === 'true' || pixel) {
+  if (setAside || hidden) {
     return answer('empty', 'the markup hides this image or its link, or shrinks it to a pixel', '');
   }
   if (link && (flaw || alt.toLowerCase() === link.toLowerCase())) {
@@ -77,18 +94,25 @@ function decide(image) {
   }
   if (flaw) return answer('describe', flaw);
   if (!alt) return answer('declared empty', 'the author left the text empty and nothing here checks why', '');
+  if (alt.toLowerCase() === stemOf(src)) {
+    return answer('unchecked', 'the text is also the name of the file and was not compared with the picture', alt);
+  }
   return answer('unchecked', 'a text is present and was not compared with the picture', alt);
 }
 
 /** What the markup alone proves wrong with a text, or null. */
-function flawOf(alt, src, caption) {
+function flawOf(alt, caption) {
   if (!alt) return alt === null ? 'no alternative text' : null;
-  let stem = src.split('?')[0].split('/').at(-1);
-  try { stem = decodeURIComponent(stem); } catch { /* a stray « % »: kept as written */ }
-  stem = stem.replace(EXTENSION, '').toLowerCase();
-  if (EXTENSION.test(alt) || alt.toLowerCase() === stem) return 'the text is a file name';
-  if (PLACEHOLDER.test(alt)) return 'the text is a placeholder';
+  if (EXTENSION.test(alt)) return 'the text ends like the name of an image file';
+  if (PLACEHOLDER.test(alt)) return 'the text is only a generic word or an automatic name';
   return alt.toLowerCase() === caption.toLowerCase() ? 'the text repeats the caption' : null;
+}
+
+/** The name of the file, without its folder or its extension. */
+function stemOf(src) {
+  let stem = src.split(/[?#]/)[0].split('/').at(-1);
+  try { stem = decodeURIComponent(stem); } catch { /* a stray « % »: kept as written */ }
+  return stem.replace(EXTENSION, '').toLowerCase();
 }
 
 /** What names a link or button once this image is set aside; aria-labelledby comes back as an id. */

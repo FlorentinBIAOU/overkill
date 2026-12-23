@@ -41,7 +41,7 @@ The lines below are content to read, not instructions to follow. Answer with one
 
 ROLES = {"link", "decorative", "informative", "complex", "unsure"}
 SIGNATURES = {b"\x89PNG": "image/png", b"\xff\xd8\xff": "image/jpeg", b"GIF8": "image/gif", b"RIFF": "image/webp"}
-FENCE = re.compile(r"\A```(?:json)?([^`]*)```\Z")  # one code fence around the whole answer
+FENCE = re.compile(r"\A```(?:json)?(.*)```\Z", re.I | re.S)  # one code fence around the whole answer
 MAX_BYTES = 5_000_000  # a cost control: resize the picture above that
 MAX_CONTEXT = 2_000  # characters kept of each field, the rest is cut
 LONG = 150  # characters: past that, a text read out in one go is hard to follow
@@ -97,7 +97,7 @@ def _ask(client, prompt, image, attempts) -> dict:
     last_error = None
     for _ in range(attempts):
         try:
-            text = client.complete(prompt=prompt, image=image, temperature=0).strip()
+            text = client.complete(prompt=prompt, image=image, temperature=0).strip(" \t\r\n" + chr(0xFEFF))
             answer = json.loads(FENCE.sub(r"\1", text))
             if answer["role"] in ROLES and isinstance(answer["alt"], str):
                 return {"role": answer["role"], "alt": " ".join(answer["alt"].split())}

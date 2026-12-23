@@ -71,17 +71,64 @@ test('ce que le balisage cache reçoit un texte vide', () => {
 
 test('les textes que personne n’a écrits', () => {
   for (const alt of ['IMG_2041', 'DSC 0042', 'image', 'Photo 3', 'Capture d’écran 2026-12-01 à 10.22.33',
-    'Screenshot 2026-12-01 at 10.22.33', 'WhatsApp Image 2026-12-01 at 10.22.33', 'sans titre',
+    'Screenshot 2026-12-01 at 10.22.33', 'WhatsApp Image 2026-12-01 at 10.22.33', 'sans titre', 'P1020304', 'DJI_0042',
     'Capture d’écran 3'.normalize('NFD')]) {
-    assert.equal(one(`<img src="x.jpg" alt="${alt}">`).reason, 'the text is a placeholder', alt);
+    assert.equal(one(`<img src="x.jpg" alt="${alt}">`).reason, 'the text is only a generic word or an automatic name', alt);
   }
-  for (const [src, alt] of [['x.jpg', 'plage.JPG'], ['/a/plage-2.jpg?w=300', 'Plage-2'], ['/%C3%A9t%C3%A9.png', 'été']]) {
-    assert.equal(one(`<img src="${src}" alt="${alt}">`).reason, 'the text is a file name', alt);
-  }
+  assert.equal(one('<img src="x.jpg" alt="plage.JPG">').reason, 'the text ends like the name of an image file');
   const caption = '<figure><img src="x.jpg" alt="Le port"><figcaption>Le  port</figcaption></figure>';
   assert.equal(one(caption).reason, 'the text repeats the caption');
-  for (const alt of ['Photo de classe', 'Imagerie médicale', 'Image du port', 'Icône décorative']) {
+  for (const alt of ['Photo de classe', 'Imagerie médicale', 'Image du port', 'Icône décorative', 'DJI', 'Le format .svg']) {
     assert.equal(one(`<img src="x.jpg" alt="${alt}">`).decision, 'unchecked', alt);
+  }
+});
+
+test('un texte égal au nom du fichier peut être le bon', () => {
+  // Un logo, un drapeau, une ville : le texte est gardé, et la raison dit l'égalité.
+  const same = 'the text is also the name of the file and was not compared with the picture';
+  for (const [src, alt] of [['/logos/airbus.svg', 'Airbus'], ['/img/france.png', 'France'], ['/paris.jpg', 'Paris'],
+    ['coca-cola.svg', 'Coca-Cola'], ['3m.svg', '3M'], ['/a/plage-2.jpg?w=300', 'Plage-2'], ['/%C3%A9t%C3%A9.png#v2', 'été']]) {
+    for (const html of [`<img src="${src}" alt="${alt}">`, `<a href="/x"><img src="${src}" alt="${alt}"></a>`]) {
+      const image = one(html);
+      assert.deepEqual([image.decision, image.alt, image.reason], ['unchecked', alt, same], html);
+    }
+  }
+  assert.equal(one('<img src="/img/logo-airbus.svg" alt="Airbus">').reason,
+    'a text is present and was not compared with the picture');
+});
+
+test('un lien dont le seul nom est un mauvais texte', () => {
+  for (const [alt, reason] of [['IMG_2041', 'the text is only a generic word or an automatic name'],
+    ['plan.png', 'the text ends like the name of an image file'],
+    ['Photo', 'the text is only a generic word or an automatic name']]) {
+    const image = one(`<a href="/x"><img src="x.jpg" alt="${alt}"></a>`);
+    assert.deepEqual([image.decision, image.reason], ['name the link', reason]);
+  }
+  // Le lien n'a que ce texte : la légende d'à côté, hors du lien, ne le rend pas superflu.
+  assert.equal(one('<figure><a href="/g"><img src="v.jpg" alt="Le port"></a><figcaption>Le port</figcaption></figure>').decision,
+    'unchecked');
+  const hidden = one('<a href="/x"><img src="a.png" alt="Accueil" aria-hidden="true"></a>');
+  assert.deepEqual([hidden.decision, hidden.reason],
+    ['name the link', 'no text, label or other image names this link or button']);
+});
+
+test('attributs en capitales ou sans guillemets', () => {
+  const old = '<A HREF="/port"><IMG SRC="/port1.jpg" ALT="Le port de Sète" WIDTH="300"></A>'
+    + '<IMG SRC="p.gif" WIDTH="1" HEIGHT="1">';
+  assert.deepEqual(sortImages(old).images.map((image) => [image.src, image.decision, image.alt]),
+    [['/port1.jpg', 'unchecked', 'Le port de Sète'], ['p.gif', 'empty', '']]);
+  assert.deepEqual(decisions('<a href=/fr><img src=/france.png alt=France></a><img src=p.gif width=1 height=1>'),
+    ['unchecked', 'empty']);
+  assert.deepEqual(decisions('<BUTTON><IMG SRC=loupe.svg> Rechercher</BUTTON>'), ['confirm empty']);
+  assert.deepEqual(decisions('<img src="a.png" ROLE="PRESENTATION"><a href="/x" ARIA-HIDDEN="TRUE"><img src="a.png"></a>'),
+    ['empty', 'empty']);
+  assert.deepEqual(sortImages('<img ALT="un" alt="deux"><img alt="un" ALT="deux">').images.map((image) => image.alt), ['un', 'un']);
+  assert.equal(sortImages('<INPUT TYPE="IMAGE" SRC=ok.png><DIV STYLE="background:url(a.png)"></DIV><SVG></SVG>').not_read, 3);
+});
+
+test('une image écrite dans une zone de texte n’en est pas une', () => {
+  for (const tag of ['textarea', 'title', 'template']) {
+    assert.equal(sortImages(`<${tag}><img src=a.png></${tag}><img src=b.png>`).images[0].src, 'b.png', tag);
   }
 });
 

@@ -75,15 +75,62 @@ def test_ce_que_le_balisage_cache_recoit_un_texte_vide():
 
 def test_les_textes_que_personne_n_a_ecrits():
     for alt in ("IMG_2041", "DSC 0042", "image", "Photo 3", "Capture d’écran 2026-12-01 à 10.22.33",
-                "Screenshot 2026-12-01 at 10.22.33", "WhatsApp Image 2026-12-01 at 10.22.33", "sans titre",
+                "Screenshot 2026-12-01 at 10.22.33", "WhatsApp Image 2026-12-01 at 10.22.33", "sans titre", "P1020304", "DJI_0042",
                 "Capture d'e\N{COMBINING ACUTE ACCENT}cran 3"):
-        assert one(f'<img src="x.jpg" alt="{alt}">')["reason"] == "the text is a placeholder", alt
-    for src, alt in (("x.jpg", "plage.JPG"), ("/a/plage-2.jpg?w=300", "Plage-2"), ("/%C3%A9t%C3%A9.png", "été")):
-        assert one(f'<img src="{src}" alt="{alt}">')["reason"] == "the text is a file name", alt
+        assert one(f'<img src="x.jpg" alt="{alt}">')["reason"] == "the text is only a generic word or an automatic name", alt
+    assert one('<img src="x.jpg" alt="plage.JPG">')["reason"] == "the text ends like the name of an image file"
     caption = '<figure><img src="x.jpg" alt="Le port"><figcaption>Le  port</figcaption></figure>'
     assert one(caption)["reason"] == "the text repeats the caption"
-    for alt in ("Photo de classe", "Imagerie médicale", "Image du port", "Icône décorative"):
+    for alt in ("Photo de classe", "Imagerie médicale", "Image du port", "Icône décorative", "DJI", "Le format .svg"):
         assert one(f'<img src="x.jpg" alt="{alt}">')["decision"] == "unchecked", alt
+
+
+def test_un_texte_egal_au_nom_du_fichier_peut_etre_le_bon():
+    """Un logo, un drapeau, une ville : le texte est gardé, et la raison dit l'égalité."""
+    same = "the text is also the name of the file and was not compared with the picture"
+    for src, alt in (("/logos/airbus.svg", "Airbus"), ("/img/france.png", "France"), ("/paris.jpg", "Paris"),
+                     ("coca-cola.svg", "Coca-Cola"), ("3m.svg", "3M"), ("/a/plage-2.jpg?w=300", "Plage-2"),
+                     ("/%C3%A9t%C3%A9.png#v2", "été")):
+        for html in (f'<img src="{src}" alt="{alt}">', f'<a href="/x"><img src="{src}" alt="{alt}"></a>'):
+            image = one(html)
+            assert (image["decision"], image["alt"], image["reason"]) == ("unchecked", alt, same), html
+    assert one('<img src="/img/logo-airbus.svg" alt="Airbus">')["reason"] == (
+        "a text is present and was not compared with the picture")
+
+
+def test_un_lien_dont_le_seul_nom_est_un_mauvais_texte():
+    for alt, reason in (("IMG_2041", "the text is only a generic word or an automatic name"),
+                        ("plan.png", "the text ends like the name of an image file"),
+                        ("Photo", "the text is only a generic word or an automatic name")):
+        image = one(f'<a href="/x"><img src="x.jpg" alt="{alt}"></a>')
+        assert (image["decision"], image["reason"]) == ("name the link", reason)
+    # Le lien n'a que ce texte : la légende d'à côté, hors du lien, ne le rend pas superflu.
+    assert one('<figure><a href="/g"><img src="v.jpg" alt="Le port"></a><figcaption>Le port</figcaption></figure>')[
+        "decision"] == "unchecked"
+    hidden = one('<a href="/x"><img src="a.png" alt="Accueil" aria-hidden="true"></a>')
+    assert (hidden["decision"], hidden["reason"]) == (
+        "name the link", "no text, label or other image names this link or button")
+
+
+def test_attributs_en_capitales_ou_sans_guillemets():
+    old = ('<A HREF="/port"><IMG SRC="/port1.jpg" ALT="Le port de Sète" WIDTH="300"></A>'
+           '<IMG SRC="p.gif" WIDTH="1" HEIGHT="1">')
+    images = sort_images(old)["images"]
+    assert [(image["src"], image["decision"], image["alt"]) for image in images] == [
+        ("/port1.jpg", "unchecked", "Le port de Sète"), ("p.gif", "empty", "")]
+    assert decisions("<a href=/fr><img src=/france.png alt=France></a><img src=p.gif width=1 height=1>") == [
+        "unchecked", "empty"]
+    assert decisions("<BUTTON><IMG SRC=loupe.svg> Rechercher</BUTTON>") == ["confirm empty"]
+    assert decisions('<img src="a.png" ROLE="PRESENTATION"><a href="/x" ARIA-HIDDEN="TRUE"><img src="a.png"></a>') == [
+        "empty", "empty"]
+    assert [image["alt"] for image in sort_images('<img ALT="un" alt="deux"><img alt="un" ALT="deux">')["images"]] == [
+        "un", "un"]
+    assert sort_images('<INPUT TYPE="IMAGE" SRC=ok.png><DIV STYLE="background:url(a.png)"></DIV><SVG></SVG>')["not_read"] == 3
+
+
+def test_une_image_ecrite_dans_une_zone_de_texte_n_en_est_pas_une():
+    for tag in ("textarea", "title", "template"):
+        assert sort_images(f"<{tag}><img src=a.png></{tag}><img src=b.png>")["images"][0]["src"] == "b.png", tag
 
 
 def test_ce_qui_nomme_un_lien():
