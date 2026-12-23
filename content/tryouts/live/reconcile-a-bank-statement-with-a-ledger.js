@@ -8,13 +8,13 @@ import { reconcile } from '../../snippets/reconcile-a-bank-statement-with-a-ledg
 
 const T = {
   fr: {
-    columns: ['Opération', 'Statut', 'Écritures'],
+    columns: ['Opération', 'Statut', 'Écritures', 'Disputée par'],
     open: 'Écritures restées ouvertes',
     rejected: 'Lignes illisibles',
     none: 'aucune',
   },
   en: {
-    columns: ['Operation', 'Status', 'Entries'],
+    columns: ['Operation', 'Status', 'Entries', 'Rivals'],
     open: 'Entries left open',
     rejected: 'Unreadable rows',
     none: 'none',
@@ -54,6 +54,7 @@ export default {
           o.id,
           { v: o.status, caught: o.status.startsWith('matched') },
           o.entries.map((g) => g.join(' + ')).join(' | '),
+          o.rivals.join(', '),
         ]),
       },
       note,
@@ -78,6 +79,14 @@ export default {
         'R ; 2026-11-12 ; 300,00 ; VIR BOULANGERIE DU PARC\n' +
         'J ; 2026-11-11 ; 300,00 ; F-2026-0160\n' +
         'J ; 2026-11-12 ; 300,00 ; F-2026-0161',
+    },
+    {
+      label: { fr: 'Une écriture que deux opérations réclament', en: 'One entry claimed by two operations' },
+      input:
+        'R ; 2026-11-10 ; 300,00 ; VIR MARTIN\n' +
+        'R ; 2026-11-10 ; 500,00 ; VIR INCONNU\n' +
+        'J ; 2026-11-10 ; 300,00 ; F-2026-0170\n' +
+        'J ; 2026-11-10 ; 200,00 ; F-2026-0171',
     },
     {
       label: { fr: 'La facture du payeur n’est pas saisie', en: 'The payer’s invoice is not in the ledger' },

@@ -22,8 +22,8 @@ rungs:
   - level: N0
     available: true
     name:
-      fr: "Montant au centime, fenêtre de dates, référence citée ; les groupes sont proposés"
-      en: "Amount to the cent, date window, quoted reference; groups are only proposed"
+      fr: "Montant au centime, fenêtre de dates, référence citée ; les groupes de même signe sont proposés"
+      en: "Amount to the cent, date window, quoted reference; groups of the same sign are only proposed"
     cost: nul
     latency: "~1 s"
     risks:
@@ -47,8 +47,8 @@ rungs:
       fr: "Un montant et une date ne disent pas qui a payé : un virement « DUPONT F-2026-0041 » dont la facture n'est pas saisie s'apparie à l'écriture F-2026-0042, seule à 120,00. Témoin : la facture 0041 saisie, le virement va à elle."
       en: "An amount and a date do not say who paid: a transfer labelled “DUPONT F-2026-0041” whose invoice is not in the ledger is paired with entry F-2026-0042, the only one at 120.00. Witness: once invoice 0041 is entered, the transfer goes to it."
     escalate_when:
-      fr: "Il n'y a pas de niveau au-dessus. Quand des appariements sur le seul montant se révèlent faux, faites citer le numéro de facture dans les virements ; quand les lignes non cherchées s'accumulent, plus de 30 écritures tombent dans la fenêtre : rapprochez par client ou par compte."
-      en: "There is no level above this one. When matches resting on the amount alone turn out wrong, get the invoice number quoted on transfers; when unsearched lines pile up, more than 30 entries fall in the window: reconcile one customer or account at a time."
+      fr: "Il n'y a pas de niveau au-dessus. Quand des appariements sur le seul montant se révèlent faux, faites citer le numéro de facture dans les virements ; quand les lignes non cherchées s'accumulent, plus de 30 écritures tombent dans la fenêtre, ou le plafond de groupes essayés est atteint : rapprochez par client ou par compte."
+      en: "There is no level above this one. When matches resting on the amount alone turn out wrong, get the invoice number quoted on transfers; when unsearched lines pile up, more than 30 entries fall in the window or the cap on groups tried has been reached: reconcile one customer or account at a time."
 
   - level: N1
     available: false
@@ -69,8 +69,8 @@ rungs:
       en: "It would mean sending bank operations, and the names they carry, to a third party for additions and comparisons done here locally. And a written answer can pick between two identical invoices with nothing to flag it."
 
 verdict_rationale:
-  fr: "Regardez d'abord l'outil de rapprochement de votre logiciel comptable : celui d'ERPNext, par exemple, apparie seul sur la référence et laisse le reste à la main. Quand les deux listes vivent hors de lui, N0 suffit : des calculs exacts, et un statut distinct pour ce qui est prouvé par une référence, supposé sur le seul montant, ambigu ou pas cherché."
-  en: "Look first at the reconciliation tool of your accounting software: ERPNext's, for instance, auto-matches on the reference and leaves the rest to you. When the two lists live outside it, N0 is enough: exact computations, and a separate status for what a reference backs, what rests on the amount alone, what is ambiguous and what was not searched."
+  fr: "Regardez d'abord l'outil de rapprochement de votre logiciel comptable : celui d'ERPNext, par exemple, apparie seul sur la référence et laisse le reste à la main. Quand les deux listes vivent hors de lui, N0 suffit : des calculs exacts, et un statut distinct pour ce qui s'appuie sur une référence, sur le seul montant, pour ce que deux opérations se disputent, et pour ce qui est ambigu ou pas cherché. Un virement net d'un avoir ou d'une commission reste à rapprocher à la main."
+  en: "Look first at the reconciliation tool of your accounting software: ERPNext's, for instance, auto-matches on the reference and leaves the rest to you. When the two lists live outside it, N0 is enough: exact computations, and a separate status for what a reference backs, what rests on the amount alone, what two operations both claim, what is ambiguous and what was not searched. A transfer net of a credit note or a fee is left for you to pair by hand."
 
 further_reading:
   - label: "ERPNext — Bank Reconciliation Tool"

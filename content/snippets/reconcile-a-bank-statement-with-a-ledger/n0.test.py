@@ -72,7 +72,9 @@ def test_deux_lignes_identiques_ne_sont_jamais_tranchees():
     assert statuts(r) == ["ambiguous", "ambiguous"]
     assert r["open_entries"] == ["E1", "E2"]
     r = reconcile([L("B1", "49,00"), L("B2", "49,00")], [L("E1", "49.00")])
-    assert statuts(r) == ["ambiguous", "ambiguous"]
+    assert [(o["status"], o["entries"], o["rivals"]) for o in r["operations"]] == [
+        ("contested", [["E1"]], ["B2"]), ("contested", [["E1"]], ["B1"])]
+    assert r["open_entries"] == ["E1"]
 
 
 def test_reference():
@@ -142,8 +144,49 @@ def test_groupes_de_deux_a_quatre():
 
 
 def test_groupe_dont_une_ecriture_sert_ailleurs():
-    r = reconcile([L("B1", "30"), L("B2", "10")], [L("E1", "10.00"), L("E2", "20.00")])
-    assert statuts(r) == ["ambiguous", "ambiguous"]
+    """« An exact amount outranks a group » : la paire exacte reste, la rivale est nommée des deux côtés."""
+    r = reconcile([L("B1", "300,00", label="VIR MARTIN"), L("B2", "500,00", label="VIR INCONNU")],
+                  [L("E1", "300.00"), L("E2", "200.00")])
+    assert r["operations"] == [
+        {"id": "B1", "status": "matched_by_amount", "entries": [["E1"]], "rivals": ["B2"]},
+        {"id": "B2", "status": "contested", "entries": [["E1", "E2"]], "rivals": ["B1"]}]
+    assert r["open_entries"] == ["E2"]
+    # Témoin : sans l'opération de 500, plus de rivale.
+    assert seul(L("B1", "300,00"), [L("E1", "300.00"), L("E2", "200.00")])["rivals"] == []
+    # Deux groupes qui se partagent une écriture : aucun ne passe devant.
+    r = reconcile([L("B1", "30"), L("B2", "50")], [L("E1", "10.00"), L("E2", "20.00"), L("E3", "40.00")])
+    assert [(o["status"], o["rivals"]) for o in r["operations"]] == [("contested", ["B2"]), ("contested", ["B1"])]
+    # Plusieurs groupes possibles : la rivale est nommée aussi.
+    r = reconcile([L("B1", "10"), L("B2", "30")], [L("E1", "10.00"), L("E2", "20.00"), L("E3", "20.00")])
+    assert [(o["status"], o["rivals"]) for o in r["operations"]] == [("matched_by_amount", ["B2"]), ("ambiguous", ["B1"])]
+
+
+def test_la_meme_reference_citee_deux_fois_est_disputee():
+    """Une opération importée deux fois, une seule facture : la rivale dit pourquoi rien n'est apparié."""
+    r = reconcile([L("B1", "300,00", label="F-2026-0001"), L("B2", "300,00", label="F-2026-0001")],
+                  [L("E1", "300.00", ref="F-2026-0001")])
+    assert [(o["status"], o["entries"], o["rivals"]) for o in r["operations"]] == [
+        ("contested", [["E1"]], ["B2"]), ("contested", [["E1"]], ["B1"])]
+
+
+def test_limite_un_virement_net_d_un_avoir_ou_d_une_commission_n_est_pas_cherche():
+    """« a group never mixes signs » ; témoin : le même groupe sans avoir est proposé."""
+    avoir = [L("E1", "1000.00", ref="F-1001"), L("E2", "-100.00", ref="AV-1001")]
+    assert seul(L("B", "900,00", label="VIR DUPONT"), avoir)["status"] == "unmatched"
+    assert seul(L("B", "900,00", label="VIR DUPONT F-1001 AV-1001"), avoir)["status"] == "review"
+    remise = [L("E1", "100.00"), L("E2", "50.00"), L("E3", "30.00"), L("E4", "-4.20")]
+    assert seul(L("B", "175,80", label="REMISE CB"), remise)["status"] == "unmatched"
+    assert seul(L("B", "180,00", label="REMISE CB"), remise)["status"] == "proposed"
+    # Deux sorties d'argent se groupent comme deux entrées.
+    assert seul(L("B", "-30"), [L("E1", "-10.00"), L("E2", "-20.00")])["status"] == "proposed"
+
+
+def test_limite_une_facture_payee_a_trente_jours():
+    """« an invoice paid at 30 days is out of it […] Reported, not matched »."""
+    facture = [{"id": "E", "date": "2026-10-11", "amount": "120.00", "ref": "F-2026-0041"}]
+    assert seul(L("B", "120", label="VIR F-2026-0041"), facture)["status"] == "review"
+    assert seul(L("B", "120", label="VIR"), facture)["status"] == "unmatched"
+    assert seul(L("B", "120", label="VIR F-2026-0041"), facture, window_days=30)["status"] == "matched_by_reference"
 
 
 def test_limite_trente_ecritures_puis_non_cherche():
@@ -187,7 +230,7 @@ def test_production_doublons():
     """Une ligne importée deux fois, d'un côté ou de l'autre : signalée, jamais tranchée."""
     r = reconcile([L("B", "49,00")], [L("E1", "49.00"), L("E2", "49.00")])
     assert (statuts(r), r["operations"][0]["entries"]) == (["ambiguous"], [["E1"], ["E2"]])
-    assert statuts(reconcile([L("B1", "49"), L("B2", "49")], [L("E", "49")])) == ["ambiguous", "ambiguous"]
+    assert statuts(reconcile([L("B1", "49"), L("B2", "49")], [L("E", "49")])) == ["contested", "contested"]
 
 
 def test_production_fins_de_ligne_windows():
@@ -215,13 +258,16 @@ def test_production_volume():
     # Le pire : toutes les lignes identiques, vingt réponses listées au plus.
     r = reconcile([L(f"B{i}", "1") for i in range(5000)], [L(f"E{i}", "1") for i in range(5000)])
     assert len(r["operations"][0]["entries"]) == 20
+    assert r["operations"][0]["rivals"] == [f"B{i}" for i in range(1, 21)]
+    assert r["operations"][4999]["rivals"] == [f"B{i}" for i in range(20)]
     assert time.perf_counter() - debut < 90
 
 
 def test_parite_javascript():
     if not shutil.which("node"):
         pytest.skip("node absent")
-    releve = RELEVE + [L("P1", "30", label="F-2026-0900"), L("P2", "-5,00\r\n"), L("P3", "20", currency="chf")]
+    releve = RELEVE + [L("P1", "30", label="F-2026-0900"), L("P2", "-5,00\r\n"), L("P3", "20", currency="chf"),
+                       L("P4", "30"), L("P5", "10,00", 9), L("P6", "560,00", 7), L("P7", "10,00", 9)]
     journal = JOURNAL + [L("Q1", "10.00"), L("Q2", "20.00"), L("Q3", "5.00"), None, L("Q1", "1")]
     code = ("import {reconcile} from './n0.js';let t='';process.stdin.on('data',d=>t+=d);"
             "process.stdin.on('end',()=>{const [a,b]=JSON.parse(t);console.log(JSON.stringify(reconcile(a,b)));});")

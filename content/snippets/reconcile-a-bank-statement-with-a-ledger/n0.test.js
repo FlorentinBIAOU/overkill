@@ -53,7 +53,9 @@ test('deux lignes identiques ne sont jamais tranchées', () => {
   assert.deepEqual(statuts(r), ['ambiguous', 'ambiguous']);
   assert.deepEqual(r.open_entries, ['E1', 'E2']);
   r = reconcile([L('B1', '49,00'), L('B2', '49,00')], [L('E1', '49.00')]);
-  assert.deepEqual(statuts(r), ['ambiguous', 'ambiguous']);
+  assert.deepEqual(r.operations.map((o) => [o.status, o.entries, o.rivals]), [
+    ['contested', [['E1']], ['B2']], ['contested', [['E1']], ['B1']]]);
+  assert.deepEqual(r.open_entries, ['E1']);
 });
 
 test('référence', () => {
@@ -116,8 +118,46 @@ test('groupes de deux à quatre', () => {
 });
 
 test('groupe dont une écriture sert ailleurs', () => {
-  const r = reconcile([L('B1', '30'), L('B2', '10')], [L('E1', '10.00'), L('E2', '20.00')]);
-  assert.deepEqual(statuts(r), ['ambiguous', 'ambiguous']);
+  // « An exact amount outranks a group » : la paire exacte reste, la rivale est nommée des deux côtés.
+  let r = reconcile([L('B1', '300,00', 10, { label: 'VIR MARTIN' }), L('B2', '500,00', 10, { label: 'VIR INCONNU' })],
+    [L('E1', '300.00'), L('E2', '200.00')]);
+  assert.deepEqual(r.operations, [
+    { id: 'B1', status: 'matched_by_amount', entries: [['E1']], rivals: ['B2'] },
+    { id: 'B2', status: 'contested', entries: [['E1', 'E2']], rivals: ['B1'] }]);
+  assert.deepEqual(r.open_entries, ['E2']);
+  // Témoin : sans l'opération de 500, plus de rivale.
+  assert.deepEqual(seul(L('B1', '300,00'), [L('E1', '300.00'), L('E2', '200.00')]).rivals, []);
+  // Deux groupes qui se partagent une écriture : aucun ne passe devant.
+  r = reconcile([L('B1', '30'), L('B2', '50')], [L('E1', '10.00'), L('E2', '20.00'), L('E3', '40.00')]);
+  assert.deepEqual(r.operations.map((o) => [o.status, o.rivals]), [['contested', ['B2']], ['contested', ['B1']]]);
+  // Plusieurs groupes possibles : la rivale est nommée aussi.
+  r = reconcile([L('B1', '10'), L('B2', '30')], [L('E1', '10.00'), L('E2', '20.00'), L('E3', '20.00')]);
+  assert.deepEqual(r.operations.map((o) => [o.status, o.rivals]), [['matched_by_amount', ['B2']], ['ambiguous', ['B1']]]);
+});
+
+test('la même référence citée deux fois est disputée', () => {
+  const r = reconcile([L('B1', '300,00', 10, { label: 'F-2026-0001' }), L('B2', '300,00', 10, { label: 'F-2026-0001' })],
+    [L('E1', '300.00', 10, { ref: 'F-2026-0001' })]);
+  assert.deepEqual(r.operations.map((o) => [o.status, o.entries, o.rivals]), [
+    ['contested', [['E1']], ['B2']], ['contested', [['E1']], ['B1']]]);
+});
+
+test("limite : un virement net d'un avoir ou d'une commission n'est pas cherché", () => {
+  const avoir = [L('E1', '1000.00', 10, { ref: 'F-1001' }), L('E2', '-100.00', 10, { ref: 'AV-1001' })];
+  assert.equal(seul(L('B', '900,00', 10, { label: 'VIR DUPONT' }), avoir).status, 'unmatched');
+  assert.equal(seul(L('B', '900,00', 10, { label: 'VIR DUPONT F-1001 AV-1001' }), avoir).status, 'review');
+  const remise = [L('E1', '100.00'), L('E2', '50.00'), L('E3', '30.00'), L('E4', '-4.20')];
+  assert.equal(seul(L('B', '175,80', 10, { label: 'REMISE CB' }), remise).status, 'unmatched');
+  assert.equal(seul(L('B', '180,00', 10, { label: 'REMISE CB' }), remise).status, 'proposed');
+  // Deux sorties d'argent se groupent comme deux entrées.
+  assert.equal(seul(L('B', '-30'), [L('E1', '-10.00'), L('E2', '-20.00')]).status, 'proposed');
+});
+
+test('limite : une facture payée à trente jours', () => {
+  const facture = [{ id: 'E', date: '2026-10-11', amount: '120.00', ref: 'F-2026-0041' }];
+  assert.equal(seul(L('B', '120', 10, { label: 'VIR F-2026-0041' }), facture).status, 'review');
+  assert.equal(seul(L('B', '120', 10, { label: 'VIR' }), facture).status, 'unmatched');
+  assert.equal(seul(L('B', '120', 10, { label: 'VIR F-2026-0041' }), facture, { windowDays: 30 }).status, 'matched_by_reference');
 });
 
 test('limite : trente écritures puis non cherché', () => {
@@ -157,7 +197,7 @@ test('production : entrées illisibles, les autres passent', () => {
 test('production : doublons', () => {
   const r = reconcile([L('B', '49,00')], [L('E1', '49.00'), L('E2', '49.00')]);
   assert.deepEqual([statuts(r), r.operations[0].entries], [['ambiguous'], [['E1'], ['E2']]]);
-  assert.deepEqual(statuts(reconcile([L('B1', '49'), L('B2', '49')], [L('E', '49')])), ['ambiguous', 'ambiguous']);
+  assert.deepEqual(statuts(reconcile([L('B1', '49'), L('B2', '49')], [L('E', '49')])), ['contested', 'contested']);
 });
 
 test('production : fins de ligne Windows', () => {
@@ -185,5 +225,7 @@ test('production : volume', () => {
   assert.deepEqual(statuts(reconcile(releve, journal)), Array(5000).fill('matched_by_reference'));
   const r = reconcile(suite(5000, (i) => L(`B${i}`, '1')), suite(5000, (i) => L(`E${i}`, '1')));
   assert.equal(r.operations[0].entries.length, 20);
+  assert.deepEqual(r.operations[0].rivals, suite(20, (i) => `B${i + 1}`));
+  assert.deepEqual(r.operations[4999].rivals, suite(20, (i) => `B${i}`));
   assert.ok(performance.now() - debut < 90_000);
 });

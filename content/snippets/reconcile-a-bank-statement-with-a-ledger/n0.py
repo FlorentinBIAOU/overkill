@@ -10,32 +10,44 @@ Rows are dicts of strings: `id`, `date` (YYYY-MM-DD), `amount` ("1234.56",
 and `currency` (both sides or neither). A row that cannot be read is listed in
 `rejected` (side and row number) and the others go on.
 
-Each operation gets one status:
+Each operation gets one status, the `entries` that fit it, and its `rivals`: the
+other operations that could use one of those entries. Twenty of each at most.
   matched_by_reference  its label quotes the `ref` of the one entry that fits;
-  matched_by_amount     one entry has this amount within the window and no other
-                        operation can take it. Nothing says it is the same deal;
+  matched_by_amount     one free entry has this amount within the window. Nothing
+                        says it is the same deal;
   proposed              one group of 2 to 4 entries adds up: confirm it;
-  ambiguous             several answers fit: they are listed (20 at most);
-  review                the label quotes a reference that does not fit;
-  unmatched             looked for, not found;
+  contested             one answer fits, but a rival could use part of it;
+  ambiguous             several answers fit: they are listed;
+  review                the label quotes a reference, and nothing that fits holds
+                        every entry it quotes;
+  unmatched             no free entry within the window has this amount, and no group
+                        of 2 to 4 of its sign adds up to it. Free: in the same
+                        currency, and not quoted by another operation;
   not_searched          more than 30 entries to combine, or 2,000,000 groups
                         already tried: NOT looked for.
+
+An exact amount outranks a group. A matched operation can therefore have rivals:
+they hold the same entry in a group, and are listed as contested or ambiguous.
+Read those pairs first. Two operations of the same amount never outrank each other.
 
 What this does not do:
   - an amount and a date do not say who paid: an entry missing from the ledger
     lets another one of the same amount take its place;
+  - the window is 5 days either side unless you pass another: an invoice paid at
+    30 days is out of it, and so is a cheque cashed late. Reported, not matched;
+  - a group never mixes signs: a transfer net of a credit note (1000.00 and
+    -100.00 paid as 900.00) or of a card fee is not looked for, and comes out
+    `unmatched`, or `review` when it quotes them;
   - groups are not tried when a single entry already has the amount;
   - several operations paying one entry (instalments) are not searched;
   - bank fees or an exchange difference leave the pair apart: exact cents only;
   - a quoted `ref` reserves its entry: no other operation takes it;
   - a ledger whose signs are reversed matches nothing, and is not diagnosed;
   - a `ref` under four letters or digits is ignored, and so is one the label
-    writes differently (F20260142 for F-2026-0142);
-  - a cheque cashed later than the window is reported, not matched.
+    writes differently (F20260142 for F-2026-0142).
 """
 
 import re
-from collections import Counter
 from datetime import date
 from itertools import combinations
 from math import comb
@@ -44,11 +56,10 @@ from math import comb
 # read only when the other one follows as the decimal mark.
 AMOUNT = re.compile(r"([+−-]?)([0-9]{1,3}(?:\.[0-9]{3})+(?=,)|[0-9]{1,3}(?:,[0-9]{3})+(?=\.)"
                     r"|[0-9]{1,3}(?:[ '][0-9]{3})+|[0-9]+)(?:[.,]([0-9]{1,2}))?")
-SPACES = re.compile("[\xa0\N{THIN SPACE}\N{NARROW NO-BREAK SPACE}\t\r\n]")
 
 
 def cents(text):
-    found = isinstance(text, str) and AMOUNT.fullmatch(SPACES.sub(" ", text).strip(" "))
+    found = isinstance(text, str) and AMOUNT.fullmatch(re.sub("[\xa0\N{THIN SPACE}\N{NARROW NO-BREAK SPACE}\t\r\n]", " ", text).strip(" "))
     if not found:
         return None
     sign, units, part = found.groups(default="")
@@ -75,9 +86,9 @@ def read(rows, side, rejected):
         key, day, amount = row.get("id"), day_number(row.get("date")), cents(row.get("amount"))
         if not isinstance(key, str) or not key or key in kept or not day or amount is None:
             rejected.append({"side": side, "row": index})
-            continue
-        kept[key] = {"id": key, "day": day, "amount": amount, "label": row.get("label"),
-                     "ref": row.get("ref"), "currency": str(row.get("currency") or "").strip().upper()}
+        else:
+            kept[key] = {"id": key, "day": day, "amount": amount, "label": row.get("label"),
+                         "ref": row.get("ref"), "currency": str(row.get("currency") or "").strip().upper()}
     return list(kept.values())
 
 
@@ -102,8 +113,7 @@ def reconcile(statement, ledger, *, window_days=5):
         near = [e for d in range(day - window_days, day + window_days + 1) for e in by_day.get(d, ())
                 if e["currency"] == op["currency"] and (e["id"] in cited or e["id"] not in quoted)]
         same = {e["id"] for e in near if e["amount"] == amount}
-        found = [[i] for i in sorted(same) if not cited or (i in cited and cited <= same)]
-        searched = True
+        found, searched = [[i] for i in sorted(same) if not cited or (i in cited and cited <= same)], True
         if not found:
             pool = [e for e in near if 0 < e["amount"] * amount and abs(e["amount"]) < abs(amount)]
             tries = sum(comb(len(pool), k) for k in (2, 3, 4))
@@ -113,15 +123,19 @@ def reconcile(statement, ledger, *, window_days=5):
                 found = [[e["id"] for e in group] for k in (2, 3, 4) for group in combinations(pool, k)
                          if sum(e["amount"] for e in group) == amount and cited <= {e["id"] for e in group}]
         tried.append((op, found, searched))
-    claims = Counter(i for _, found, _ in tried for i in {i for group in found for i in group})
-    done, taken = [], set()
+    claims, done, taken = {}, [], set()  # claims: the operations that could use each entry
+    for op, found, _ in tried:
+        for i in {i for group in found for i in group}:
+            claims.setdefault(i, []).append(op)
     for op, found, searched in tried:
-        alone = len(found) == 1 and all(claims[i] == 1 for i in found[0])
-        status = ("proposed" if alone else "ambiguous") if found else (
+        rivals = dict.fromkeys(o["id"] for group in found[:20] for i in group for o in claims[i][:21] if o is not op)
+        # An exact amount outranks a group: only another operation of the same amount disputes it.
+        exact = len(found) == 1 and len(found[0]) == 1 and sum(o["amount"] == op["amount"] for o in claims[found[0][0]]) == 1
+        status = ("ambiguous" if len(found) > 1 else "contested" if rivals else "proposed") if found else (
             "not_searched" if not searched else "review" if op["cited"] else "unmatched")
-        if alone and len(found[0]) == 1:
+        if exact:
             status = "matched_by_reference" if op["cited"] else "matched_by_amount"
             taken.add(found[0][0])
-        done.append({"id": op["id"], "status": status, "entries": found[:20]})
+        done.append({"id": op["id"], "status": status, "entries": found[:20], "rivals": list(rivals)[:20]})
 
     return {"operations": done, "open_entries": [e["id"] for e in entries if e["id"] not in taken], "rejected": rejected}
