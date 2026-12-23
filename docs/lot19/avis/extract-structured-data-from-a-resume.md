@@ -72,3 +72,40 @@ La docstring promet, dans les deux langues, qu’une ligne « with an @ or eight
 
 - Deux colonnes sous un profil de trois lignes se mélangent (« Ewe » et « Français » sous « Formation ») : c’est le point de rupture annoncé, donc pas un motif.
 - Dans un tableau à une seule police, « Rédaction de contrats » ouvre sa propre rubrique : même cause que le motif 3.
+
+## Seconde lecture
+
+REFUSÉE. 23 décembre 2026, limitée aux cinq motifs et à leurs effets. Les cinq motifs sont levés ; la correction des motifs 3 et 4 casse un cas ordinaire qui sortait juste.
+
+### Motif nouveau, né de la correction : une barre latérale aux titres plus petits se mélange de nouveau aux postes
+
+CV d’une page, barre latérale sur toute la hauteur. À gauche, en gras corps 10 : `CONTACT`, `LANGUES`, `COMPÉTENCES`, avec leur texte. À droite, en gras corps 11 : `EXPÉRIENCE`, trois employeurs (`ATELIERS MOREL`, `GARAGE DU PONT`, `HARBOUR FOODS`), `FORMATION`. Texte courant en corps 10. Même sortie en Python et en JavaScript.
+
+| Version | Sortie |
+|---|---|
+| avant la correction (Python) | colonnes séparées ; `EXPÉRIENCE` et `FORMATION` reconnues, une rubrique par employeur |
+| après, obtenu | `CONTACT` : « EXPÉRIENCE », « 06 12 34 56 78 », « ATELIERS MOREL », « kossi@example.com », « Comptable, 2019 – 2022 »… ; `LANGUES` : « Français ⇥ GARAGE DU PONT » ; `COMPÉTENCES` : « HARBOUR FOODS », « Excel »…, « FORMATION », « Licence de gestion, 2016 » ; `not_found` : `experience`, `education` |
+| attendu | les colonnes séparées, comme avant ou comme avec deux employeurs |
+
+- **Témoins :** deux employeurs au lieu de trois, ou des titres de même corps des deux côtés : colonnes séparées, sortie juste.
+- **Sans barre latérale :** `Expérience`, `Formation` et `Compétences` en gras 12, quatre postes en gras 12, `Langues` en gras 10 : tout le CV reste dans `header`, seul `Langues` est reconnu. Avant, tous les titres l’étaient.
+- **Cause :** une allure est écartée quand plus de lignes ordinaires que de titres connus la portent. S’il reste une autre allure, ne serait-ce que pour un seul titre, tous les titres de la première perdent leur genre. Si aucune ne reste, les mots suffisent et la sortie est juste.
+- **Ce que dit la fiche :** « une barre latérale sur toute la hauteur est bien séparée » (point de rupture, deux langues), ce qui est faux ici. La docstring n’annonce comme manqué qu’un titre « imprimé comme le texte » ; ceux-ci sont en gras et plus grands. `not_found` signale les rubriques perdues, pas le mélange.
+- **Piste :** ne retirer son genre à un mot connu que s’il a l’allure du texte courant.
+
+### Les cinq motifs du premier avis
+
+- **Périodes (1) :** quatorze écritures de dates, vingt-trois régions, aucun faux numéro, aucun écart entre les langages. Les vrais numéros qui ressemblent à une année passent toujours : `20 19 20 22` en Tunisie, `613-555-1995` au Canada, `020 7946 2019` au Royaume-Uni.
+- **Titres en capitales (2) :** téléphone et postes rendus, sorties identiques, dates en gras comprises.
+- **Police unique (3) :** rubriques remplies, téléphone rendu, avec onze ou treize lignes, et tout en gras. Un contact placé dans un titre est désormais lu.
+- **Puce d’un mot (4) :** « • Formation », « • Projets » et « Formation » sans puce restent dans `skills`.
+- **`to_check` (5) :** les trois lignes de naissance y sont ; le témoin à dix chiffres donne un contact.
+
+### Exécuté
+
+- Tests de la fiche : verts. Essais figés rejoués : conformes. Python : page dense 51 ms, quatre pages 241 ms.
+- Docstring : le français et l’anglais concordent sur les phrases touchées. Longueur de `n0.py` : 75 lignes.
+
+### Remarque
+
+- « 2019 06 12 34 56 78 », sans séparateur entre l’année et le numéro, va dans `to_check` : signalé, donc sans gravité.

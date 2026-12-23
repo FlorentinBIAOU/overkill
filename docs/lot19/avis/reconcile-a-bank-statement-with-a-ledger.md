@@ -1,4 +1,6 @@
-REFUSÉE
+ACCEPTÉE
+
+Verdict de la seconde lecture, en fin de page. La première lecture, ci-dessous, concluait : REFUSÉE.
 
 Première lecture, 23 décembre 2026. Opérations et écritures inventées. Python et JavaScript rendent la même chose sur toutes mes entrées. Les calculs sont justes ; ce sont deux statuts qui disent au lecteur autre chose que ce que le code a constaté.
 
@@ -40,3 +42,19 @@ Les écritures sont là et la somme est exacte. Le code écarte d’avance les �
 - `escalate_when` attribue les lignes non cherchées à « plus de 30 écritures dans la fenêtre ». Le plafond de 2 000 000 de groupes en est une autre cause : 90 opérations face à 30 écritures en laissent 28 `not_searched`. La docstring le dit, la page non.
 - Une facture réglée trente jours après sa date, référence citée, sort `review` : juste, mais la fenêtre par défaut de cinq jours n’est écrite ni sur la page ni dans la docstring.
 - Verdict : « prouvé par une référence » est plus fort que « what a reference backs ». L’anglais est plus exact.
+
+## Seconde lecture
+
+ACCEPTÉE. 23 décembre 2026, limitée aux deux motifs et à leurs effets. Les deux sont levés.
+
+- **Statut `ambiguous` (1) :** « VIR MARTIN » sort `matched_by_amount [["E1"]]` avec `rivals` B2 ; « VIR INCONNU » sort `contested` avec `rivals` B1. L’opération importée deux fois sort deux fois `contested`, chacune nommant l’autre. Sur les vingt mois du premier avis, les 1 078 bonnes paires sont appariées, dont 259 avec leurs rivales listées ; aucune paire fausse, aucun `ambiguous` à une seule réponse, aucun `contested` sans rivale.
+- **Avoir et commission (2) :** le code ne change pas, la limite est annoncée. La docstring donne l’exemple 1000.00 et -100.00 payés 900.00, et dit `unmatched`, ou `review` quand le libellé les cite : c’est ce que j’obtiens. Le nom du niveau dit « de même signe » et le verdict le répète, dans les deux langues. La définition d’`unmatched` ne promet plus que ce qui est cherché.
+- **Voisins :** trois opérations pour une écriture, deux groupes qui partagent une écriture, deux groupes identiques, référence contre groupe, trente rivales (vingt listées, comme annoncé), `\r\n` : statuts conformes à la docstring.
+- **Parité :** sorties identiques sur les quarante-deux jeux, `rivals` et leur ordre compris.
+- **Latence, 5 000 lignes par côté :** 823 ms en Python et 244 ms en JavaScript sur des montants variés. La classe « ~1 s » tient. Avec 5 000 montants tous égaux : 5,3 s et 2,5 s, cas extrême.
+- **Zone d’essai :** la colonne « Disputée par » / « Rivals » et le nouveau cas rendent les sorties du code.
+- **Remarques du premier avis :** plafond de groupes, fenêtre de cinq jours et « prouvé » sont corrigés. Le français et l’anglais concordent sur les phrases touchées.
+
+Exécuté : tests de la fiche, verts ; longueur de `n0.py`, 75 lignes.
+
+Remarque, sans gravité : la définition de `matched_by_amount` ne dit pas qu’une seconde opération du même montant la fait passer à `contested` ; le paragraphe suivant le dit.
