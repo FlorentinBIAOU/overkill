@@ -1,4 +1,4 @@
-REFUSÉE
+ACCEPTÉE
 
 # Première lecture, 23 décembre 2026
 
@@ -59,3 +59,24 @@ Seules les cinquante premières places de chaque suite de quatre mots sont essay
 - « Saint Denis en Val » et « Saint-Denis-en-Val » ne se rejoignent pas : le trait d'union est retiré, pas remplacé par une espace. « Sans les traits d'union » peut laisser croire l'inverse.
 - « Le client peut annuler… » contre « Le client ne peut pas annuler… » : le passage commence à « annuler » et `changes` est vide. La règle des quatre premiers mots est annoncée ; cet exemple la rendrait parlante.
 - N2 : le relevé mesure 0,56 s pour 200 phrases courtes. Sur machine chargée, j'obtiens 0,8 à 1,7 s, et 1,8 à 4,7 s pour 200 phrases de 31 mots, avec un à quatre fils de calcul ; sans limiter les fils, de 11 à 23 s. Une mesure sur phrases ordinaires, machine au repos, manque au relevé.
+
+# Seconde lecture, 23 décembre 2026
+
+ACCEPTÉE
+
+Je n'ai revu que les cinq points refusés et leurs effets. Même résultat en Python et en JavaScript partout.
+
+- **Motif 1, levé.** Mes deux phrases sortent entières (15 mots chacune). Voisines essayées dans les deux sens : majuscules (CŒUR, ŒUVRE), œuf, bœuf, nœud, « encyclopædia », « fœtus », et « œu- / vre » coupé en fin de ligne.
+- **Motif 2, levé.** Guillemets imbriqués : 29 sur 29. Deux paragraphes : 55 sur 55 en français, 58 sur 58 en anglais, aussi avec des guillemets droits et des lignes vides Windows. Deux citations imbriquées dans une même : tout est compté. Le décompte reste à zéro quand le passage est entre deux citations, après une citation imbriquée, dans une liste de titres entre guillemets ou après « 27" ». Les cas encore faux que j'avais signalés sont dits dans la docstring.
+- **Motif 3, levé.** La docstring distingue les deux côtés, et le code fait ce qu'elle dit.
+- **Motif 4, levé.** La phrase sort à 40, 50, 51, 60 et 200 clauses. Avec un mot ajouté et 60 clauses, elle est manquée, `partly_searched` nomme le document et la raison dit que toutes les places n'ont pas été essayées. Quand la limite n'est pas atteinte, la raison reste la raison simple. Si un autre document donne un passage, la raison est vide mais `partly_searched` reste rempli, comme annoncé.
+- **Motif 5, levé.** Le code, la docstring et les sources attribuent langues et licence au modèle d'origine. Les deux fiches de modèle disent ce qu'on leur fait dire.
+- **Latence de N2.** La classe « >1 s » tient, machine occupée (charge 3 à 5) : avec quatre fils, 1,2 à 1,3 s pour 200 phrases courtes et 3 s pour 200 phrases de 31 mots ; avec huit fils, 1,4 à 3,6 s.
+- **Parité.** 8 300 tirages sur un vocabulaire piégé (ligatures, six sortes de guillemets, paragraphes, espaces rares) et 400 sur des textes répétitifs, dont 210 où la limite de places est atteinte : aucun écart.
+- **Langues.** Les phrases touchées disent la même chose en français et en anglais.
+- Tests de la fiche verts ; longueur, raisons, chiffres, marquages, sortie de données et français : verts. 75 lignes utiles en N0 dans les deux langages, soit le plafond. `check-content` ne reproche à la fiche que son statut brouillon.
+
+## Remarques, sans refus
+
+- Un paragraphe rouvert par un guillemet fermant (« … puis » en tête de ligne, usage de certains imprimeurs français) n'est compté qu'en partie : 31 sur 55. La docstring dit « rouvre son guillemet », ce qui n'inclut pas ce cas.
+- N0, même machine occupée : 5 000 mots contre vingt documents de 5 000, 552 ms en Python et 228 ms en JavaScript, contre 304 et 103 ms à la première lecture. Le relevé, qui compare ancien et nouveau code, donne presque le même temps en Python (437 puis 445 ms). Une mesure au repos trancherait si « ~100 ms » reste la classe la plus proche en Python.
