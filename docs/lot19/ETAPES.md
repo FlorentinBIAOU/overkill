@@ -50,7 +50,7 @@
 | 44 | `read-a-barcode-from-a-photo` | S | acceptée | e00c2af | N0, lignes de balayage EAN-13 et clé de contrôle ; ZXing-C++ cité, non exécuté |
 | 45 | `fix-spelling-and-grammar` | O | à faire |  |  |
 | 46 | `write-alt-text-for-images` | O | à faire |  |  |
-| 47 | `gauge-the-sentiment-of-a-customer-review` | S | à faire |  |  |
+| 47 | `gauge-the-sentiment-of-a-customer-review` | S | écrite | 3c4402f | N0, la note en étoiles d'abord, puis une courte liste de mots avec négation ; mitigé ou inconnu dits comme tels |
 | 48 | `personalise-a-mass-mailing` | S | à faire |  |  |
 | 49 | `anticipate-a-stock-shortage` | S | à faire |  |  |
 | 50 | `suggest-complementary-products` | S | à faire |  |  |
@@ -99,3 +99,4 @@
 - À trancher pour tout le catalogue, hors du lot : `gpt-4.1-mini`, le modèle d'exemple des extraits N3, s'arrête le 14 janvier 2027 d'après la page des retraits d'OpenAI (relevé par le rédacteur de la fiche 41).
 - Fiche 45 : le rédacteur avait lancé des sous-agents pour répondre à la place d'une API de modèle. Arrêté : le plafond de trois agents ne le permet pas, et une réponse d'agent n'est pas une mesure que le lecteur peut refaire. Aucun chiffre tiré de ces réponses n'est publié. Les consignes suivantes interdisent les sous-agents.
 - Fiche 42 : second refus, donc brouillon, comme le veut la règle. Les cinq premiers motifs sont levés ; la correction des titres casse un cas ordinaire qui sortait juste avant. L'avis donne la piste de correction.
+- Fiche 47 : le mode de permission a refusé à l'agent l'installation de VADER-fr, TextBlob-fr et pyarrow, et le téléchargement du corpus Allociné. Rien n'a été contourné : la fiche dit que ces outils n'ont pas été essayés.
