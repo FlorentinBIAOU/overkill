@@ -1,0 +1,83 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+# Le code, lui, n'est pas traduit.
+
+n0: |
+  Trouver les passages d'une base interne dont parle une question, parmi les
+  documents que la personne a le droit de lire.
+
+  Niveau N0, et première moitié du niveau N3 : le modèle ne connaît que les
+  passages qu'on lui donne. Le classement est BM25, que votre base de données a
+  peut-être déjà (FTS5 dans SQLite ; ts_rank, dans PostgreSQL, ignore la rareté
+  des mots). En production, gardez l'index là-bas : ce fichier montre ce qu'on
+  met autour.
+
+  - Les droits passent avant le classement. Un document dit quels groupes
+    peuvent le lire, et un passage interdit à la personne n'est ni classé, ni
+    compté, ni mentionné. `groups` vient de la session tenue par votre serveur,
+    jamais de la requête. Un document qui ne nomme aucun groupe n'est pas
+    indexé, et il est signalé.
+  - Ces droits sont ceux du jour où l'index a été construit : reconstruisez-le
+    quand les accès de quelqu'un changent.
+  - Le passage revient mot pour mot, avec son document et sa date. C'est le plus
+    proche, pas une réponse. Aucun score ne l'accompagne : sur de vraies
+    questions, aucun de ceux essayés ne séparait de façon fiable une bonne page
+    d'une mauvaise.
+  - `searched` est le nombre de passages regardés. Aucun passage et `searched`
+    au-dessus de zéro : rien ne correspond. Zéro : rien n'a été regardé.
+
+  Ce qu'il ne fait pas : dire laquelle de deux versions d'une règle s'applique
+  (vous n'avez que la date), réunir deux passages, ou savoir que « vacances » et
+  « congés payés » sont une même chose. Seul un s ou un x final est retiré, pour
+  les pluriels : « peut-on télétravailler ? » ne trouve pas la page qui dit
+  « télétravail ». Un document est coupé tous les 1200 caractères environ, en fin
+  de ligne ou de phrase : l'exception à une règle peut tomber dans le passage
+  suivant.
+
+  Chaque question relit tous les passages. Sur une quinzaine de milliers, une
+  question courte tient la latence affichée sur cette page ; une question de
+  mille caractères prend plusieurs fois plus de temps.
+
+n3: |
+  Rédiger une réponse sourcée à partir des passages trouvés par N0, et la
+  contrôler avant que quelqu'un la lise.
+
+  Niveau N3. Donnez-lui les passages rendus par `find` avec une limite de cinq,
+  la question, et les groupes de la personne qui la pose.
+
+  Ce que le code garantit, quoi que réponde le modèle :
+
+  - un passage qu'aucun des `groups` ne peut lire n'entre jamais dans la
+    consigne, donc ne peut pas ressortir dans la réponse. `groups` vient de votre
+    session, pas de la requête, et une réponse gardée en cache n'appartient
+    qu'à ces groupes ;
+  - chaque citation se trouve, mot pour mot, dans le passage qu'elle désigne. La
+    casse, les espaces, les guillemets, le type de tiret ou d'apostrophe et les
+    signes * _ ` de Markdown ne comptent pas ;
+  - chaque nombre que la réponse écrit en chiffres figure dans une des
+    citations, et dans le passage d'où elle vient : une somme, une conversion ou
+    un nombre formé de deux autres est refusé. Les « 1. » et « 2. » d'une liste
+    sont mis de côté. « Trente » n'est pas contrôlé, et « 6 » est refusé quand la
+    page écrit « six ».
+
+  Ce qu'il ne garantit pas :
+
+  - que chaque phrase ait sa citation. Une seule citation juste suffit pour toute
+    la réponse : une seconde phrase inventée par le modèle, sans nombre, passe ;
+  - qu'une phrase dise ce que dit sa citation. « Ouvert aux stagiaires », découpé
+    dans « n'est pas ouvert aux stagiaires », est une citation exacte, et
+    « 2 semaines » passe sous une citation qui dit « 2 jours ». C'est pour cela
+    que chaque source porte le passage entier : affichez-le sous la réponse ;
+  - que « je ne sais pas » revienne comme un statut. `nothing_to_read` dit
+    qu'aucun appel n'a été fait, `not_in_passages` que le modèle a répondu null,
+    comme on le lui demande. S'il écrit à la place « La documentation ne le
+    précise pas » avec une citation, le statut est `answered` ; sans citation, la
+    réponse est refusée ;
+  - l'exception écrite sur une page que personne n'a retrouvée, ni la version en
+    vigueur.
+
+  Certains fournisseurs extraient eux-mêmes les citations (Claude appelle cela
+  « citations ») : leurs renvois sont toujours valides, et les droits et les
+  nombres restent à contrôler de votre côté.
+
+  `AnswerNotVerified` et `AnswerUnavailable` vous laissent les passages :
+  affichez-les à la place, comme le fait N0.

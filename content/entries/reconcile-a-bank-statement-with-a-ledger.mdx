@@ -1,0 +1,90 @@
+---
+id: reconcile-a-bank-statement-with-a-ledger
+family: decide-validate
+status: published
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Rapprocher un relevé bancaire d'un journal comptable"
+  en: "Reconcile a bank statement with a ledger"
+
+need:
+  fr: "Faire correspondre des opérations bancaires et des écritures comptables, et isoler celles qui ne tombent pas juste."
+  en: "Match bank operations with accounting entries and isolate the ones that do not line up."
+
+scenario:
+  fr: "La tentation est de coller le relevé et le journal dans un modèle généraliste et de lui demander ce qui correspond. Or la question porte sur des montants à égaler au centime, des dates à comparer et des sommes à vérifier. Et quand deux factures ont le même montant, la réponse utile est « on ne peut pas savoir », pas un choix."
+  en: "The temptation is to paste the statement and the ledger into a general-purpose model and ask what matches. But the question is about amounts that must agree to the cent, dates to compare and sums to check. And when two invoices have the same amount, the useful answer is “there is no telling”, not a pick."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Montant au centime, fenêtre de dates, référence citée ; les groupes de même signe sont proposés"
+      en: "Amount to the cent, date window, quoted reference; groups of the same sign are only proposed"
+    cost: nul
+    latency: "~1 s"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr:
+          - "Aucun périmètre spécifique ajouté : les deux listes sont comparées dans votre processus"
+          - "Des libellés bancaires contiennent des noms de personnes : ce que vous journalisez du rapport et des données reste un traitement de données personnelles"
+        en:
+          - "No specific scope added: the two lists are compared inside your own process"
+          - "Bank labels carry people's names: whatever you log from the report and the data is still processing of personal data"
+    code:
+      python: snippets/reconcile-a-bank-statement-with-a-ledger/n0.py
+      javascript: snippets/reconcile-a-bank-statement-with-a-ledger/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Un montant et une date ne disent pas qui a payé : un virement « DUPONT F-2026-0041 » dont la facture n'est pas saisie s'apparie à l'écriture F-2026-0042, seule à 120,00. Témoin : la facture 0041 saisie, le virement va à elle."
+      en: "An amount and a date do not say who paid: a transfer labelled “DUPONT F-2026-0041” whose invoice is not in the ledger is paired with entry F-2026-0042, the only one at 120.00. Witness: once invoice 0041 is entered, the transfer goes to it."
+    escalate_when:
+      fr: "Il n'y a pas de niveau au-dessus. Quand des appariements sur le seul montant se révèlent faux, faites citer le numéro de facture dans les virements ; quand les lignes non cherchées s'accumulent, plus de 30 écritures tombent dans la fenêtre, ou le plafond de groupes essayés est atteint : rapprochez par client ou par compte."
+      en: "There is no level above this one. When matches resting on the amount alone turn out wrong, get the invoice number quoted on transfers; when unsearched lines pile up, more than 30 entries fall in the window or the cap on groups tried has been reached: reconcile one customer or account at a time."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Deux opérations de 49,00 le même jour face à deux écritures de 49,00 : les données ne disent pas laquelle va avec laquelle, et un classifieur entraîné sur vos rapprochements passés choisirait quand même. smart_importer, sur scikit-learn, complète les comptes et les tiers d'une opération importée ; sa documentation ne décrit pas d'appariement de deux listes."
+      en: "Two operations of 49.00 on the same day against two entries of 49.00: the data does not say which goes with which, and a classifier trained on your past reconciliations would pick anyway. smart_importer, built on scikit-learn, fills in the accounts and payees of an imported transaction; its documentation describes no pairing of two lists."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "L'égalité des montants, la fenêtre de dates et la somme d'un groupe sont des calculs : un petit modèle à héberger rendrait un score là où il faut « égal » ou « pas égal ». Sur les cas indiscernables, un score ne crée pas l'information absente."
+      en: "Equal amounts, the date window and the sum of a group are computations: a small model to host would return a score where the answer is “equal” or “not equal”. On indistinguishable lines, a score does not create the missing information."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Il faudrait envoyer à un tiers les opérations bancaires et les noms qu'elles portent, pour des additions et des comparaisons faites ici sur place. Et une réponse rédigée peut trancher entre deux factures identiques sans que rien ne le signale."
+      en: "It would mean sending bank operations, and the names they carry, to a third party for additions and comparisons done here locally. And a written answer can pick between two identical invoices with nothing to flag it."
+
+verdict_rationale:
+  fr: "Regardez d'abord l'outil de rapprochement de votre logiciel comptable : celui d'ERPNext, par exemple, apparie seul sur la référence et laisse le reste à la main. Quand les deux listes vivent hors de lui, N0 suffit : des calculs exacts, et un statut distinct pour ce qui s'appuie sur une référence, sur le seul montant, pour ce que deux opérations se disputent, et pour ce qui est ambigu ou pas cherché. Un virement net d'un avoir ou d'une commission reste à rapprocher à la main."
+  en: "Look first at the reconciliation tool of your accounting software: ERPNext's, for instance, auto-matches on the reference and leaves the rest to you. When the two lists live outside it, N0 is enough: exact computations, and a separate status for what a reference backs, what rests on the amount alone, what two operations both claim, what is ambiguous and what was not searched. A transfer net of a credit note or a fee is left for you to pair by hand."
+
+further_reading:
+  - label: "ERPNext — Bank Reconciliation Tool"
+    url: "https://docs.frappe.io/erpnext/user/manual/en/bank-reconciliation"
+  - label: "tieout — moteur de rapprochement en Python, en alpha"
+    url: "https://pypi.org/project/tieout/"
+  - label: "smart_importer — apprentissage pour les imports Beancount"
+    url: "https://github.com/beancount/smart_importer"
+
+sources:
+  - label: "Documentation ERPNext, Bank Reconciliation (consultée le 2026-12-22) : « Auto Reconcile matches a bank transaction only with a Payment Entry or Journal Entry » de même référence ; « Entries with a different or empty reference must be matched by hand »"
+    url: "https://docs.frappe.io/erpnext/user/manual/en/bank-reconciliation"
+  - label: "tieout sur PyPI (consulté le 2026-12-22) : version 0.1.0 seule publiée, le 15 novembre 2026, licence Apache-2.0, classée « Alpha », Python seulement ; non exécuté ici"
+    url: "https://pypi.org/project/tieout/"
+  - label: "smart_importer, dépôt et PyPI (consultés le 2026-12-22) : version 1.2, licence MIT, « predict entry attributes » à partir des écritures existantes, avec scikit-learn"
+    url: "https://github.com/beancount/smart_importer"
+---

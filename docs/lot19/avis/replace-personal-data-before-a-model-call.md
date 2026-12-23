@@ -117,3 +117,87 @@ Remplacer les noms courts fournis, ou dire la limite et corriger la phrase du ve
 - Le dépôt Presidio redirige maintenant vers `data-privacy-stack/presidio`.
 - Il manque une espace dans la docstring de `n2.js` : « *It reads capitals ».
 - Je n’ai pas rejoué l’échantillon ai4privacy du relevé.
+
+---
+
+# Troisième lecture, relecteur neuf, 23 décembre 2026 : REFUSÉE
+
+Fiche et code jugés avant d’ouvrir l’ancien avis. Les motifs des deux premières lectures sont levés. Un motif reste. Numéros inventés, sorties identiques en Python et en JavaScript.
+
+## Motif : un numéro de téléphone à huit chiffres part en clair, sans que la fiche le dise
+
+La docstring de N0 range « phone number » (« numéro de téléphone ») parmi ce qui est remplacé, sans réserve de longueur. Or, sans indicatif, un numéro de huit chiffres n’est jamais vu. C’est l’écriture nationale ordinaire au Togo, au Mali, au Burkina Faso, au Niger, en Tunisie, au Danemark, en Norvège et à Singapour.
+
+| Entrée (N0, rien de fourni) | Obtenu | Attendu |
+|---|---|---|
+| `Bonjour, je suis à Lomé, rappelez-moi au 90 12 34 56. Merci` | inchangé | `… rappelez-moi au [PHONE_1]. Merci`, ou limite dite |
+| `Tél. 76 12 34 56 (Bamako)` | inchangé | idem |
+| `Tél : 70 12 34 56 / 78 65 43 21` | inchangé, deux numéros en clair | les deux remplacés, ou limite dite |
+| `Tunis : 20 123 456` | inchangé | idem |
+| `My number is 20 12 34 56, I live in Copenhagen` | inchangé | idem |
+| `Call me on 8123 4567 tomorrow` | inchangé | idem |
+| `+228 90 12 34 56` (témoin) | `[PHONE_1]` | idem |
+| `Sénégal 77 123 45 67` (témoin, neuf chiffres) | `Sénégal [NUMBER_1]` | idem |
+
+La liste de ce qui « reste en clair » ne cite pas ce cas. « Toute suite de neuf chiffres ou plus » ne l’annonce pas : la phrase la présente comme un ajout aux numéros de téléphone, pas comme leur limite. N2 emploie les mêmes motifs, et le modèle n’étiquette que personnes, lieux et organisations : même fuite au niveau recommandé, d’après le code. Règles R1 (« un numéro de téléphone étranger ») et R2 (sortie fausse et silencieuse sur une entrée ordinaire).
+
+**Pour lever le refus :** reconnaître au moins les écritures groupées de huit chiffres, ou dire la limite dans la docstring, dans les deux langues, avec un exemple et le remède (l’indicatif, ou le numéro passé dans `known`, qui fonctionne). La forme collée, `20123456`, se confond avec une date ou une référence : la dire suffit. Mettre ces lignes dans les tests des deux langages.
+
+## Anciens motifs : levés
+
+Entrées des deux avis rejouées ou retrouvées à l’égalité stricte dans les tests : noms courts (Li, Ng, Van), numéros de sécurité sociale américain et corse, étiquettes, « rare » retiré du verdict, numéros séparés par « / », « - » ou une espace. Tout est remplacé en entier. La remarque sur `du 01-02-2026 01-03-2026` est corrigée aussi.
+
+## Exécuté
+
+- Tests de la fiche : verts. Essai, cinq cas en deux langues : conforme à ses libellés, retour exact.
+- Plus de trois cents messages à moi, puis 138 528 textes tirés au hasard : 48 écritures de coordonnées, 37 débuts et 26 fins de phrase. Retour exact partout, aucun écart entre Python et JavaScript sur ces tirages. Un reste en clair dans 216 combinaisons, toutes avec une année ou une référence datée juste après le numéro (`079 457 32 12 2026-0417`) : rare, et du ressort de la limite annoncée sur les dates.
+- Fins de ligne \r\n : mêmes jetons, retour exact.
+- Latence de N0, meilleur temps : message de 116 caractères, 0,1 ms en Python et 0,04 ms en JavaScript ; 8 120 caractères, 4,8 et 0,6 ms ; 200 000 caractères, 120 et 20 ms. Quatorze textes longs (tableaux de nombres, base64, tirets, dates) : moins de 130 ms chacun. Les phrases de la docstring tiennent.
+- Verdict, dix sur quatorze et aucun : rejoué sur les réponses enregistrées seulement. **Le vrai modèle n’a pas été relancé**, ses poids et `transformers` étant absents de la machine ; la latence de N2 n’est donc pas revérifiée.
+- Sources ouvertes : les deux modèles, Transformers, Presidio (langues et exemple), CNIL. Elles disent ce que la fiche leur fait dire. Français et anglais concordent.
+
+## Limites annoncées
+
+« 06 12 34 56 78 ou 79 », l’adresse à deux noms, la date dans un numéro, les virgules, l’IBAN en minuscules et la valeur collée sont rares et dites. Le numéro coupé par un retour à la ligne l’est moins, dans un courriel en texte brut, mais il est dit clairement. Aucune ne motive un refus.
+
+## Remarques, sans refus
+
+- Groupes séparés par deux espaces ou une tabulation, comme après une copie depuis un tableau ou un PDF : `IBAN FR76  3000  6000  0112  3456  7890  189` donne `IBAN FR76  3000  6000  [PHONE_1]` ; `4111  1111  1111  1111` et `06` … `78` avec des tabulations restent en clair. Peu courant, mais non dit : à ajouter à la même phrase.
+- `budget 120 000 - 150 000 €` devient `budget 120 [PHONE_1] €` : le retour est exact, mais le modèle lit un montant de 120.
+- `(11) 98765-4321` devient `(11) [NUMBER_1]` : l’indicatif de zone brésilien reste.
+- Seul écart trouvé entre les langages : avec « Işık » fourni, `ışık` et `ISIK` sont remplacés en Python, pas en JavaScript.
+- Avec « Strauß », « Søren » ou « Łukasz » fournis, `Strauss`, `Soren` et `Lukasz` restent en clair : le verdict dit bien « écrit comme dans la fiche client ».
+
+---
+
+# Quatrième lecture, 23 décembre 2026 : REFUSÉE
+
+Limitée au motif de la troisième lecture et à ses effets. Ce motif est levé : les huit lignes du tableau donnent la sortie attendue. Mais la correction ouvre une fuite nouvelle. Numéros inventés, sorties identiques en Python et en JavaScript.
+
+## Motif : après « Note : » ou « Notes : », un téléphone de huit chiffres part en clair
+
+| Entrée (N0, rien de fourni) | Obtenu | Attendu |
+|---|---|---|
+| `Note : 90 12 34 56 est mon nouveau numéro` | inchangé | `Note : [PHONE_1] est mon nouveau numéro` |
+| `Nom : Koffi. Note : 90 12 34 56, rappeler le soir` | inchangé | `… Note : [PHONE_1], rappeler le soir` |
+| `Notes: 20 12 34 56, call after 6pm` | inchangé | `Notes: [PHONE_1], call after 6pm` |
+| `Numéro : 90 12 34 56` (témoin) | `Numéro : [PHONE_1]` | idem |
+
+« Note(s) » est l’intitulé courant d’un champ libre dans une fiche client ou un message. `PLAIN` y voit une liste de notes scolaires. La docstring ne l’annonce pas : elle parle d’une « liste comme « 12 15 09 18 » », et l’anglais cite « marks » sans dire que le code écarte aussi « note » et « notes ». Règle R2. N2 emploie les mêmes motifs.
+
+**Pour lever le refus :** retirer « note(s) » des mots qui annoncent une liste (une liste de notes devient un jeton et revient exactement), ou n’accepter après ce mot que des valeurs de 0 à 20. Mettre ces lignes dans les tests des deux langages.
+
+## Vérifié
+
+- Groupements : les cinq annoncés comme vus le sont ; `90123456`, `99 123456`, `2222-1234`, `2012 3456` et `20 123 000` restent en clair, comme annoncé ; l’indicatif et `known` y remédient. Tabulations et espaces doubles sont maintenant dits.
+- Textes voisins, une centaine : dates, scores, heures, montants en € ou FCFA et plages comme `120 000 - 150 000 €` restent en place. Retour exact partout.
+- Tirage : 25 974 textes autour de numéros de huit chiffres, plus les 138 528 de la troisième lecture. Aucun écart entre les langages sur les premiers. Les restes en clair tiennent aux limites dites (année, date, montant), sauf un montant en € juste avant un numéro (remarque ci-dessous).
+- Turc : « Işık » fourni couvre `ışık` et `ISIK` dans les deux langages, par le test de la fiche.
+- Latence de N0 : message de 116 caractères, 0,16 ms en Python et 0,06 ms en JavaScript ; 8 120 caractères, 14 et 1,1 ms ; 200 000 caractères, 209 et 63 ms. Quatorze textes longs : moins d’une demi-seconde chacun.
+- Source libphonenumber ouverte : elle porte bien ces groupements, et la « quarantaine » de pays est un ordre de grandeur juste. Tests de la fiche : verts.
+- Français et anglais concordent, sauf « notes » / « marks » ci-dessus.
+
+## Remarques, sans refus
+
+- Une lettre ou un sigle qui ressemble à une monnaie écarte aussi un numéro : `90 12 34 56 F. Mensah`, `EDF 20 123 456`, `de 12,50 € 54 635 624` restent en clair, comme `90 12 34 56 h24`. Rare ; une limite de mot avant la monnaie réglerait le deuxième.
+- `12 345 678 CHF`, `MAD` ou `kr` deviennent un jeton : retour exact, prix assumé.

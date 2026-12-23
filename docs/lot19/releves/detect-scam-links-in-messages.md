@@ -10,7 +10,10 @@
 | 6 | N0 docstring | rien n'est ouvert, redirections non suivies | démontrée par la garde sans réseau | — |
 | 7 | N0 docstring | signe collé après l'hôte laissé hors du nom | démontrée | test_un_signe_colle_apres_l_hote_ne_cache_pas_l_hote |
 | 8 | N0 docstring | « unreadable » : adresse IP non canonique, IPv6, signe avant le dernier point ; « ß » gardé ; même hôte en Python et en JavaScript | démontrée | test_meme_hote_dans_les_deux_langages |
-| 9 | N1, N2, N3 unavailable_reason | raisonnement sur ce que porte une adresse | non testable : aucun jeu étiqueté, aucun modèle ici | — |
+| 9 | N0 docstring | du texte affiché, seul le site est comparé ; ce qui suit l'adresse est son chemin | démontrée | test_une_adresse_affichee_honnete_n_est_pas_signalee, test_un_texte_qui_montre_un_autre_site_reste_signale |
+| 10 | N0 docstring | un nom seul sous une terminaison rare (« bank.shop ») n'est pas comparé | démontrée | test_les_limites_annoncees |
+| 11 | N0 docstring | un texte honnête qui nomme un autre site est signalé | démontrée | test_les_faux_signalements_annonces |
+| 12 | N1, N2, N3 unavailable_reason | raisonnement sur ce que porte une adresse | non testable : aucun jeu étiqueté, aucun modèle ici | — |
 
 ## Dix entrées ordinaires
 
@@ -72,3 +75,37 @@ Trouvés par la relecture D du 22 décembre 2026 et corrigés, entrées de l'avi
 - trouvé en corrigeant : dans « https://ok.test/a,https://evil.test/b », la seconde adresse passait inaperçue.
 
 Écart restant entre les deux langages : sur 40 000 adresses tirées de fragments hostiles, 23 diffèrent. Ce sont surtout des noms « xn-- » mal formés, qu'aucun navigateur n'ouvre : JavaScript les dit le plus souvent illisibles, Python en laisse passer quelques-uns en « no-signal ».
+
+## Reprise du 23 décembre 2026, après le second refus
+
+Motif : `[github.com/nom/nom.github.io](https://github.com/nom/nom.github.io)` sortait « suspect ». Le chemin d'une adresse affichée sans « https:// » est maintenant lu avec elle, et seul son site est comparé.
+
+- 48 façons honnêtes d'écrire un lien (avec ou sans « www. », chemin, port, requête, ancre, majuscules, accents, barre finale, terminaison rare, IP, « localhost », hôte sans point, ponctuation autour) : toutes « no-signal » dans les deux langages. L'ancien code en signalait 33. 38 sont dans les deux suites.
+- 32 textes trompeurs : tous signalés, sauf « banque.fr.autre.test » menant à « autre.test », qui est un sous-domaine du site cible et n'est pas compté comme trompeur. 29 sont dans les deux suites.
+- 30 000 messages de fragments tirés au hasard et 40 000 liens Markdown ou nus : aucun écart entre Python et JavaScript, aucun hôte différent de l'ancien code. Les liens « suspect » devenus « no-signal » relus : le texte montre bien le site cible, ou ne nomme aucun site lisible.
+- Trouvé en mesurant : « [a]( » répété jusqu'au plafond occupait le code plusieurs secondes (défaut antérieur). Corrigé ; la suite en porte l'entrée.
+
+Latence « <1 ms », médiane de quinze appels, en millisecondes :
+
+| Message | Python | JavaScript |
+|---|---|---|
+| une phrase et un lien, 61 caractères | 0,025 | 0,022 |
+| courriel, 2 089 caractères | 0,271 | 0,026 |
+| lettre à vingt liens, 5 210 caractères | 0,662 | 0,105 |
+| 20 000 caractères, liens partout | 3,054 | 0,696 |
+
+La classe tient jusqu'à quelques milliers de caractères ; la docstring dit qu'au plafond la lecture est plus longue.
+
+## Après la troisième lecture, 23 décembre 2026
+
+| Où | Affirmation | Statut | Test |
+|---|---|---|---|
+| docstring | un signe Markdown collé (« _ », « __ », « * », « ~~ ») ne cache pas l'hôte | démontrée | test_un_signe_markdown_colle_ne_cache_pas_l_hote |
+| docstring | liens par référence, crochets doublés, un résultat pour chaque partie | démontrée | test_les_liens_markdown_par_reference_et_a_crochets_doubles |
+| docstring | texte de plus de 500 caractères, crochets imbriqués plus d'une fois, signe au milieu d'un nom : non comparés | démontrée | test_limites_du_markdown |
+
+- Une cible comme « /\evil.test » est lue comme un navigateur la lit, et sort « blocked ».
+- Un hôte de plus de 500 caractères sort « unreadable » au lieu de « no-signal ».
+- Les 80 écritures honnêtes et trompeuses de la reprise rendent exactement les mêmes réponses qu'avant.
+- 40 000 messages tirés de fragments Markdown, et les 70 000 précédents : aucun écart entre Python et JavaScript.
+- Latence : 5 210 caractères et vingt liens, médiane 0,761 ms en Python et 0,134 ms en JavaScript. Messages hostiles au plafond : moins d'une demi-seconde.

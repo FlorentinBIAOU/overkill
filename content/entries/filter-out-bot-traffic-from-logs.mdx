@@ -1,0 +1,96 @@
+---
+id: filter-out-bot-traffic-from-logs
+family: detect-filter
+status: published
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Écarter le trafic des robots dans les journaux"
+  en: "Filter bot traffic out of server logs"
+
+need:
+  fr: "Distinguer les visites humaines des passages d'automates pour que les statistiques d'audience veuillent dire quelque chose."
+  en: "Separate human visits from automated crawls so that traffic figures mean something."
+
+scenario:
+  fr: "On compte les lignes du journal du serveur et on appelle cela l'audience. Une partie de ces lignes vient de moteurs de recherche, de sondes de supervision et de scripts. Beaucoup donnent leur nom ; d'autres se font passer pour un navigateur, mais ne chargent pas la page comme lui."
+  en: "People count the lines of the server log and call it their audience. Some of those lines come from search engines, monitoring probes and scripts. Many say who they are; others pass for a browser but do not load the page the way one does."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Liste de noms de robots, puis quelques conduites suspectes"
+      en: "A list of robot names, then a few suspicious behaviours"
+    cost: négligeable
+    latency: "~1 s"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr:
+          - "Lit un journal de visites : une adresse IP qui désigne une personne est une donnée personnelle, traitée ici sur votre infrastructure"
+        en:
+          - "Reads a visit log: an IP address that points to a person is personal data, processed here on your own infrastructure"
+    code:
+      python: snippets/filter-out-bot-traffic-from-logs/n0.py
+      javascript: snippets/filter-out-bot-traffic-from-logs/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Un robot absent de la liste est compté, comme Google-InspectionTool venu lire une page ; à l'inverse, un lecteur dont les fichiers sont en cache est retiré dès cinq pages, si votre site n'envoie pas la page d'origine. Témoins : Googlebot est retiré, et le même lecteur est compté quand la page d'origine est envoyée."
+      en: "A robot missing from the list is counted, such as Google-InspectionTool reading one page; the other way round, a reader whose files are in the cache is removed from five pages on, if your site sends no referrer. Witnesses: Googlebot is removed, and the same reader is counted when the referrer is sent."
+    escalate_when:
+      fr: "Le compte reste gonflé par des visiteurs qui chargent tout comme un navigateur, ou vos lecteurs réels sont retirés. Mesurez alors l'audience depuis la page, avec un script, ou regardez les réseaux d'où viennent les visiteurs."
+      en: "The count stays inflated by visitors that load everything like a browser, or your real readers are being removed. Then measure the audience from the page, with a script, or look at which networks the visitors come from."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Non essayé ici. Un classifieur apprendrait sur des visites étiquetées, et l'étiquette disponible sans tri à la main est le nom que le robot se donne, déjà lu par la liste. Pour les robots qui prennent le nom d'un navigateur, il faudrait trier des visites à la main."
+      en: "Not tried here. A classifier would learn from labelled visits, and the label available without sorting by hand is the name the robot gives itself, which the list already reads. For robots that take a browser's name, someone would have to sort visits by hand."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Un petit modèle de langue lit du texte. Ici il y a des adresses, des chemins et des codes de réponse, et la réponse attendue est un compte."
+      en: "A small language model reads text. Here there are addresses, paths and status codes, and the answer wanted is a count."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Non essayé ici. Envoyer le journal à un modèle généraliste ferait sortir de chez vous les adresses de vos visiteurs, alors que N0 les lit sur place."
+      en: "Not tried here. Sending the log to a general-purpose model would ship your visitors' addresses out, whereas N0 reads them where they are."
+
+verdict_rationale:
+  fr: "Pour une statistique, une liste et quelques règles lisibles suffisent, et chaque visiteur retiré porte sa raison. Le total reste une estimation, qui peut se tromper dans les deux sens : des robots y restent, et des personnes en sortent, comme un lecteur aux fichiers en cache ou une application qui appelle votre API. La liste par défaut du code est courte : pour un site public, passez-lui une liste entretenue comme crawler-user-agents. La vitesse annoncée vaut pour cent mille lignes environ : passez un journal plus gros un jour à la fois. Si un rapport tout fait vous suffit, essayez d'abord GoAccess et son option --ignore-crawlers. Ni cette liste ni GoAccess n'ont été exécutés pour cette fiche."
+  en: "For a statistic, a list and a few readable rules are enough, and every removed visitor comes with its reason. The total is still an estimate, and can be wrong in both directions: some robots stay in, and some people drop out, such as a reader with cached files or an app calling your API. The code's default list is short: on a public site, pass it a maintained one such as crawler-user-agents. The speed shown is for about a hundred thousand lines: pass a bigger log one day at a time. If a ready-made report is all you need, try GoAccess and its --ignore-crawlers option first. Neither that list nor GoAccess was run for this entry."
+
+further_reading:
+  - label: "GoAccess — manuel, dont l'option --ignore-crawlers"
+    url: "https://goaccess.io/man"
+  - label: "crawler-user-agents — liste de noms de robots, licence MIT"
+    url: "https://github.com/monperrus/crawler-user-agents"
+  - label: "isbot — la même question posée à un nom de navigateur, en JavaScript"
+    url: "https://github.com/omrilotan/isbot"
+  - label: "COUNTER-Robots — la liste utilisée pour les statistiques de consultation des publications"
+    url: "https://github.com/atmire/COUNTER-Robots"
+
+sources:
+  - label: "Manuel de GoAccess (consulté) : « --ignore-crawlers Ignore crawlers. » ; GoAccess n'a pas été exécuté"
+    url: "https://goaccess.io/man"
+  - label: "crawler-user-agents (consulté sur npm et PyPI) : licence MIT, publication de décembre 2026 ; liste non exécutée ici"
+    url: "https://pypi.org/project/crawler-user-agents/"
+  - label: "isbot (consulté sur npm) : licence Unlicense, publication de décembre 2026 ; non exécuté ici"
+    url: "https://www.npmjs.com/package/isbot"
+  - label: "COUNTER-Robots, présentation (consultée) : « Only genuine, user-driven usage should be reported in usage statistics. »"
+    url: "https://github.com/atmire/COUNTER-Robots"
+  - label: "Google, robots courants (consulté) : « Mozilla/5.0 (compatible; Google-InspectionTool/1.0) »"
+    url: "https://developers.google.com/search/docs/crawling-indexing/google-common-crawlers"
+  - label: "Helmet pour Express, en-tête Referrer-Policy (consulté) : « It defaults to no-referrer », un réglage qui prive le journal des pages d'origine internes"
+    url: "https://github.com/helmetjs/helmet"
+---

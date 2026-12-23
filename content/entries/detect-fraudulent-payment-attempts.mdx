@@ -1,0 +1,127 @@
+---
+id: detect-fraudulent-payment-attempts
+family: detect-filter
+status: published
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Repérer une tentative de paiement frauduleuse"
+  en: "Spot a fraudulent payment attempt"
+
+need:
+  fr: "Signaler les commandes suspectes au moment du paiement sans faire échouer les achats légitimes."
+  en: "Flag suspicious orders at checkout without turning away legitimate buyers."
+
+scenario:
+  fr: "Face à la fraude, le réflexe est de refuser tout ce qui paraît louche, ou de faire juger chaque commande par un modèle. Or les fraudes sont rares : un filtre trop sévère dérange plus d’acheteurs honnêtes qu’il n’arrête de voleurs. Une personne qui essaie des cartes volées à la chaîne, elle, se repère en comptant : plusieurs cartes sur un même compte, plusieurs refus depuis une même adresse. Et une commande douteuse n’a pas besoin d’être refusée, une vérification par la banque peut trancher."
+  en: "Faced with fraud, the reflex is to refuse anything that looks odd, or to have a model judge every order. But frauds are rare: a filter that is too strict bothers more honest buyers than it stops thieves. Someone running through a batch of stolen cards, on the other hand, shows up as soon as you count: several cards on one account, several declines from one address. And a doubtful order does not have to be refused, since a check by the bank can settle it."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Quatre comptes sur la dernière heure, puis une vérification"
+      en: "Four counts over the last hour, then a check"
+    cost: nul
+    latency: "~10 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr:
+          - "Traitement de données personnelles sur votre infrastructure : adresse e-mail, adresse IP et empreinte de carte des acheteurs"
+          - "L’extrait se passe du numéro de carte ; le stocker vous ferait entrer dans le périmètre de la norme PCI DSS"
+        en:
+          - "Processing of personal data on your own infrastructure: buyers' email, IP address and card fingerprint"
+          - "The snippet does without the card number; storing it would bring you into the scope of the PCI DSS standard"
+    code:
+      python: snippets/detect-fraudulent-payment-attempts/n0.py
+      javascript: snippets/detect-fraudulent-payment-attempts/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Une carte volée qui passe du premier coup, sur un compte neuf, ne laisse rien à compter : la réponse est la même que pour un nouveau client qui achète un cadeau. La même personne est signalée dès la quatrième carte essayée sur ce compte dans l’heure."
+      en: "A stolen card that works first time, on a new account, leaves nothing to count: the answer is the same as for a new customer buying a gift. The same person is flagged on the fourth card tried on that account within the hour."
+    escalate_when:
+      fr: "Vous avez au moins cinquante fraudes confirmées dans vos commandes passées."
+      en: "You have at least fifty confirmed frauds among your past orders."
+
+  - level: N1
+    available: true
+    name:
+      fr: "Régression logistique sur vos fraudes passées, seuil fixé par vos coûts"
+      en: "Logistic regression on your past frauds, threshold set by your costs"
+    cost: négligeable
+    latency: "<1 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: statistical
+      vendor_lock: library
+      footprint: low
+      regulatory:
+        fr:
+          - "Traitement de données personnelles sur votre infrastructure, y compris l’historique des litiges qui sert à l’entraînement"
+          - "Noter automatiquement le comportement d’une personne entre dans le périmètre des règles du RGPD sur le profilage"
+        en:
+          - "Processing of personal data on your own infrastructure, including the dispute history used for training"
+          - "Automatically scoring a person's behaviour falls within the scope of the GDPR rules on profiling"
+    code:
+      python: snippets/detect-fraudulent-payment-attempts/n1.py
+      javascript: snippets/detect-fraudulent-payment-attempts/n1.js
+      verification: executed
+    breaking_point:
+      fr: "La même carte volée acceptée du premier coup : ses six nombres sont ceux d’un cadeau, seul le montant les départage. Sur notre boutique inventée, 3 de ces 41 fraudes sont arrêtées, contre toutes celles qui essaient des cartes à la chaîne."
+      en: "The same stolen card that works first time: its six numbers are those of a gift, and only the amount sets them apart. In our invented shop, 3 of those 41 frauds are stopped, against every one of those running through a batch of cards."
+    escalate_when:
+      fr: "Aucun niveau au-dessus n’est proposé ici : ce qui manque est une information de plus sur l’acheteur, que la vérification par la banque apporte."
+      en: "No level above is offered here: what is missing is one more fact about the buyer, which the check by the bank provides."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Non essayé ici. Une commande tient en quelques nombres, pas en un texte ou une image, et un modèle plus gros demanderait bien plus de fraudes confirmées que N1, alors que c’est ce qui manque à une boutique."
+      en: "Not tried here. An order comes down to a few numbers, not a text or an image, and a larger model would need many more confirmed frauds than N1, which is exactly what a shop is short of."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Non essayé ici. L’appel ferait attendre l’acheteur au moment de payer et enverrait ses données à un tiers, pour un avis qui n’est pas une probabilité tirée de vos propres fraudes et ne se compare donc pas à vos coûts."
+      en: "Not tried here. The call would keep the buyer waiting at the point of paying and send their data to a third party, for an opinion that is not a probability drawn from your own frauds and so cannot be weighed against your costs."
+
+verdict_rationale:
+  fr: "N0, parce que c’est le seul niveau utilisable sans fraude déjà connue ; passez à N1 dès cinquante fraudes confirmées. Sur notre boutique inventée de 20 000 commandes dont 131 fraudes, N1 fait mieux : 93 fraudes arrêtées et 189 acheteurs honnêtes dérangés, contre 54 et 407 pour N0. En comptant 500 unités inventées par acheteur dérangé, N0 avec ses limites par défaut coûte même plus que ne rien faire : 1 835 823 contre 1 778 123, et 838 364 pour N1. L’adresse partagée fait 373 de ses 407 fausses alertes : avec cette limite relevée de 5 à 7, N0 arrête les mêmes 54 fraudes, ne dérange plus que 34 acheteurs et coûte 1 649 323, moins que ne rien faire. Ce 7 convient à cette boutique, où aucune adresse partagée ne dépasse 6 cartes refusées : cherchez le vôtre sur vos commandes passées. Avec les limites par défaut, N0 n’y est rentable que si déranger un acheteur coûte 358 unités ou moins, quand chaque essai de cartes arrêté en évite 2 700 : demandez une vérification, ne refusez pas. N1 revient moins cher que N0, avec l’une ou l’autre limite, aux sept coûts essayés, de 50 à 2 000 unités, mais cette boutique le favorise : il y est mesuré sur les profils de fraude qu’il a appris. N0 garde un avantage, il signale un compte ancien détourné que N1 laisse passer, faute d’en avoir vu dans les fraudes apprises. Avant les deux, activez le contrôle antifraude de votre prestataire de paiement s’il en propose un : il peut avoir vu une carte dans d’autres boutiques, vous ne voyez que la vôtre."
+  en: "N0, because it is the only level you can use with no known fraud to learn from; move to N1 once you have fifty confirmed frauds. In our invented shop of 20,000 orders, 131 of them fraudulent, N1 does better: 93 frauds stopped and 189 honest buyers bothered, against 54 and 407 for N0. Counting 500 invented units per buyer bothered, N0 with its default limits even costs more than doing nothing: 1,835,823 against 1,778,123, and 838,364 for N1. Shared addresses cause 373 of its 407 false alarms: with that limit raised from 5 to 7, N0 stops the same 54 frauds, bothers only 34 buyers and costs 1,649,323, less than doing nothing. That 7 suits this shop, where no shared address goes past 6 declined cards: look for yours in your own past orders. With the default limits, N0 only pays for itself there if bothering a buyer costs 358 units or less, when each run of stolen cards it stops saves 2,700: ask for a check, do not refuse. N1 comes out cheaper than N0, with either limit, at all seven costs we tried, from 50 to 2,000 units, but this shop favours it: it is measured on the same fraud profiles it learnt from. N0 keeps one advantage, it flags a hijacked older account that N1 lets through, having seen none among the frauds it learnt from. Before either, turn on your payment provider's own fraud check if it has one: it may have seen a card in other shops, while you only see yours."
+
+further_reading:
+  - label: "Stripe — Protect yourself from card testing"
+    url: "https://docs.stripe.com/disputes/prevention/card-testing"
+  - label: "Stripe — 3D Secure authentication"
+    url: "https://docs.stripe.com/payments/3d-secure"
+  - label: "scikit-learn — Post-tuning the decision threshold for cost-sensitive learning"
+    url: "https://scikit-learn.org/stable/auto_examples/model_selection/plot_cost_sensitive_learning.html"
+
+sources:
+  - label: "Stripe, attributs des règles Radar : les comptes par heure employés par N0 y existent sous une forme proche, « card_count_for_ip_address_hourly », « email_count_for_card_hourly », « declined_charges_per_card_number_hourly »"
+    url: "https://docs.stripe.com/radar/rules/supported-attributes"
+  - label: "Stripe, essais de cartes : « Limit the number of cards that can be added to an account » ; « simple firewall rules or filters based on a single heuristic such as IP addresses are usually not sufficient to prevent card testing on their own »"
+    url: "https://docs.stripe.com/disputes/prevention/card-testing"
+  - label: "Stripe, objet PaymentMethod, card.fingerprint : « Uniquely identifies this particular card number » ; avec Apple Pay ou Google Pay, « the tokenized number might be provided instead of the underlying card number », donc une même carte peut avoir deux empreintes"
+    url: "https://docs.stripe.com/api/payment_methods/object?query=card"
+  - label: "Stripe, évaluation du risque : le modèle « uses hundreds of risk factors about each payment and data across our network of businesses »"
+    url: "https://docs.stripe.com/radar/risk-evaluation"
+  - label: "Stripe, 3D Secure : « If a card doesn’t support 3DS or an error occurs during the authentication process, the payment proceeds normally » ; « Successful 3DS authentication doesn’t guarantee liability shift »"
+    url: "https://docs.stripe.com/payments/3d-secure/authentication-flow"
+  - label: "Stripe, litiges : un client conteste « Usually within 120 days of payment »"
+    url: "https://docs.stripe.com/disputes/how-disputes-work"
+  - label: "scikit-learn, seuil et coûts : avec un modèle calibré et des données représentatives, le seuil se déduit du rapport des coûts, « as stated by Eq. (2) in Elkan's paper »"
+    url: "https://scikit-learn.org/stable/auto_examples/model_selection/plot_cost_sensitive_learning.html"
+  - label: "CNIL, RGPD article 4 : le profilage évalue « certains aspects personnels relatifs à une personne physique », dont « la fiabilité, le comportement »"
+    url: "https://www.cnil.fr/fr/reglement-europeen-protection-donnees/chapitre1"
+  - label: "PCI Security Standards Council, PCI DSS : « Entities that store, process, or transmit cardholder data »"
+    url: "https://www.pcisecuritystandards.org/standards/pci-dss/"
+---

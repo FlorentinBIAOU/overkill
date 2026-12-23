@@ -1,0 +1,48 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+
+n0: |
+  Retirer le trafic des robots d'un journal d'accès avant de compter les pages vues.
+
+  Niveau N0. Un visiteur est une adresse avec un nom de navigateur (User-Agent).
+  Il est retiré si ce nom est sur une liste, ou pour ce qu'il a fait : aucun nom
+  envoyé, uniquement des requêtes HEAD, robots.txt demandé sans charger de
+  fichier statique, ou cinq pages et plus sans fichier statique chargé ni page
+  d'origine. C'est pour une statistique : rien n'est bloqué, et un imposteur qui
+  se dit moteur de recherche est un robot ici aussi. Sans dépendance.
+
+  `log` est le texte d'un journal au format « combined » d'Apache et de nginx.
+
+  Des personnes sont retirées aussi. À partir de cinq pages : un lecteur dont le
+  navigateur a gardé les fichiers en cache, si votre site n'envoie pas la page
+  d'origine (Referrer-Policy: no-referrer) ; une application qui appelle votre
+  API en GET, même avec une bibliothèque comme okhttp, absente de la liste parce
+  que de vraies applications l'emploient. Dès la première page : ce même
+  lecteur, s'il a aussi ouvert robots.txt. Chaque visiteur porte sa raison :
+  lisez ceux qui sont retirés avant de vous fier au total.
+
+  Des robots restent comptés : un nom absent de la liste, ou un nom de
+  navigateur, quand le robot charge un fichier, envoie une page d'origine ou lit
+  moins de cinq pages.
+
+  La liste par défaut est courte. Passez `agents`, une liste d'expressions
+  régulières comparées sans tenir compte de la casse, pour en utiliser une
+  entretenue (les champs « pattern » de crawler-user-agents, par exemple ; cette
+  liste n'a pas été exécutée ici).
+
+  Une page est une requête GET à laquelle le serveur a répondu 200 ou 304, et
+  dont le chemin ne finit pas comme un fichier statique. Seule la fin compte :
+  un PDF, un flux ou un appel d'API est compté comme une page, et une page
+  nommée /wiki/node.js ne l'est pas. Passez `files`, des fins de chemin en
+  minuscules, pour changer cela. Un fichier est chargé quand le serveur a
+  répondu 200, 206 ou 304, pas quand il est introuvable ou déplacé.
+
+  La part de l'appelant : gardez les fichiers statiques dans le journal. Si
+  aucun n'a été chargé, la règle des cinq pages n'est pas appliquée et
+  `files_logged` (`filesLogged` en JavaScript) le dit ; celle de robots.txt
+  l'est toujours. Si un CDN en sert la plupart, les lecteurs dont les fichiers
+  sont passés par lui peuvent être retirés comme ceux décrits plus haut.
+
+  Le temps de calcul croît avec le nombre de lignes, et avec le nombre de noms
+  différents multiplié par la longueur de `agents`. La classe de vitesse de la
+  page vaut pour cent mille lignes environ et la liste par défaut. Tout le texte
+  est en mémoire : passez un journal plus gros un jour à la fois.
