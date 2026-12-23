@@ -51,7 +51,7 @@
 | 45 | `fix-spelling-and-grammar` | O | écrite | 14c3fac | N0, LanguageTool hébergé et liste de noms propres ; il signale, une personne choisit |
 | 46 | `write-alt-text-for-images` | O | écrite | 5ff893f | N3, brouillon relu par une personne ; N0 trie d'abord les images d'après le balisage |
 | 47 | `gauge-the-sentiment-of-a-customer-review` | S | écrite | 3c4402f | N0, la note en étoiles d'abord, puis une courte liste de mots avec négation ; mitigé ou inconnu dits comme tels |
-| 48 | `personalise-a-mass-mailing` | S | à faire |  |  |
+| 48 | `personalise-a-mass-mailing` | S | écrite | 013f413 | N0, gabarit à champs stricts et valeurs de repli ; prépare les messages, n'en envoie aucun |
 | 49 | `anticipate-a-stock-shortage` | S | à faire |  |  |
 | 50 | `suggest-complementary-products` | S | à faire |  |  |
 | 51 | `detect-copied-text-between-documents` | O | à faire |  | remplaçante de la fiche 4 |
