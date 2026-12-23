@@ -17,7 +17,7 @@ test("point de rupture : un nom que vous n'avez pas fourni part en clair", () =>
 });
 
 test('point de rupture : ce que la docstring dit ne pas voir', () => {
-  const text = 'Née le 12 mars 1984, diabétique, au 3 rue du Port, pseudo clairefontaine84 ou claire_fontaine, Mme Fontayne';
+  const text = 'Née le 12 mars 1984, diabétique, au 3 rue du Port, pseudo cfontaine84, Mme Fontayne';
   assert.deepEqual(swapOut(text, RECORD), [text, {}]);
 });
 
@@ -86,6 +86,113 @@ test("les deux limites d'un mot cherché seul", () => {
   assert.equal(swapOut('K. Benali a appelé M. Van', known)[0], '[PERSON_1] a appelé M. [PERSON_2]');
 });
 
+test("deux coordonnées collées ou séparées d'un signe sont remplacées", () => {
+  for (const [text, expected] of [
+    ["Claire Fontaine - 06 12 34 56 78 / 04 72 10 20 30", "Claire Fontaine - [PHONE_1] / [PHONE_2]"],
+    ["Tél. 06 12 34 56 78 - 04 72 10 20 30", "Tél. [PHONE_1] - [PHONE_2]"],
+    ["06.12.34.56.78 / 04.72.10.20.30", "[PHONE_1] / [PHONE_2]"],
+    ["06 12 34 56 78 ou 04 72 10 20 30", "[PHONE_1] ou [PHONE_2]"],
+    ["04 72 10 20 30", "[PHONE_1]"],
+    ["06 12 34 56 78 06 98 76 54 32 07 11 22 33 44", "[PHONE_1] [PHONE_2] [PHONE_3]"],
+    ["06-12-34-56-78–04-72-10-20-30", "[PHONE_1]–[PHONE_2]"],
+    ["+33612345678+33472102030", "[PHONE_1][PHONE_2]"],
+    ["06 12 34 56 78/79", "[PHONE_1]"],
+    ["02/123 45 67 - 0470/12 34 56", "[PHONE_1]"],
+    ["(415) 555-0123 / 1-415-555-0199", "[PHONE_1] / [PHONE_2]"],
+    ["a.b@example.org-paul@example.org", "[EMAIL_1]"],
+    ["a.b@example.org+o'brien@example.org/li@example.org", "[EMAIL_1]/[EMAIL_2]"],
+    ["paul@example.org06 12 34 56 78", "[EMAIL_1]"],
+    ["06 12 34 56 78paul@example.org", "[EMAIL_1]"],
+    ["FR76 3000 6000 0112 3456 7890 189 06 12 34 56 78", "[IBAN_1]"],
+    ["NL91 ABNA 0417 1643 00 MT84 MALT 0110 0001 2345 MTLC AST0 01S", "[IBAN_1] [IBAN_2]"],
+    ["FR14 2004 1010 0505 0001 3M02 606/GB29 NWBK 6016 1331 9268 19", "[IBAN_1]/[IBAN_2]"],
+    ["FR76-3000-6000-0112-3456-7890-189_DE89 3704 0044 0532 0130 00", "[IBAN_1]_[IBAN_2]"],
+    ["1 85 05 78 006 084 / 36 - 06 12 34 56 78", "[NUMBER_1] - [PHONE_1]"],
+    ["06 12 34 56 78 - 1 85 05 2A 006 084 36", "[PHONE_1]"],
+    ["1 85 05 2A 006 084 36 2 90 11 2B 112 683 05", "[NUMBER_1]"],
+    ["4111 1111 1111 1111/123-45-6789", "[NUMBER_1]"],
+    ["Claire06 12 34 56 78", "Claire[PHONE_1]"],
+  ]) {
+    const [safe, vault] = swapOut(text);
+    assert.equal(safe, expected);
+    assert.equal(putBack(safe, vault).text, text);
+  }
+});
+
+test('dates, montants, références et plages ordinaires restent en place', () => {
+  for (const text of [
+    "le 01/02/2026 06:30 / 02/02/2026 07:30",
+    "du 01-02-2026 01-03-2026",
+    "du 01/02/2026 - 03/02/2026",
+    "du 01/02/2026-03/02/2026",
+    "du 01/02 - 01/03/2026",
+    "01/02/26 - 03/02/26",
+    "03/2026 - 04/2026",
+    "2026-02-01/2026-02-15",
+    "semaine 04 01/02/2026",
+    "exercice 2024/2025 - 2025/2026",
+    "factures 2026-0417 / 2026-0418",
+    "commandes 1204567 / 1204568",
+    "12 500,00 € - 15 000,00 €",
+    "10 000 - 20 000 €",
+    "69002 Lyon / 75011 Paris",
+    "lots 0012-0045",
+    "de 08h30 à 12h00 / 14:00-18:00",
+    "pages 120-135, 140-152",
+    "réf. AB-2041/B, version 2.14.3 / 2.15.0",
+  ]) assert.deepEqual(swapOut(text), [text, {}]);
+});
+
+test('les restes en clair que la docstring annonce', () => {
+  for (const [text, expected] of [
+    ["06 12 34 56 78 ou 79", "[PHONE_1] ou 79"],
+    ["claire/paul@example.org", "claire/[EMAIL_1]"],
+    ["06,12,34,56,78", "06,12,34,56,78"],
+    ["06 12 34\n56 78", "06 12 34\n56 78"],
+    ["06 12 34\r\n56 78", "06 12 34\r\n56 78"],
+    ["gb82west12345698765432", "gb82west[NUMBER_1]"],
+    ["030 12 10 1985", "030 12 10 1985"],
+    ["facture 2026-0417", "facture 2026-0417"],
+  ]) assert.equal(swapOut(text)[0], expected);
+  assert.equal(swapOut('Claire FontainePaul', RECORD)[0], '[PERSON_1] FontainePaul');
+  assert.equal(swapOut('712 rue des Lilas, 69002 Lyon', RECORD)[0], '712 rue des Lilas, 69002 Lyon');
+});
+
+test('deux mille paires tirées au hasard ne laissent rien à moitié', () => {
+  const shapes = [
+    "0% ## ## ## ##", "0%.##.##.##.##", "0%########", "0%/##/##/##/##", "+33 % ## ## ## ##", "+33 (0)% ## ## ## ##", "0033%########",
+    "+32 47# ## ## ##", "047#/## ## ##", "02/### ## ##", "079 ### ## ##", "020 #### ####", "+221 77 ### ## ##", "(4%#) ###-####", "4%#-###-####",
+    "FR## #### #### #### #### #### ###", "FR############A########", "DE####################", "GB## WXYZ #### #### #### ##", "NL##ABCD##########",
+    "MT## WXYZ #### #### ###W XYWX ##Z", "1 8# 05 ## ### ### ##", "28#112B########", "2 9# 11 2A ### ### ##", "1 8# 05 ## ### ### / ##", "###-##-####",
+    "4### #### #### ####", "5###############", "claire##@example.org", "o'brien.li@mail.example.org",
+  ];
+  const separators = ["", " ", "/", " / ", "-", " - ", "–", " – ", "—", ".", ", ", ";", " | ", "_", "+", "&", " : ", " (", "\n", "\r\n"];
+  let seed = 2026;
+  const draw = (size) => {
+    seed = (seed * 48271) % 2147483647;
+    return seed % size;
+  };
+  const value = () => shapes[draw(shapes.length)].replace(/[#%]/g, (sign) => (sign === '#' ? draw(10) : 1 + draw(9)));
+  for (let i = 0; i < 2000; i += 1) {
+    const [one, two] = [value(), value()];
+    const separator = separators[draw(separators.length)];
+    const text = `voir ${one}${separator}${two}, merci`;
+    const [safe, vault] = swapOut(text);
+    const rest = safe.match(/^voir (?:\[[A-Z]+_\d\](.*))?\[[A-Z]+_\d\], merci$/s);
+    assert.ok(rest && !/[\p{L}\p{N}]/u.test(rest[1] ?? ''), `${text} => ${safe}`);
+    assert.equal(putBack(safe, vault).text, text);
+  }
+});
+
+test('production : les fins de ligne Windows ne changent rien', () => {
+  const text = '06 12 34 56 78 / 04 72 10 20 30\n12 rue des Lilas,\n69002 Lyon\nClaire Fontaine\nle 01/02/2026\n';
+  for (const written of [text, text.replaceAll('\n', '\r\n')]) {
+    const [safe, vault] = swapOut(written, RECORD);
+    assert.equal(safe.replaceAll('\r\n', '\n'), '[PHONE_1] / [PHONE_2]\n[ADDRESS_1]\n[PERSON_1]\nle 01/02/2026\n');
+    assert.equal(putBack(safe, vault).text, written);
+  }
+});
+
 test('neuf chiffres ou plus sont remplacés', () => {
   for (const [text, expected] of [
     ['My SSN is 123-45-6789, call me back.', 'My SSN is [NUMBER_1], call me back.'],
@@ -94,7 +201,7 @@ test('neuf chiffres ou plus sont remplacés', () => {
     ['Mon numéro de sécu : 185052b00608436', 'Mon numéro de sécu : [NUMBER_1]'],
     ['Mon numéro de sécu : 1 85 05 78 006 084', 'Mon numéro de sécu : [NUMBER_1]'],
     ['4155550123, 6 12 34 56 78, 612 345 678', '[NUMBER_1], [NUMBER_2], [NUMBER_3]'],
-    ['né le 01-02-1985 1 85 05 78 006 084', 'né le 01-[NUMBER_1]'],
+    ['né le 01-02-1985 1 85 05 78 006 084', 'né le 01-02-1985 [NUMBER_1]'],
     ['facture 20260417, 69002 Lyon', 'facture 20260417, 69002 Lyon'],
   ]) {
     const [safe, vault] = swapOut(text);
@@ -169,7 +276,8 @@ test('production : entrée vide', () => {
 });
 
 for (const [name, text] of [['lettres', 'a'.repeat(200_000)], ['zéros', '0 '.repeat(100_000)], ['crochets', '['.repeat(200_000)],
-  ['points', `${'a.b'.repeat(60_000)}@`], ['indicatifs', '+33 6 '.repeat(30_000)]]) {
+  ['points', `${'a.b'.repeat(60_000)}@`], ['indicatifs', '+33 6 '.repeat(30_000)],
+  ['adresses', 'a@b.c+'.repeat(40_000)], ['dates', '01/02/2026 '.repeat(20_000)], ['iban', 'FR76 3000 '.repeat(20_000)]]) {
   test(`production : une entrée hostile termine (${name})`, () => {
     const start = performance.now();
     const [safe, vault] = swapOut(text, RECORD);

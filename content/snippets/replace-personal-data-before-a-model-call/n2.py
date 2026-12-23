@@ -12,7 +12,8 @@ Four things the plain call gets wrong are handled here.
 
 The pipeline cuts its input at 512 tokens without a word: the end of a long
 email would go out unread. The text is therefore read in overlapping windows
-of 500 characters.
+of 500 characters. Each is read twice: the delay announced is that of a short
+message, and it grows with the length of the text.
 
 It returns pieces: "E" and "##vica" for a rare first name, or "Nor" for "Noris".
 Tokens that follow each other are joined, then widened to the whole word of the

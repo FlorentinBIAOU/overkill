@@ -7,24 +7,35 @@ n0.py: |
 
   Niveau N0. Déterministe, bibliothèque standard seule. `swap_out` rend le texte à envoyer et un coffre ;
   `put_back` prend la réponse et le coffre. L'appel, entre les deux, est le vôtre :
-  rien ici n'ouvre de connexion.
+  rien ici n'ouvre de connexion. Un message prend une fraction de milliseconde, un
+  courriel de plusieurs pages quelques millisecondes en Python.
 
   Sont remplacés ce qui a une forme (adresse électronique, numéro de téléphone,
-  IBAN, toute suite de neuf chiffres ou plus, ce qui couvre les cartes et les
-  numéros de sécurité sociale français et américains) et ce que vous connaissez
-  déjà : passez les noms et adresses de la fiche client dans `known`.
+  IBAN, toute suite de neuf chiffres ou plus, espacés ou non, ce qui couvre les
+  cartes et les numéros de sécurité sociale français et américains) et ce que vous
+  connaissez déjà : passez les noms et adresses de la fiche client dans `known`.
+
+  Deux coordonnées collées, ou séparées par un simple « / » ou « - », sont
+  remplacées toutes les deux, parfois sous un seul jeton. Ce qui se lit comme une
+  date ou une référence datée (« 2026-0417 ») reste en place, même dans un numéro
+  de téléphone (« 030 12 10 1985 »). Une partie de la donnée reste aussi en clair
+  dans « 06 12 34 56 78 ou 79 », dans « claire/paul@example.org », dans un numéro
+  écrit avec des virgules ou coupé par un retour à la ligne, dans un IBAN dont les
+  lettres sont en minuscules, et quand une valeur connue est collée à un autre mot
+  (« Claire FontainePaul ») ou une adresse connue à un chiffre.
 
   Chaque mot du nom d'une personne est aussi cherché seul, avec deux limites :
   une lettre isolée ne l'est jamais, et un mot comme « Van » ou « Le », qui est
   aussi un mot courant, ne l'est qu'avec une majuscule. Ne sont pas vus un nom
   que vous n'avez pas passé ou qui est mal orthographié, une adresse postale, une
-  date de naissance, un pseudonyme (« clairefontaine84 »), ni ce que le texte
+  date de naissance, un pseudonyme (« cfontaine84 »), ni ce que le texte
   raconte de quelqu'un.
 
   Chaque écriture a son propre jeton, et c'est ce qui rend le retour exact :
   « Claire » et « CLAIRE » sont deux jetons. Comme une valeur remplacée par
-  erreur revient aussi, les motifs sont larges à dessein : un faux positif coûte
-  un mot au modèle, un oubli envoie les données de quelqu'un.
+  erreur revient aussi, les motifs sont larges à dessein : un montant de neuf
+  chiffres ou une plage comme « 10 000-20 000 » devient un jeton. Cela coûte un mot
+  au modèle ; un oubli envoie les données de quelqu'un.
 
   Gardez un coffre par conversation, chez vous, et repassez-le à chaque tour pour
   que les jetons restent stables. Un coffre partagé entre deux personnes
@@ -38,24 +49,35 @@ n0.js: |
 
   Niveau N0. Déterministe, sans dépendance. `swapOut` rend le texte à envoyer et un coffre ;
   `putBack` prend la réponse et le coffre. L'appel, entre les deux, est le vôtre :
-  rien ici n'ouvre de connexion.
+  rien ici n'ouvre de connexion. Un message prend une fraction de milliseconde, un
+  courriel de plusieurs pages quelques millisecondes en Python.
 
   Sont remplacés ce qui a une forme (adresse électronique, numéro de téléphone,
-  IBAN, toute suite de neuf chiffres ou plus, ce qui couvre les cartes et les
-  numéros de sécurité sociale français et américains) et ce que vous connaissez
-  déjà : passez les noms et adresses de la fiche client dans `known`.
+  IBAN, toute suite de neuf chiffres ou plus, espacés ou non, ce qui couvre les
+  cartes et les numéros de sécurité sociale français et américains) et ce que vous
+  connaissez déjà : passez les noms et adresses de la fiche client dans `known`.
+
+  Deux coordonnées collées, ou séparées par un simple « / » ou « - », sont
+  remplacées toutes les deux, parfois sous un seul jeton. Ce qui se lit comme une
+  date ou une référence datée (« 2026-0417 ») reste en place, même dans un numéro
+  de téléphone (« 030 12 10 1985 »). Une partie de la donnée reste aussi en clair
+  dans « 06 12 34 56 78 ou 79 », dans « claire/paul@example.org », dans un numéro
+  écrit avec des virgules ou coupé par un retour à la ligne, dans un IBAN dont les
+  lettres sont en minuscules, et quand une valeur connue est collée à un autre mot
+  (« Claire FontainePaul ») ou une adresse connue à un chiffre.
 
   Chaque mot du nom d'une personne est aussi cherché seul, avec deux limites :
   une lettre isolée ne l'est jamais, et un mot comme « Van » ou « Le », qui est
   aussi un mot courant, ne l'est qu'avec une majuscule. Ne sont pas vus un nom
   que vous n'avez pas passé ou qui est mal orthographié, une adresse postale, une
-  date de naissance, un pseudonyme (« clairefontaine84 »), ni ce que le texte
+  date de naissance, un pseudonyme (« cfontaine84 »), ni ce que le texte
   raconte de quelqu'un.
 
   Chaque écriture a son propre jeton, et c'est ce qui rend le retour exact :
   « Claire » et « CLAIRE » sont deux jetons. Comme une valeur remplacée par
-  erreur revient aussi, les motifs sont larges à dessein : un faux positif coûte
-  un mot au modèle, un oubli envoie les données de quelqu'un.
+  erreur revient aussi, les motifs sont larges à dessein : un montant de neuf
+  chiffres ou une plage comme « 10 000-20 000 » devient un jeton. Cela coûte un mot
+  au modèle ; un oubli envoie les données de quelqu'un.
 
   Gardez un coffre par conversation, chez vous, et repassez-le à chaque tour pour
   que les jetons restent stables. Un coffre partagé entre deux personnes
@@ -77,7 +99,8 @@ n2.py: |
 
   Le modèle coupe son entrée à 512 jetons sans le dire : la fin d'un long
   courriel partirait sans avoir été lue. Le texte est donc lu par fenêtres de
-  500 caractères qui se recouvrent.
+  500 caractères qui se recouvrent. Chacune est lue deux fois : le délai annoncé est
+  celui d'un message court, et il croît avec la longueur du texte.
 
   Il rend des morceaux : « E » et « ##vica » pour un prénom rare, ou « Nor » pour
   « Noris ». Les jetons qui se suivent sont joints, puis élargis au mot entier du
@@ -113,7 +136,8 @@ n2.js: |
 
   Le modèle coupe son entrée à 512 jetons sans le dire : la fin d'un long
   courriel partirait sans avoir été lue. Le texte est donc lu par fenêtres de
-  500 caractères qui se recouvrent.
+  500 caractères qui se recouvrent. Chacune est lue deux fois : le délai annoncé est
+  celui d'un message court, et il croît avec la longueur du texte.
 
   Il rend des morceaux : « E » et « ##vica » pour un prénom rare, ou « Nor » pour
   « Noris ». Les jetons qui se suivent sont joints, puis élargis au mot entier du

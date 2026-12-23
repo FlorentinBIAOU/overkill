@@ -26,7 +26,7 @@ def test_point_de_rupture_un_nom_que_vous_n_avez_pas_fourni_part_en_clair():
 
 def test_point_de_rupture_ce_que_la_docstring_dit_ne_pas_voir():
     """« It does not see a name you did not pass or that is misspelled, a postal address, a date of birth, a user name… »"""
-    text = "Née le 12 mars 1984, diabétique, au 3 rue du Port, pseudo clairefontaine84 ou claire_fontaine, Mme Fontayne"
+    text = "Née le 12 mars 1984, diabétique, au 3 rue du Port, pseudo cfontaine84, Mme Fontayne"
     assert swap_out(text, RECORD) == (text, {})
 
 
@@ -96,6 +96,114 @@ def test_les_deux_limites_d_un_mot_cherche_seul():
     assert swap_out("K. Benali a appelé M. Van", known)[0] == "[PERSON_1] a appelé M. [PERSON_2]"
 
 
+def test_deux_coordonnees_collees_ou_separees_d_un_signe_sont_remplacees():
+    """« Two values that touch, or have only a "/" or a "-" between them, are both replaced, sometimes under one token. »"""
+    for text, expected in [
+        ("Claire Fontaine - 06 12 34 56 78 / 04 72 10 20 30", "Claire Fontaine - [PHONE_1] / [PHONE_2]"),
+        ("Tél. 06 12 34 56 78 - 04 72 10 20 30", "Tél. [PHONE_1] - [PHONE_2]"),
+        ("06.12.34.56.78 / 04.72.10.20.30", "[PHONE_1] / [PHONE_2]"),
+        ("06 12 34 56 78 ou 04 72 10 20 30", "[PHONE_1] ou [PHONE_2]"),
+        ("04 72 10 20 30", "[PHONE_1]"),
+        ("06 12 34 56 78 06 98 76 54 32 07 11 22 33 44", "[PHONE_1] [PHONE_2] [PHONE_3]"),
+        ("06-12-34-56-78–04-72-10-20-30", "[PHONE_1]–[PHONE_2]"),
+        ("+33612345678+33472102030", "[PHONE_1][PHONE_2]"),
+        ("06 12 34 56 78/79", "[PHONE_1]"),
+        ("02/123 45 67 - 0470/12 34 56", "[PHONE_1]"),
+        ("(415) 555-0123 / 1-415-555-0199", "[PHONE_1] / [PHONE_2]"),
+        ("a.b@example.org-paul@example.org", "[EMAIL_1]"),
+        ("a.b@example.org+o'brien@example.org/li@example.org", "[EMAIL_1]/[EMAIL_2]"),
+        ("paul@example.org06 12 34 56 78", "[EMAIL_1]"),
+        ("06 12 34 56 78paul@example.org", "[EMAIL_1]"),
+        ("FR76 3000 6000 0112 3456 7890 189 06 12 34 56 78", "[IBAN_1]"),
+        ("NL91 ABNA 0417 1643 00 MT84 MALT 0110 0001 2345 MTLC AST0 01S", "[IBAN_1] [IBAN_2]"),
+        ("FR14 2004 1010 0505 0001 3M02 606/GB29 NWBK 6016 1331 9268 19", "[IBAN_1]/[IBAN_2]"),
+        ("FR76-3000-6000-0112-3456-7890-189_DE89 3704 0044 0532 0130 00", "[IBAN_1]_[IBAN_2]"),
+        ("1 85 05 78 006 084 / 36 - 06 12 34 56 78", "[NUMBER_1] - [PHONE_1]"),
+        ("06 12 34 56 78 - 1 85 05 2A 006 084 36", "[PHONE_1]"),
+        ("1 85 05 2A 006 084 36 2 90 11 2B 112 683 05", "[NUMBER_1]"),
+        ("4111 1111 1111 1111/123-45-6789", "[NUMBER_1]"),
+        ("Claire06 12 34 56 78", "Claire[PHONE_1]"),
+    ]:
+        safe, vault = swap_out(text)
+        assert safe == expected and put_back(safe, vault)["text"] == text
+
+
+def test_dates_montants_references_et_plages_ordinaires_restent_en_place():
+    """« What reads as a date or a dated reference is left alone », deux fois de suite aussi."""
+    for text in [
+        "le 01/02/2026 06:30 / 02/02/2026 07:30",
+        "du 01-02-2026 01-03-2026",
+        "du 01/02/2026 - 03/02/2026",
+        "du 01/02/2026-03/02/2026",
+        "du 01/02 - 01/03/2026",
+        "01/02/26 - 03/02/26",
+        "03/2026 - 04/2026",
+        "2026-02-01/2026-02-15",
+        "semaine 04 01/02/2026",
+        "exercice 2024/2025 - 2025/2026",
+        "factures 2026-0417 / 2026-0418",
+        "commandes 1204567 / 1204568",
+        "12 500,00 € - 15 000,00 €",
+        "10 000 - 20 000 €",
+        "69002 Lyon / 75011 Paris",
+        "lots 0012-0045",
+        "de 08h30 à 12h00 / 14:00-18:00",
+        "pages 120-135, 140-152",
+        "réf. AB-2041/B, version 2.14.3 / 2.15.0",
+    ]:
+        assert swap_out(text) == (text, {})
+
+
+def test_les_restes_en_clair_que_la_docstring_annonce():
+    """« Part of the data also stays in clear in… » : chaque forme citée, et elle seule."""
+    for text, expected in [
+        ("06 12 34 56 78 ou 79", "[PHONE_1] ou 79"),
+        ("claire/paul@example.org", "claire/[EMAIL_1]"),
+        ("06,12,34,56,78", "06,12,34,56,78"),
+        ("06 12 34\n56 78", "06 12 34\n56 78"),
+        ("06 12 34\r\n56 78", "06 12 34\r\n56 78"),
+        ("gb82west12345698765432", "gb82west[NUMBER_1]"),
+        ("030 12 10 1985", "030 12 10 1985"),
+        ("facture 2026-0417", "facture 2026-0417"),
+    ]:
+        assert swap_out(text)[0] == expected
+    assert swap_out("Claire FontainePaul", RECORD)[0] == "[PERSON_1] FontainePaul"
+    assert swap_out("712 rue des Lilas, 69002 Lyon", RECORD)[0] == "712 rue des Lilas, 69002 Lyon"
+
+
+def test_deux_mille_paires_tirees_au_hasard_ne_laissent_rien_a_moitie():
+    """Toutes les coordonnées reconnues, deux par deux, sous vingt séparateurs : il ne reste que le séparateur."""
+    seed, shapes = 2026, [
+        "0% ## ## ## ##", "0%.##.##.##.##", "0%########", "0%/##/##/##/##", "+33 % ## ## ## ##", "+33 (0)% ## ## ## ##", "0033%########",
+        "+32 47# ## ## ##", "047#/## ## ##", "02/### ## ##", "079 ### ## ##", "020 #### ####", "+221 77 ### ## ##", "(4%#) ###-####", "4%#-###-####",
+        "FR## #### #### #### #### #### ###", "FR############A########", "DE####################", "GB## WXYZ #### #### #### ##", "NL##ABCD##########",
+        "MT## WXYZ #### #### ###W XYWX ##Z", "1 8# 05 ## ### ### ##", "28#112B########", "2 9# 11 2A ### ### ##", "1 8# 05 ## ### ### / ##", "###-##-####",
+        "4### #### #### ####", "5###############", "claire##@example.org", "o'brien.li@mail.example.org",
+    ]
+    separators = ["", " ", "/", " / ", "-", " - ", "–", " – ", "—", ".", ", ", ";", " | ", "_", "+", "&", " : ", " (", "\n", "\r\n"]
+
+    def draw(size):
+        nonlocal seed
+        seed = (seed * 48271) % 2147483647
+        return seed % size
+
+    for _ in range(2000):
+        one, two = (re.sub("[#%]", lambda m: str(draw(10) if m[0] == "#" else 1 + draw(9)), shapes[draw(len(shapes))]) for _ in range(2))
+        separator = separators[draw(len(separators))]
+        safe, vault = swap_out(f"voir {one}{separator}{two}, merci")
+        rest = re.fullmatch(r"voir (?:\[[A-Z]+_\d\](.*))?\[[A-Z]+_\d\], merci", safe, re.S)
+        assert rest and not re.search(r"[^\W_]", rest[1] or ""), (one, separator, two, safe)
+        assert put_back(safe, vault)["text"] == f"voir {one}{separator}{two}, merci"
+
+
+def test_production_les_fins_de_ligne_windows_ne_changent_rien():
+    text = "06 12 34 56 78 / 04 72 10 20 30\n12 rue des Lilas,\n69002 Lyon\nClaire Fontaine\nle 01/02/2026\n"
+    for written in (text, text.replace("\n", "\r\n")):
+        safe, vault = swap_out(written, RECORD)
+        assert safe.replace("\r\n", "\n") == "[PHONE_1] / [PHONE_2]\n[ADDRESS_1]\n[PERSON_1]\nle 01/02/2026\n"
+        assert put_back(safe, vault)["text"] == written
+
+
 def test_neuf_chiffres_ou_plus_sont_remplaces():
     """« any run of nine digits or more, which covers cards and the social security numbers of France and the United States »"""
     for text, expected in {
@@ -105,7 +213,7 @@ def test_neuf_chiffres_ou_plus_sont_remplaces():
         "Mon numéro de sécu : 185052b00608436": "Mon numéro de sécu : [NUMBER_1]",
         "Mon numéro de sécu : 1 85 05 78 006 084": "Mon numéro de sécu : [NUMBER_1]",
         "4155550123, 6 12 34 56 78, 612 345 678": "[NUMBER_1], [NUMBER_2], [NUMBER_3]",
-        "né le 01-02-1985 1 85 05 78 006 084": "né le 01-[NUMBER_1]",
+        "né le 01-02-1985 1 85 05 78 006 084": "né le 01-02-1985 [NUMBER_1]",
         "facture 20260417, 69002 Lyon": "facture 20260417, 69002 Lyon",
     }.items():
         safe, vault = swap_out(text)
@@ -176,8 +284,8 @@ def test_production_entree_vide():
     assert put_back("", {}) == {"text": "", "missing": [], "unknown": []}
 
 
-@pytest.mark.parametrize("text", ["a" * 200_000, "0 " * 100_000, "[" * 200_000, "a.b" * 60_000 + "@", "+33 6 " * 30_000],
-                         ids=["lettres", "zeros", "crochets", "points", "indicatifs"])
+@pytest.mark.parametrize("text", ["a" * 200_000, "0 " * 100_000, "[" * 200_000, "a.b" * 60_000 + "@", "+33 6 " * 30_000, "a@b.c+" * 40_000, "01/02/2026 " * 20_000, "FR76 3000 " * 20_000],
+                         ids=["lettres", "zeros", "crochets", "points", "indicatifs", "adresses", "dates", "iban"])
 def test_production_une_entree_hostile_termine(text):
     start = time.perf_counter()
     safe, vault = swap_out(text, RECORD)
