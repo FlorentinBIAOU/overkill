@@ -60,7 +60,7 @@ test('une droite de tendance fait moins bien sans tendance, et mieux sur une mon
 test('entrée banale : une boulangerie fermée un jour par semaine', () => {
   assert.deepEqual(checkStock(BREAD, 20, [3, 3, 4]), {
     status: 'order_now', reason: 'stock and open orders are at or below the reorder point',
-    usable_days: 56, rate: 4.14, reorder_point: 22, cover_days: 4.8, late_orders: 0,
+    bad_line: null, usable_days: 56, rate: 4.14, reorder_point: 22, cover_days: 4.8, late_orders: 0,
   });
   assert.deepEqual(see(BREAD, 60, [3, 3, 4]), ['ok', 'above the reorder point at the average rate']);
 });
@@ -79,6 +79,55 @@ test('un jour marqué à sauter ne compte pas', () => {
   assert.equal(checkStock(days.map((d) => (d.sold === 15 ? { ...d, skip: true } : d)), 60, [7]).rate, 3);
 });
 
+const SHUT = cycle([5, 5, 5, 5, 5, 0, 0]);
+const marked = (sold, more = {}) => history(sold).map((d) => (d.sold === 0 ? { ...d, skip: true, ...more } : d));
+
+test('fermé chaque week-end, marqué ou laissé à zéro : même réponse', () => {
+  // Les huit jours à venir comptent six jours ouverts : trente ventes, trente-six en stock.
+  const late = { onOrder: [{ qty: 100, due_in_days: 8 }] };
+  const zero = checkStock(history(SHUT), 36, [7], late);
+  const skip = checkStock(marked(SHUT), 36, [7], late);
+  assert.deepEqual([zero.usable_days, skip.usable_days], [56, 40]);
+  assert.deepEqual({ ...zero, usable_days: 40 }, skip);
+  assert.deepEqual([skip.status, skip.rate, skip.cover_days], ['ok', 3.57, 10]);
+  assert.equal(checkStock(marked(SHUT), 40, [7]).cover_days, 11.2);
+  // Rayon vide le jour de fermeture : marqué, même réponse ; non marqué, lu comme une rupture.
+  assert.deepEqual(checkStock(marked(SHUT, { left: 0 }), 36, [7], late), skip);
+  const empty = history(SHUT).map((d) => (d.sold === 0 ? { ...d, left: 0 } : d));
+  assert.equal(checkStock(empty, 36, [7], late).rate, 5);
+});
+
+test('l’attente d’une commande se compte jour par jour', () => {
+  // Quatre jours ouverts devant soi : vingt ventes, et non quatre fois la moyenne.
+  const status = (stock, due) => checkStock(history(SHUT), stock, [4], { onOrder: [{ qty: 100, due_in_days: due }] }).status;
+  assert.deepEqual([status(16, 4), status(20, 4), status(29, 8), status(30, 8)],
+    ['short_before_delivery', 'ok', 'short_before_delivery', 'ok']);
+  assert.deepEqual([status(12, 2.5), status(12, 2), status(12, 1e11)], ['short_before_delivery', 'ok', 'short_before_delivery']);
+});
+
+test('une fermeture exceptionnelle sort de la moyenne', () => {
+  const sold = SHUT.map((v, i) => (i >= 20 && i < 34 ? 0 : v));
+  const days = history(sold).map((d, i) => (i >= 20 && i < 34 ? { ...d, skip: true } : d));
+  assert.equal(checkStock(days, 40, [7]).rate, 3.57);
+  // Une promotion chaque semaine, marquée, n'est pas une fermeture.
+  const promo = history(cycle([3, 3, 3, 3, 3, 3, 15])).map((d) => (d.sold === 15 ? { ...d, skip: true } : d));
+  assert.equal(checkStock(promo, 40, [7]).rate, 3);
+  // Un dimanche ouvert sur huit n'efface pas la fermeture ; cinq semaines fermées laissent trop peu de jours.
+  const sunday = cycle([5, 5, 5, 5, 5, 5, 0]).map((v, i) => (i === 48 ? 9 : v));
+  assert.equal(checkStock(marked(sunday), 40, [7]).rate, 4.45);
+  assert.equal(checkStock(marked(cycle([5]).map((v, i) => (i < 35 ? 0 : v))), 40, [7]).status, 'not_enough_data');
+  // Fermé le week-end et deux semaines, tout marqué : la moyenne baisse un peu.
+  assert.equal(checkStock(marked(sold), 40, [7]).rate, 3.26);
+});
+
+test('des ventes au poids s’arrondissent juste', () => {
+  assert.equal(checkStock(history(cycle([0.7])), 7, [3]).cover_days, 10);
+  assert.equal(checkStock(history(cycle([0.1])), 0.3, [1]).cover_days, 3);
+  const r = checkStock(history(cycle([0.7])), 7, [10]);
+  assert.deepEqual([r.status, r.reorder_point, r.rate], ['order_now', 7, 0.7]);
+  assert.equal(checkStock(history(cycle([0.7])), 7, [3], { onOrder: [{ qty: 5, due_in_days: 10 }] }).status, 'ok');
+});
+
 test('une grosse vente isolée gonfle le point de commande', () => {
   const days = history(cycle([2, 3, 2, 1, 3, 2, 2]).map((v, i) => (i === 40 ? 120 : v)));
   assert.equal(checkStock(days, 60, [5]).reorder_point, 80);
@@ -94,7 +143,7 @@ test('commande en route : comptée, trop tardive, ou en retard', () => {
   const days = history(cycle([5]));
   assert.equal(checkStock(days, 12, [6], { onOrder: [{ qty: 100, due_in_days: 2 }] }).status, 'ok');
   assert.deepEqual(see(days, 12, [6], { onOrder: [{ qty: 100, due_in_days: 8 }] }),
-    ['short_before_delivery', 'stock runs out before an open order arrives, at the average rate']);
+    ['short_before_delivery', 'stock runs out before an open order arrives, at the usual weekday sales']);
   const r = checkStock(days, 12, [6], { onOrder: [{ qty: 100, due_in_days: -2 }] });
   assert.deepEqual([r.status, r.late_orders], ['order_now', 1]);
 });
@@ -133,6 +182,7 @@ test('production : un export qui saute les jours sans vente est refusé', () => 
   assert.deepEqual(see(flat().filter((_, i) => i % 7 !== 6), 30, [5]),
     ['bad_data', 'a day is missing from the history or out of order']);
   assert.equal(checkStock([...flat()].reverse(), 30, [5]).status, 'bad_data');
+  assert.equal(checkStock(flat().filter((_, i) => i % 7 !== 6), 30, [5]).bad_line, 7);
 });
 
 test('production : une ligne illisible est refusée', () => {
@@ -144,7 +194,8 @@ test('production : une ligne illisible est refusée', () => {
   for (const line of bad) {
     const days = flat();
     days[55] = line;
-    assert.equal(checkStock(days, 30, [5]).reason, 'a history line is not a day with its sales and closing stock');
+    const r = checkStock([...flat(4), ...days], 30, [5]);
+    assert.deepEqual([r.reason, r.bad_line], ['a history line is not a day with its sales and closing stock', 60]);
   }
 });
 
@@ -161,6 +212,20 @@ test('production : un long historique est lu en temps borné', () => {
   assert.ok(performance.now() - start < 2000);
 });
 
+test('parité des ventes au poids, avec un jour fermé', () => {
+  // Les mêmes nombres sont écrits dans la suite Python : un dernier chiffre qui diffère la fait tomber.
+  const next = noise(11);
+  const sums = [0, 0, 0];
+  for (let k = 0; k < 300; k += 1) {
+    const days = marked(Array.from({ length: 56 }, (_, i) => (i % 7 === 6 ? 0 : (next() % 900) / 100 + 0.1)));
+    const r = checkStock(days, ((next() % 800) + 1) / 10, [(next() % 9) + 1, (next() % 9) + 1]);
+    sums[0] += Math.round(r.rate * 100);
+    sums[1] += r.reorder_point;
+    sums[2] += Math.round(r.cover_days * 10);
+  }
+  assert.deepEqual(sums, [117819, 11850, 32847]);
+});
+
 test('parité : mêmes points de commande et mêmes statuts sur cent séries', () => {
   const next = noise(7);
   const counts = {};
@@ -174,5 +239,5 @@ test('parité : mêmes points de commande et mêmes statuts sur cent séries', (
     counts[r.status] = (counts[r.status] ?? 0) + 1;
     points += r.reorder_point ?? 0;
   }
-  assert.deepEqual([points, counts], [3860, { ok: 58, order_now: 27, short_before_delivery: 15 }]);
+  assert.deepEqual([points, counts], [3860, { ok: 59, order_now: 27, short_before_delivery: 14 }]);
 });

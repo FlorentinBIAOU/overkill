@@ -76,7 +76,7 @@ def test_une_droite_de_tendance_fait_moins_bien_sans_tendance_et_mieux_sur_une_m
 def test_entree_banale_une_boulangerie_fermee_un_jour_par_semaine():
     assert check_stock(BREAD, 20, [3, 3, 4]) == {
         "status": "order_now", "reason": "stock and open orders are at or below the reorder point",
-        "usable_days": 56, "rate": 4.14, "reorder_point": 22, "cover_days": 4.8, "late_orders": 0}
+        "bad_line": None, "usable_days": 56, "rate": 4.14, "reorder_point": 22, "cover_days": 4.8, "late_orders": 0}
     assert see(BREAD, 60, [3, 3, 4]) == ("ok", "above the reorder point at the average rate")
 
 
@@ -93,6 +93,60 @@ def test_un_jour_marque_a_sauter_ne_compte_pas():
     assert check_stock(days, 60, [7])["rate"] == 4.5
     marked = [{**d, "skip": True} if d["sold"] == 15 else d for d in days]
     assert check_stock(marked, 60, [7])["rate"] == 3
+
+
+SHUT = cycle([5, 5, 5, 5, 5, 0, 0])
+
+
+def marked(sold, **more):
+    return [{**d, "skip": True, **more} if d["sold"] == 0 else d for d in history(sold)]
+
+
+def test_ferme_chaque_week_end_marque_ou_laisse_a_zero_meme_reponse():
+    """Les huit jours à venir comptent six jours ouverts : trente ventes, trente-six en stock."""
+    late = [{"qty": 100, "due_in_days": 8}]
+    zero, skip = check_stock(history(SHUT), 36, [7], late), check_stock(marked(SHUT), 36, [7], late)
+    assert (zero.pop("usable_days"), skip.pop("usable_days")) == (56, 40)
+    assert zero == skip
+    assert (skip["status"], skip["rate"], skip["cover_days"]) == ("ok", 3.57, 10)
+    assert check_stock(marked(SHUT), 40, [7])["cover_days"] == 11.2
+    # Rayon vide le jour de fermeture : marqué, même réponse ; non marqué, lu comme une rupture.
+    assert check_stock(marked(SHUT, left=0), 36, [7], late) == {**skip, "usable_days": 40}
+    empty = [{**d, "left": 0} if d["sold"] == 0 else d for d in history(SHUT)]
+    assert check_stock(empty, 36, [7], late)["rate"] == 5
+
+
+def test_l_attente_d_une_commande_se_compte_jour_par_jour():
+    """Quatre jours ouverts devant soi : vingt ventes, et non quatre fois la moyenne."""
+    def status(stock, due):
+        return check_stock(history(SHUT), stock, [4], [{"qty": 100, "due_in_days": due}])["status"]
+
+    assert [status(16, 4), status(20, 4), status(29, 8), status(30, 8)] == [
+        "short_before_delivery", "ok", "short_before_delivery", "ok"]
+    assert [status(12, 2.5), status(12, 2), status(12, 1e11)] == ["short_before_delivery", "ok", "short_before_delivery"]
+
+
+def test_une_fermeture_exceptionnelle_sort_de_la_moyenne():
+    sold = [0 if 20 <= i < 34 else v for i, v in enumerate(SHUT)]
+    days = [{**d, "skip": True} if 20 <= i < 34 else d for i, d in enumerate(history(sold))]
+    assert check_stock(days, 40, [7])["rate"] == 3.57
+    # Une promotion chaque semaine, marquée, n'est pas une fermeture.
+    promo = [{**d, "skip": True} if d["sold"] == 15 else d for d in history(cycle([3, 3, 3, 3, 3, 3, 15]))]
+    assert check_stock(promo, 40, [7])["rate"] == 3
+    # Un dimanche ouvert sur huit n'efface pas la fermeture ; cinq semaines fermées laissent trop peu de jours.
+    sunday = [9 if i == 48 else v for i, v in enumerate(cycle([5, 5, 5, 5, 5, 5, 0]))]
+    assert check_stock(marked(sunday), 40, [7])["rate"] == 4.45
+    assert check_stock(marked([0 if i < 35 else 5 for i in range(56)]), 40, [7])["status"] == "not_enough_data"
+    # Fermé le week-end et deux semaines, tout marqué : la moyenne baisse un peu.
+    assert check_stock(marked(sold), 40, [7])["rate"] == 3.26
+
+
+def test_des_ventes_au_poids_s_arrondissent_juste():
+    assert check_stock(history(cycle([0.7])), 7, [3])["cover_days"] == 10
+    assert check_stock(history(cycle([0.1])), 0.3, [1])["cover_days"] == 3
+    r = check_stock(history(cycle([0.7])), 7, [10])
+    assert (r["status"], r["reorder_point"], r["rate"]) == ("order_now", 7, 0.7)
+    assert check_stock(history(cycle([0.7])), 7, [3], [{"qty": 5, "due_in_days": 10}])["status"] == "ok"
 
 
 def test_une_grosse_vente_isolee_gonfle_le_point_de_commande():
@@ -113,7 +167,7 @@ def test_commande_en_route_comptee_trop_tardive_ou_en_retard():
     days = history(cycle([5]))
     assert check_stock(days, 12, [6], [{"qty": 100, "due_in_days": 2}])["status"] == "ok"
     assert see(days, 12, [6], [{"qty": 100, "due_in_days": 8}]) == (
-        "short_before_delivery", "stock runs out before an open order arrives, at the average rate")
+        "short_before_delivery", "stock runs out before an open order arrives, at the usual weekday sales")
     r = check_stock(days, 12, [6], [{"qty": 100, "due_in_days": -2}])
     assert (r["status"], r["late_orders"]) == ("order_now", 1)
 
@@ -151,6 +205,7 @@ def test_production_un_export_qui_saute_les_jours_sans_vente_est_refuse():
     days = [d for i, d in enumerate(flat()) if i % 7 != 6]
     assert see(days, 30, [5]) == ("bad_data", "a day is missing from the history or out of order")
     assert check_stock(flat()[::-1], 30, [5])["status"] == "bad_data"
+    assert check_stock(days, 30, [5])["bad_line"] == 7
 
 
 DAY = "2026-11-25"
@@ -166,7 +221,8 @@ DAY = "2026-11-25"
 def test_production_une_ligne_illisible_est_refusee(line):
     days = flat()
     days[55] = line
-    assert check_stock(days, 30, [5])["reason"] == "a history line is not a day with its sales and closing stock"
+    r = check_stock([*history([3] * 4), *days], 30, [5])
+    assert (r["reason"], r["bad_line"]) == ("a history line is not a day with its sales and closing stock", 60)
 
 
 def test_production_des_reglages_impossibles_levent_une_erreur_nommee():
@@ -186,6 +242,16 @@ def test_production_un_long_historique_est_lu_en_temps_borne():
     assert time.perf_counter() - start < 5
 
 
+def test_parite_des_ventes_au_poids_avec_un_jour_ferme():
+    """Les mêmes nombres sont écrits dans la suite JavaScript : un dernier chiffre qui diffère la fait tomber."""
+    nxt, sums = noise(11), [0, 0, 0]
+    for _ in range(300):
+        days = marked([0 if i % 7 == 6 else nxt() % 900 / 100 + 0.1 for i in range(56)])
+        r = check_stock(days, (nxt() % 800 + 1) / 10, [nxt() % 9 + 1, nxt() % 9 + 1])
+        sums = [sums[0] + round(r["rate"] * 100), sums[1] + r["reorder_point"], sums[2] + round(r["cover_days"] * 10)]
+    assert sums == [117819, 11850, 32847]
+
+
 def test_parite_memes_points_de_commande_et_memes_statuts_sur_cent_series():
     nxt = noise(7)
     counts, points = {}, 0
@@ -197,4 +263,4 @@ def test_parite_memes_points_de_commande_et_memes_statuts_sur_cent_series():
         r = check_stock(days, stock, lead, [{"qty": qty, "due_in_days": nxt() % 12}])
         counts[r["status"]] = counts.get(r["status"], 0) + 1
         points += r["reorder_point"] or 0
-    assert (points, counts) == (3860, {"ok": 58, "order_now": 27, "short_before_delivery": 15})
+    assert (points, counts) == (3860, {"ok": 59, "order_now": 27, "short_before_delivery": 14})
