@@ -1,0 +1,121 @@
+---
+id: route-a-request-to-the-smallest-model-that-can-handle-it
+family: classify-route
+status: published
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Envoyer une requête au plus petit modèle qui suffit"
+  en: "Route a request to the smallest model that fits"
+
+need:
+  fr: "Décider en amont si une demande relève d'une règle, d'un petit modèle ou d'un gros, avant de la traiter."
+  en: "Decide up front whether a request needs a rule, a small model or a large one, before handling it."
+
+scenario:
+  fr: "Tout part au plus gros modèle, par prudence, ou un aiguilleur juge la difficulté sur l’apparence du texte. Celui que LiteLLM propose par défaut compte les jetons et cherche des mots dans des listes en anglais : une question difficile, courte et posée en français y ressemble à une question simple. Pourtant, le programme qui envoie la demande sait souvent de quelle tâche il s’agit, et cela se mesure à l’avance."
+  en: "Everything goes to the largest model, to be safe, or a router judges difficulty by how the text looks. The one LiteLLM offers by default counts tokens and looks for words in English lists: a hard question that is short and asked in French looks simple to it. Yet the program sending the request often knows which task it is for, and that can be measured ahead of time."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Phrases connues, puis table tâche → modèle mesurée sur vos exemples"
+      en: "Known phrases, then a task-to-model table measured on your examples"
+    cost: nul
+    latency: "<1 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr:
+          - "Les demandes gardées comme exemples peuvent contenir des données personnelles"
+          - "Le choix se fait chez vous ; la demande part ensuite au modèle retenu, avec son propre périmètre"
+        en:
+          - "The requests kept as examples may contain personal data"
+          - "The choice is made on your side; the request then goes to the chosen model, with a scope of its own"
+    code:
+      python: snippets/route-a-request-to-the-smallest-model-that-can-handle-it/n0.py
+      javascript: snippets/route-a-request-to-the-smallest-model-that-can-handle-it/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Une tâche qui mêle demandes faciles et difficiles : sur 234 questions de marketing d’un examen public, le petit modèle en réussit 216 et reçoit toute la tâche, les 18 qu’il rate comprises, sans rien signaler. Le droit professionnel, qu’il rate près d’une fois sur deux, va bien au gros modèle."
+      en: "One task that mixes easy and hard requests: of 234 marketing questions in a public exam, the small model passes 216 and gets the whole task, the 18 it fails included, with no warning. Professional law, which it fails about half the time, does go to the large model."
+    escalate_when:
+      fr: "Vos demandes arrivent par une boîte de texte ouverte, sans tâche connue, et vous avez déjà plusieurs centaines de réponses notées pour chaque modèle."
+      en: "Your requests come through an open text box, with no known task, and you already hold several hundred graded answers for each model."
+
+  - level: N1
+    available: true
+    name:
+      fr: "Classifieur léger qui estime, pour chaque modèle, la chance de réussir"
+      en: "Light classifier estimating each model’s chance of success"
+    cost: négligeable
+    latency: "<1 ms"
+    risks:
+      data_egress: own-infra
+      deterministic: true
+      testability: statistical
+      vendor_lock: library
+      footprint: low
+      regulatory:
+        fr:
+          - "Constitution d’un corpus de demandes réelles et de réponses notées, qui peut contenir des données personnelles"
+          - "Une demande d’effacement porte aussi sur ce corpus"
+        en:
+          - "Creation of a corpus of real requests and graded answers, which may contain personal data"
+          - "An erasure request also reaches that corpus"
+    code:
+      python: snippets/route-a-request-to-the-smallest-model-that-can-handle-it/n1.py
+      javascript: snippets/route-a-request-to-the-smallest-model-that-can-handle-it/n1.js
+      verification: executed
+    breaking_point:
+      fr: "La difficulté qui n’est pas dans les mots : « Combien font 23654 fois 240578 » obtient la même note que « Combien font 31 fois 47 », et part au petit modèle. « Compare ce contrat avec le précédent », dont les mots annoncent la difficulté, va bien au gros."
+      en: "Difficulty that is not in the words: “Combien font 23654 fois 240578” (a long multiplication) gets the same score as “Combien font 31 fois 47”, and goes to the small model. “Compare ce contrat avec le précédent” (compare two contracts), whose words announce the difficulty, does go to the large one."
+    escalate_when:
+      fr: "Des réponses refusées viennent régulièrement de demandes que le classifieur jugeait faciles, alors que leurs mots figurent dans vos exemples."
+      en: "Rejected answers keep coming from requests the classifier rated easy, although their words are in your examples."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "RouteLLM publie de tels aiguilleurs tout entraînés, mais son code n’a pas bougé depuis août 2024, leurs scores viennent d’une comparaison entre GPT-4 et Mixtral, et celui qu’il recommande envoie chaque demande à OpenAI pour l’encoder. En entraîner un pour vos modèles demande les mêmes réponses notées que N1, pour un gain que cette fiche n’a pas mesuré."
+      en: "RouteLLM publishes such routers ready-trained, but its code has not moved since August 2024, their scores come from comparing GPT-4 with Mixtral, and the one it recommends sends each request to OpenAI to encode it. Training one for your own models takes the same graded answers as N1, for a gain this entry did not measure."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Demander à un modèle quel modèle appeler ajoute un appel et son attente à chaque demande, et son avis se mesure sur les mêmes réponses notées que la table. Si un petit modèle doit être appelé de toute façon, faites-le répondre, contrôlez sa réponse par du code quand c’est possible, et ne passez au gros que si le contrôle échoue."
+      en: "Asking a model which model to call adds one call and its wait to every request, and its opinion has to be measured on the same graded answers as the table. If a small model must be called anyway, let it answer, check the answer with code where you can, and move to the large one only when the check fails."
+
+verdict_rationale:
+  fr: "N0, parce qu’une table qui se lit ligne à ligne fait jeu égal avec N1, et que le texte d’une demande ne peut pas la dévier. Sur 56 matières d’un examen public, un appel au gros modèle en valant vingt au petit, et avec les mêmes réponses notées, près de sept mille par modèle, N1 finit à moins de deux pour cent de la table : un peu moins cher quand une erreur coûte cinquante ou deux cents petits appels, pas à vingt, cent ni cinq cents. Mais demandez-vous d’abord s’il faut aiguiller. À vingt comme à cinquante, la table envoie tout au petit modèle : le lui envoyer sans table coûte autant. À cinq cents, avec dix exemples par matière, tout envoyer au gros coûte un peu moins que la table. Ces écarts sont minces : quand on recoupe les questions au hasard, l’ordre entre N0 et N1 change d’une coupe à l’autre. Avec peu de réponses notées, tout envoyer au petit ou tout envoyer au gros peut passer devant la table. Au prix d’erreur le plus élevé, tout envoyer au gros peut coûter un peu moins qu’elle même avec beaucoup de réponses notées."
+  en: "N0, because a table you can read line by line does as well as N1, and the text of a request cannot steer it. On 56 subjects of a public exam, with one call to the large model worth twenty to the small one, and with the same graded answers, nearly seven thousand per model, N1 lands within two per cent of the table: slightly cheaper when a mistake costs fifty or two hundred small calls, not at twenty, a hundred or five hundred. But first ask whether you need routing at all. At twenty and at fifty, the table sends everything to the small model, so doing that without a table costs the same. At five hundred, with ten examples per subject, sending everything to the large model costs slightly less than the table. These gaps are thin: when the questions are split again at random, the order of N0 and N1 changes from one split to the next. With few graded answers, sending everything to the small model, or everything to the large one, can beat the table. At the highest mistake price, sending everything to the large model can cost slightly less even with many graded answers."
+
+further_reading:
+  - label: "RouteLLM : apprendre à aiguiller entre deux modèles (article)"
+    url: "https://arxiv.org/abs/2406.18665"
+  - label: "FrugalGPT : essayer le petit modèle, puis remonter (article)"
+    url: "https://arxiv.org/abs/2305.05176"
+  - label: "RouterArena : comparer des aiguilleurs (article)"
+    url: "https://arxiv.org/abs/2510.00202"
+
+sources:
+  - label: "RouteLLM, réponses notées de Mixtral 8x7B et GPT-4 Turbo à l’examen MMLU, licence Apache 2.0 : 56 des 57 matières comptées dans les tests ; high_school_mathematics est écartée, car GPT-4 Turbo n’y aurait que 8 bonnes réponses sur 270, moins que le hasard"
+    url: "https://github.com/lm-sys/RouteLLM/tree/main/routellm/evals/mmlu/responses"
+  - label: "RouteLLM, dépôt et mode d’emploi : « an OPENAI_API_KEY will currently still be required to generate embeddings for the mf and sw_ranking routers »"
+    url: "https://github.com/lm-sys/RouteLLM"
+  - label: "RouteLLM, demandes publiques avec la note de la réponse de Mixtral, licence Apache 2.0 : l’essai de N1 sur des demandes ouvertes"
+    url: "https://huggingface.co/datasets/routellm/gpt4_dataset"
+  - label: "LiteLLM, aiguillage automatique : « Heuristic scorer (default). Zero API calls », court sous 15 jetons, ou classement par un modèle en option"
+    url: "https://docs.litellm.ai/docs/proxy/auto_routing"
+  - label: "LiteLLM, listes de mots par défaut du score de complexité, en anglais"
+    url: "https://github.com/BerriAI/litellm/blob/main/litellm/router_strategy/complexity_router/config.py"
+  - label: "scikit-learn, LogisticRegression : objectif pénalisé et probabilités"
+    url: "https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.LogisticRegression.html"
+---

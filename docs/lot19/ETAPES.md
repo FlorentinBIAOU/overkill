@@ -29,7 +29,7 @@
 | 23 | `stop-an-ai-agent-going-in-circles` | S | brouillon | d8b56ff | N0, appels et résultats répétés, cycles courts, plafond ; deux refus : latence annoncée fausse en Python sur de longues sorties, boucle manquée en Python quand les lignes finissent par \r\n |
 | 24 | `display-an-ai-answer-without-running-it` | S | en ligne | 2d3eb70 | N0, liste fermée de balises et d'hôtes, assainisseur établi |
 | 25 | `avoid-paying-twice-for-the-same-ai-question` | O | en ligne | 4b02890 | N0, clé exacte sur la demande entière, par utilisateur |
-| 26 | `route-a-request-to-the-smallest-model-that-can-handle-it` | O | écrite | 7ba7855 | N0, table tâche → modèle mesurée sur des réponses notées |
+| 26 | `route-a-request-to-the-smallest-model-that-can-handle-it` | O | acceptée | 7ba7855 | N0, table tâche → modèle mesurée sur des réponses notées |
 | 27 | `detect-ai-generated-text` | O | acceptée | 267529c | N0, traces laissées par un assistant, sans accuser personne |
 | 28 | `find-where-a-quoted-passage-comes-from` | S | acceptée | f08c497 | N0, recherche exacte puis alignement mot à mot |
 | 29 | `check-dependencies-for-known-vulnerabilities` | S | en ligne | 2ced28a | N0, interrogation d'OSV par nom et version |
@@ -40,9 +40,9 @@
 | 34 | `turn-a-question-into-a-database-query` | O | acceptée | 4586941 | N3, questions prévues, puis requête écrite par un modèle et contrôlée |
 | 35 | `screen-uploaded-files-for-malware` | S | acceptée | 8b55ec0 | N0, macros et archives piégées refusées, puis ClamAV |
 | 36 | `block-disposable-email-addresses` | S | acceptée | b5882f4 | N0, liste publique datée, sous-domaines, alias épargnés |
-| 37 | `detect-fraudulent-payment-attempts` | O | refusée | 1595fa0 | N0, quatre comptes sur la dernière heure, qui demandent une vérification |
-| 38 | `blur-faces-in-photos` | O | écrite | 13d78e0 | N2, YuNet hébergé, puis aplat noir |
-| 39 | `filter-out-bot-traffic-from-logs` | S | refusée | d3c5712 | N0, noms déclarés puis conduites, pour une statistique juste |
+| 37 | `detect-fraudulent-payment-attempts` | O | écrite | 625d9c3 | N0, quatre comptes sur la dernière heure, qui demandent une vérification |
+| 38 | `blur-faces-in-photos` | O | acceptée | 13d78e0 | N2, YuNet hébergé, puis aplat noir |
+| 39 | `filter-out-bot-traffic-from-logs` | S | écrite | 615ad23 | N0, noms déclarés puis conduites, pour une statistique juste |
 | 40 | `transcribe-a-meeting-recording` | O | à faire |  |  |
 | 41 | `answer-questions-from-an-internal-knowledge-base` | O | à faire |  |  |
 | 42 | `extract-structured-data-from-a-resume` | O | à faire |  |  |
@@ -90,3 +90,4 @@
 - Le corps des `.mdx` (sous le second `---`) n'est affiché nulle part par le site, alors que le gabarit invite à y écrire. Gabarit et site non modifiés : les limites utiles des fiches 16, 27 et 36 sont remontées dans les champs visibles, et la consigne le dit. À trancher hors du lot : afficher ce texte ou retirer l'invitation.
 - Fiche 39 : le mode de permission a refusé à l'agent l'extraction et l'exécution d'`isbot` et de `crawler-user-agents`. Ni lui ni moi ne l'avons contourné : ces outils sont cités d'après leur documentation, et la fiche dit qu'ils n'ont pas été exécutés. Essai à faire par Florentin s'il le souhaite.
 - Fiche 38 : `sharp` 0.35.4 (Apache 2.0) déclaré ; il était déjà installé par Astro, aucun paquet nouveau.
+- Coupure de courant dans la nuit du 22 au 23 décembre 2026. Rien de commité n'a été perdu ; les fiches 40 à 43, non commitées, sont reprises telles quelles. Consigne de Florentin à la reprise : trois agents au plus, branche poussée à chaque commit, quatorze fiches mises en ligne d'un coup, brouillons 4, 17 et 23 repris avec un relecteur neuf.
