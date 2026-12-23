@@ -174,3 +174,29 @@ intercalée, cycle de plus de cinq étapes, ligne de journal dont seule l’heur
 | 20 étapes, journal de 2 000 lignes, durées différentes | 28,536 | 6,368 | 4,226 | 3,826 |
 
 Classe publiée : « ~10 ms », le plus long de ces cas en Python. Une sortie de test courte reste sous la milliseconde dans les deux langages.
+
+## Après la troisième lecture, 23 décembre 2026
+
+| Où | Affirmation | Statut | Test |
+|---|---|---|---|
+| docstring | une chaîne JSON donne la même décision que le texte ou l'objet | démontrée | une chaîne JSON donne la même décision que le texte |
+| docstring | du JSON au milieu d'un texte n'est pas décodé et cache la boucle | démontrée | limite : du JSON au milieu d'un texte… |
+| docstring | un dictionnaire Python passé par str() n'est pas décodé | même cause, non testée à part | — |
+
+- Un vrai unittest en échec, lancé trois fois (0,014 s, 0,034 s, 0,061 s), est arrêté à la troisième sous les quatre formes de l'avis. L'ancien code manquait les deux dernières.
+- Toutes les séries du même échec et tous les progrès sont rejoués sous six formes JSON, dont une chaîne dans une chaîne, dans les deux suites.
+- Bilans ajoutés : « no tests ran in », « 2 subtests passed in », « removed 1 package … in », « changed 1 package … in ».
+- Le test des entrées hostiles donne trois fins différentes à chaque entrée : les motifs sont exécutés, en texte et en JSON.
+- 56 000 séries tirées au hasard : aucun écart entre Python et JavaScript.
+
+Latence remesurée, médiane de quinze appels en millisecondes, machine chargée, 20 étapes :
+
+| Historique | Python | JavaScript |
+|---|---|---|
+| échec Jest, durées différentes, en texte | 0,151 | 0,022 |
+| le même en chaîne JSON | 0,313 | 0,029 |
+| fichier de 199 lignes modifié à chaque lecture, en texte | 10,665 | 1,022 |
+| le même en chaîne JSON | 23,266 | 1,900 |
+| JSON de mille lignes de tableau, modifié à chaque appel | 46,208 | 4,811 |
+
+La classe « ~10 ms » reste l'ordre de grandeur pour quelques centaines de lignes ; la docstring dit que le JSON prend plus de temps que le même texte.

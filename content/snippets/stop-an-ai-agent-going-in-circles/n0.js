@@ -26,12 +26,18 @@
  * "10:00:00 INFO row imported", the run is stopped by mistake: remove the pattern,
  * or name the tool in "patience".
  *
+ * A result can be a text, an object, or JSON written out as a text, as some frameworks
+ * return it: each string in it is read with its real line ends. JSON in the middle of
+ * a text, or a Python dict turned into a text by str(), is not decoded: its run times
+ * can stay, and hide the loop. Decode it before the call.
+ *
  * An agent that rewords its arguments at each try, or inserts a different step
  * between repeats, is not seen either. "No loop found" never means "making progress".
  *
  * Results are cleaned only when the same call comes back with another answer, and the
  * time that takes follows their length. The latency given here is for results of a few
- * hundred lines that differ at each call; shorter ones take less.
+ * hundred lines that differ at each call; shorter ones take less, and JSON takes longer
+ * than the same text.
  *
  * Pass JSON-like values: what comes from a model or a tool call over JSON.
  */
@@ -57,7 +63,7 @@ export const VOLATILE = [
   // unittest
   String.raw`^(Ran [0-9]+ tests? in )${RUN_TIME}`,
   // pytest
-  String.raw`([0-9] (?:passed|failed|skipped|deselected|xfailed|xpassed|warnings?|errors?) in )[0-9.]+s(?: \([0-9:]+\))?`,
+  String.raw`((?:[0-9] (?:subtests )?(?:passed|failed|skipped|deselected|xfailed|xpassed|rerun|warnings?|errors?)|no tests ran) in )[0-9.]+s(?: \([0-9:]+\))?`,
   // go test, Jest, Vitest
   String.raw`^( *(?:[✓✔✕×✖❯]|ok|PASS|FAIL|--- [A-Z]+:)(?:[ \t].*)?)[ \t]\(?${RUN_TIME}\)?$`,
   // Mocha
@@ -69,9 +75,9 @@ export const VOLATILE = [
   // Maven
   String.raw`(Time elapsed: |Total time: +)[0-9.:]+ (?:s|min)|(Finished at: )${STAMP}`,
   // RSpec, Cargo, Vite
-  String.raw`(^[^\w\n]{0,4}(?:Finished|Done|built)(?: .*)? in |; finished in )(?:[0-9]+ minutes? )?${RUN_TIME}(?: \(files took .*\))?`,
+  String.raw`(^[^\w\n"]{0,4}(?:Finished|Done|built)(?: .*)? in |; finished in )(?:[0-9]+ minutes? )?${RUN_TIME}(?: \(files took .*\))?`,
   // Gradle, npm
-  String.raw`^((?:BUILD [A-Z]+|up to date(?:, audited .*)?|added [0-9]+ packages?.*) in )(?:[0-9]+m )?[0-9]+m?s`,
+  String.raw`^((?:BUILD [A-Z]+|up to date(?:, audited .*)?|(?:added|removed|changed) [0-9]+ packages?.*) in )(?:[0-9]+m )?[0-9]+m?s`,
   // curl
   String.raw`((?:timed out|port [0-9]+) after )[0-9]+ (?:ms|milliseconds)`,
   // shell
@@ -80,6 +86,9 @@ export const VOLATILE = [
 // Colours and end-of-line codes of a terminal, then every way to end a line.
 const COLOUR = /\x1b\[[0-9;]*[mK]/g;
 const LINE_END = /\r\n|[\r\u2028\u2029]/g;
+// A text that holds JSON, and each string in it, with the colon that follows a key.
+const JSON_TEXT = /^[ \t\r\n]*[{["].*[}\]"][ \t\r\n]*$/s;
+const JSON_STRING = /("[^"\\]*(?:\\.[^"\\]*)*"?)([ \t\r\n]*:)?/gs;
 
 /**
  * Return { decision: 'continue' | 'stop', reason, cycle, repeats }.
@@ -91,7 +100,7 @@ const LINE_END = /\r\n|[\r\u2028\u2029]/g;
  */
 export function check(steps, { maxSteps = MAX_STEPS, repeats = REPEATS, patience = {}, volatile = VOLATILE } = {}) {
   if (!steps?.length) return answer('continue', 'there is no step yet');
-  const same = comparer(steps, new RegExp(volatile.join('|'), 'gmu'));
+  const [same, last] = [comparer(steps, new RegExp(volatile.join('|'), 'gmu')), steps.length - 1];
   for (let period = 1; period <= Math.min(MAX_PERIOD, steps.length); period++) {
     let [wanted, looping] = [repeats, true];
     try {
@@ -99,16 +108,14 @@ export function check(steps, { maxSteps = MAX_STEPS, repeats = REPEATS, patience
       wanted = Math.max(...steps.slice(-period).map(allowed));
       if (steps.length < period * wanted) continue;
       // Each step against the one a block earlier, from the end: most runs stop at the first pair.
-      const first = steps.length - period * (wanted - 1);
-      for (let i = steps.length - 1; looping && i >= first; i--) looping = same(i, i - period);
+      for (let i = last; looping && i > last - period * (wanted - 1); i--) looping = same(i, i - period);
     } catch {
       return answer('stop', 'a step cannot be read');
     }
     if (looping) {
-      const reason = period === 1
+      return answer('stop', period === 1
         ? 'the same call keeps giving the same result, apart from colours, line ends and the values listed as volatile'
-        : 'the same calls and results keep coming back, apart from colours, line ends and the values listed as volatile';
-      return answer('stop', reason, period, wanted);
+        : 'the same calls and results keep coming back, apart from colours, line ends and the values listed as volatile', period, wanted);
     }
   }
   if (steps.length >= maxSteps) return answer('stop', 'the step cap is reached');
@@ -117,21 +124,27 @@ export function check(steps, { maxSteps = MAX_STEPS, repeats = REPEATS, patience
 
 /** same(i, j) for two steps. Results are blanked last, once each, only if the calls match. */
 function comparer(steps, pattern) {
-  // The groups come first, then the position of the match, which is a number.
-  const blank = (text) =>
-    text.replace(COLOUR, '').replace(LINE_END, '\n')
-      .replace(pattern, (_, ...found) => found.slice(0, found.findIndex(Number.isInteger)).join(''));
   const call = once((i) => {
     if (typeof steps[i].tool !== 'string') throw new TypeError('a step needs a tool name');
     return JSON.stringify([steps[i].tool, stable(steps[i].args)]);
   });
   const raw = once((i) => stable(steps[i].result));
-  const blanked = once((i) => {
-    const text = stable(steps[i].result, blank);
-    // Second pass for a number that its key names, as in {"duration_ms": 412}.
-    return typeof steps[i].result === 'string' ? text : blank(text);
-  });
+  const blanked = once((i) => blank(typeof steps[i].result === 'string' ? steps[i].result : raw(i), pattern));
   return (i, j) => call(i) === call(j) && (raw(i) === raw(j) || blanked(i) === blanked(j));
+}
+
+/** The text without its volatile values. In JSON, each string is read first, with its real line ends. */
+function blank(text, pattern) {
+  const inside = (whole, string, colon) => {
+    try {
+      return colon ? whole : JSON.stringify(blank(JSON.parse(string), pattern));
+    } catch {
+      return whole;
+    }
+  };
+  // The groups come first, then the position of the match, which is a number.
+  return (JSON_TEXT.test(text) ? text.replace(JSON_STRING, inside) : text).replace(COLOUR, '').replace(LINE_END, '\n')
+    .replace(pattern, (_, ...found) => found.slice(0, found.findIndex(Number.isInteger)).join(''));
 }
 
 const once = (compute, known = new Map()) => (i) => {
@@ -140,13 +153,7 @@ const once = (compute, known = new Map()) => (i) => {
 };
 
 // JSON with object keys in order, so that {a, b} and {b, a} are the same call.
-// "blank" sees each text inside, where a line still starts and ends as printed.
-const stable = (value, blank = (text) => text) =>
-  JSON.stringify(value ?? null, (_, v) => {
-    if (typeof v === 'string') return blank(v);
-    return v && typeof v === 'object' && !Array.isArray(v)
-      ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]]))
-      : v;
-  });
+const stable = (value) => JSON.stringify(value ?? null, (_, v) => (v && typeof v === 'object' && !Array.isArray(v)
+  ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v));
 
 const answer = (decision, reason, cycle = null, repeats = null) => ({ decision, reason, cycle, repeats });

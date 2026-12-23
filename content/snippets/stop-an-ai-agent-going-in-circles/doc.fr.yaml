@@ -31,6 +31,11 @@ n0: |
   le seul signe d'un progrès, comme dans « 10:00:00 INFO row imported », le travail
   est arrêté à tort : retirez le motif, ou nommez l'outil dans « patience ».
 
+  Un résultat peut être un texte, un objet, ou du JSON écrit en texte, comme certains
+  cadriciels le rendent : chaque chaîne y est lue avec ses vraies fins de ligne. Du
+  JSON au milieu d'un texte, ou un dictionnaire Python passé en texte par str(), n'est
+  pas décodé : ses durées peuvent rester et cacher la boucle. Décodez-le avant l'appel.
+
   Un agent qui reformule ses arguments à chaque essai, ou qui glisse une étape
   différente entre deux répétitions, n'est pas vu non plus. « Aucune boucle
   trouvée » ne veut jamais dire « le travail avance ».
@@ -38,7 +43,7 @@ n0: |
   Les résultats ne sont nettoyés que si le même appel revient avec une autre réponse,
   et le temps que cela prend suit leur longueur. La latence annoncée ici vaut pour des
   résultats de quelques centaines de lignes, différents à chaque appel ; de plus courts
-  prennent moins de temps.
+  prennent moins de temps, et du JSON en prend plus que le même texte.
 
   Passez des valeurs de type JSON : ce qui arrive d'un modèle ou d'un appel
   d'outil en JSON.

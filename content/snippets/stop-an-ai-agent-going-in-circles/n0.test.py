@@ -1,3 +1,4 @@
+import json
 import time
 import unicodedata
 
@@ -174,6 +175,12 @@ MEME_ECHEC = {
 MEME_ECHEC["pytest en couleur"] = [f"\x1b[31m\x1b[1m1 failed\x1b[0m\x1b[31m in 0.4{n}s\x1b[0m" for n in (2, 0, 9)]
 MEME_ECHEC["Jest, ligne d'un test"] = [f"  ✕ total ({n} ms)" for n in (3, 4, 5)]
 MEME_ECHEC["Cargo dans un journal"] = [f"2026-12-22 22:04:0{n} ERROR 1 failed; finished in 0.0{n}s" for n in (1, 2, 3)]
+MEME_ECHEC["unittest"] = [f"F\n======\nFAIL: test_total\n\n------\nRan 1 test in {n}s\n\nFAILED (failures=1)\n" for n in ("0.018", "0.012", "0.018")]
+MEME_ECHEC["journal"] = [f"2026-12-22 22:04:0{n} ERROR connection refused" for n in (1, 2, 3)]
+MEME_ECHEC["pytest, aucun test"] = [f"no tests ran in 0.3{n}s" for n in (1, 2, 3)]
+MEME_ECHEC["pytest, sous-tests"] = [f"1 failed, 2 subtests passed in 0.1{n}s" for n in (1, 2, 3)]
+MEME_ECHEC["npm, retrait"] = [f"removed 1 package, and audited 12 packages in {n}s" for n in (2, 1, 3)]
+MEME_ECHEC["npm, changement"] = [f"changed 1 package, and audited 13 packages in {n}s" for n in (2, 1, 3)]
 MEME_ECHEC["npm, installation"] = [f"added 12 packages, and audited 13 packages in {n}s" for n in (2, 1, 3)]
 
 # Des résultats qui avancent : aucun ne doit être pris pour une répétition.
@@ -203,7 +210,37 @@ PROGRES = {
 }
 PROGRES["file, compte à rebours"] = [f"added to queue, starts in {n}s" for n in (45, 30, 15)]
 PROGRES["prochain contrôle"] = [f"up to date, next check in {n}s" for n in (45, 30, 15)]
+PROGRES["npm, puis autre chose"] = [f"changed 3 packages, {n} left" for n in (3, 2, 1)]
 PROGRES["deux lignes"] = [f"Finished copying\nnext in {n}.5s" for n in (45, 30, 15)]
+
+
+def formes_json(valeur):
+    """Le même résultat, rendu en chaîne JSON comme le font LangGraph et FastMCP, puis dans un bloc de texte."""
+    objet = {"exit_code": 1, "stderr": valeur}
+    return [json.dumps(objet), json.dumps(objet, indent=2, ensure_ascii=False), json.dumps([valeur]) + "\n", json.dumps(json.dumps(valeur)),
+            {"type": "text", "text": json.dumps(objet)}, json.dumps([{"type": "text", "text": json.dumps(objet)}])]
+
+
+def test_une_chaine_json_donne_la_meme_decision_que_le_texte():
+    for attendu, series in ((3, MEME_ECHEC), (None, PROGRES)):
+        for nom, suite in series.items():
+            for forme in zip(*(formes_json(r) for r in suite), strict=True):
+                assert premier_arret([recherche("x", r) for r in forme]) == attendu, (nom, forme[0])
+    # Un nombre que sa clé nomme est effacé ; une clé, ou un grand nombre, ne l'est pas.
+    assert premier_arret([recherche("x", f'{{"code":1,"duration_ms":{n}}}') for n in (412, 398, 405)]) == 3
+    assert premier_arret([recherche("x", f'{{"Finished in 1.{n}s":1}}') for n in (1, 2, 3)]) is None
+    assert premier_arret([recherche("x", f'{{"id":900719925474099{n}}}') for n in (3, 4, 5)]) is None
+
+
+def test_un_texte_entre_crochets_qui_nest_pas_du_json_est_lu_comme_un_texte():
+    for suite in ([f'[22:04:0{n}] ERROR down {{"code": 1}}' for n in (1, 2, 3)], [f'{{"a": "x\\q", 1 failed in 0.{n}s }}' for n in (1, 2, 3)]):
+        assert premier_arret([recherche("x", r) for r in suite]) == 3, suite
+
+
+def test_limite_du_json_au_milieu_dun_texte_cache_la_boucle():
+    suite = [f'Result: {{"stderr": "Ran 1 test in 0.01{n}s\\n"}}' for n in (1, 2, 3)]
+    assert check([recherche("x", r) for r in suite])["reason"] == RIEN
+    assert check([recherche("x", r.removeprefix("Result: ")) for r in suite])["reason"] == MEME
 
 
 def lignes(valeur, fin):
@@ -303,8 +340,12 @@ def test_production_tres_grande_entree():
     assert check([gros] * 3)["reason"] == MEME
     for hostile in ("ok " * 100_000, "✓" + " " * 200_000, " " * 200_000, "Finished in " * 50_000, "10:00:00 " * 50_000,
                     "1" * 200_000, "Time: " + "1" * 200_000, "added " * 50_000 + " in " * 50_000):
-        assert check([pas("read", {}, hostile)] * 3)["reason"] == MEME
-    assert time.perf_counter() - debut < 60
+        # Trois fins différentes : l'égalité brute ne suffit pas, chaque motif est exécuté.
+        for forme in (str, lambda texte: json.dumps([texte])):
+            assert check([pas("read", {}, forme(f"{hostile} fin {n}")) for n in "abc"])["reason"] == RIEN
+    for brut in ('{"' + '\\"' * 100_000, "[" + '"a' * 100_000, '{"a": "' + "\\\\" * 100_000, "{" * 200_000, '["' + "a" * 1_000_000):
+        assert check([pas("read", {}, f"{brut}{n}}}") for n in "abc"])["reason"] == RIEN
+    assert time.perf_counter() - debut < 120
 
 
 def test_production_valeurs_aux_limites_du_plafond():

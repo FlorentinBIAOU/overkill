@@ -148,6 +148,12 @@ const MEME_ECHEC = {
 MEME_ECHEC['pytest en couleur'] = [2, 0, 9].map((n) => `\x1b[31m\x1b[1m1 failed\x1b[0m\x1b[31m in 0.4${n}s\x1b[0m`);
 MEME_ECHEC['Jest, ligne d’un test'] = [3, 4, 5].map((n) => `  ✕ total (${n} ms)`);
 MEME_ECHEC['Cargo dans un journal'] = [1, 2, 3].map((n) => `2026-12-22 22:04:0${n} ERROR 1 failed; finished in 0.0${n}s`);
+MEME_ECHEC['unittest'] = ['0.018', '0.012', '0.018'].map((n) => `F\n======\nFAIL: test_total\n\n------\nRan 1 test in ${n}s\n\nFAILED (failures=1)\n`);
+MEME_ECHEC['journal'] = [1, 2, 3].map((n) => `2026-12-22 22:04:0${n} ERROR connection refused`);
+MEME_ECHEC['pytest, aucun test'] = [1, 2, 3].map((n) => `no tests ran in 0.3${n}s`);
+MEME_ECHEC['pytest, sous-tests'] = [1, 2, 3].map((n) => `1 failed, 2 subtests passed in 0.1${n}s`);
+MEME_ECHEC['npm, retrait'] = [2, 1, 3].map((n) => `removed 1 package, and audited 12 packages in ${n}s`);
+MEME_ECHEC['npm, changement'] = [2, 1, 3].map((n) => `changed 1 package, and audited 13 packages in ${n}s`);
 MEME_ECHEC['npm, installation'] = [2, 1, 3].map((n) => `added 12 packages, and audited 13 packages in ${n}s`);
 
 // Des résultats qui avancent : aucun ne doit être pris pour une répétition.
@@ -177,7 +183,42 @@ const PROGRES = {
 };
 PROGRES['file, compte à rebours'] = [45, 30, 15].map((n) => `added to queue, starts in ${n}s`);
 PROGRES['prochain contrôle'] = [45, 30, 15].map((n) => `up to date, next check in ${n}s`);
+PROGRES['npm, puis autre chose'] = [3, 2, 1].map((n) => `changed 3 packages, ${n} left`);
 PROGRES['deux lignes'] = [45, 30, 15].map((n) => `Finished copying\nnext in ${n}.5s`);
+
+// Le même résultat, rendu en chaîne JSON comme le font LangGraph et FastMCP, puis dans un bloc de texte.
+const formesJson = (valeur) => {
+  const objet = { exit_code: 1, stderr: valeur };
+  return [JSON.stringify(objet), JSON.stringify(objet, null, 2), JSON.stringify([valeur]) + '\n', JSON.stringify(JSON.stringify(valeur)),
+    { type: 'text', text: JSON.stringify(objet) }, JSON.stringify([{ type: 'text', text: JSON.stringify(objet) }])];
+};
+
+test('une chaîne JSON donne la même décision que le texte', () => {
+  for (const [attendu, series] of [[3, MEME_ECHEC], [null, PROGRES]]) {
+    for (const [nom, suite] of Object.entries(series)) {
+      const formes = suite.map(formesJson);
+      for (const k of formes[0].keys()) {
+        assert.equal(premierArret(formes.map((f) => recherche('x', f[k]))), attendu, `${nom} ${k}`);
+      }
+    }
+  }
+  // Un nombre que sa clé nomme est effacé ; une clé, ou un grand nombre, ne l'est pas.
+  assert.equal(premierArret([412, 398, 405].map((n) => recherche('x', `{"code":1,"duration_ms":${n}}`))), 3);
+  assert.equal(premierArret([1, 2, 3].map((n) => recherche('x', `{"Finished in 1.${n}s":1}`))), null);
+  assert.equal(premierArret([3, 4, 5].map((n) => recherche('x', `{"id":900719925474099${n}}`))), null);
+});
+
+test('un texte entre crochets qui n’est pas du JSON est lu comme un texte', () => {
+  for (const suite of [[1, 2, 3].map((n) => `[22:04:0${n}] ERROR down {"code": 1}`), [1, 2, 3].map((n) => `{"a": "x\\q", 1 failed in 0.${n}s }`)]) {
+    assert.equal(premierArret(suite.map((r) => recherche('x', r))), 3, suite[0]);
+  }
+});
+
+test('limite : du JSON au milieu d’un texte cache la boucle', () => {
+  const suite = [1, 2, 3].map((n) => `Result: {"stderr": "Ran 1 test in 0.01${n}s\\n"}`);
+  assert.equal(check(suite.map((r) => recherche('x', r))).reason, RIEN);
+  assert.equal(check(suite.map((r) => recherche('x', r.replace('Result: ', '')))).reason, MEME);
+});
 
 // La même valeur, avec une autre fin de ligne.
 const lignes = (valeur, fin) => {
@@ -282,9 +323,15 @@ test('production : très grande entrée', () => {
   assert.equal(check([gros, gros, gros]).reason, MEME);
   for (const hostile of ['ok '.repeat(100_000), '✓' + ' '.repeat(200_000), ' '.repeat(200_000), 'Finished in '.repeat(50_000),
     '10:00:00 '.repeat(50_000), '1'.repeat(200_000), 'Time: ' + '1'.repeat(200_000), 'added '.repeat(50_000) + ' in '.repeat(50_000)]) {
-    assert.equal(check(fois([pas('read', {}, hostile)], 3)).reason, MEME);
+    // Trois fins différentes : l'égalité brute ne suffit pas, chaque motif est exécuté.
+    for (const forme of [String, (texte) => JSON.stringify([texte])]) {
+      assert.equal(check(['a', 'b', 'c'].map((n) => pas('read', {}, forme(`${hostile} fin ${n}`)))).reason, RIEN);
+    }
   }
-  assert.ok(performance.now() - debut < 5000);
+  for (const brut of ['{"' + '\\"'.repeat(100_000), '[' + '"a'.repeat(100_000), '{"a": "' + '\\\\'.repeat(100_000), '{'.repeat(200_000), '["' + 'a'.repeat(1_000_000)]) {
+    assert.equal(check(['a', 'b', 'c'].map((n) => pas('read', {}, `${brut}${n}}`))).reason, RIEN);
+  }
+  assert.ok(performance.now() - debut < 60_000);
 });
 
 test('production : valeurs aux limites du plafond', () => {

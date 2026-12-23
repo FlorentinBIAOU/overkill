@@ -26,12 +26,18 @@ text, hides the loop: only the cap stops it, until you add its pattern to
 "10:00:00 INFO row imported", the run is stopped by mistake: remove the pattern,
 or name the tool in "patience".
 
+A result can be a text, an object, or JSON written out as a text, as some frameworks
+return it: each string in it is read with its real line ends. JSON in the middle of
+a text, or a Python dict turned into a text by str(), is not decoded: its run times
+can stay, and hide the loop. Decode it before the call.
+
 An agent that rewords its arguments at each try, or inserts a different step
 between repeats, is not seen either. "No loop found" never means "making progress".
 
 Results are cleaned only when the same call comes back with another answer, and the
 time that takes follows their length. The latency given here is for results of a few
-hundred lines that differ at each call; shorter ones take less.
+hundred lines that differ at each call; shorter ones take less, and JSON takes longer
+than the same text.
 
 Pass JSON-like values: what comes from a model or a tool call over JSON.
 """
@@ -61,7 +67,7 @@ VOLATILE = [
     # unittest
     rf'^(Ran [0-9]+ tests? in ){RUN_TIME}',
     # pytest
-    r'([0-9] (?:passed|failed|skipped|deselected|xfailed|xpassed|warnings?|errors?) in )[0-9.]+s(?: \([0-9:]+\))?',
+    r'((?:[0-9] (?:subtests )?(?:passed|failed|skipped|deselected|xfailed|xpassed|rerun|warnings?|errors?)|no tests ran) in )[0-9.]+s(?: \([0-9:]+\))?',
     # go test, Jest, Vitest
     rf'^( *(?:[✓✔✕×✖❯]|ok|PASS|FAIL|--- [A-Z]+:)(?:[ \t].*)?)[ \t]\(?{RUN_TIME}\)?$',
     # Mocha
@@ -73,9 +79,9 @@ VOLATILE = [
     # Maven
     rf'(Time elapsed: |Total time: +)[0-9.:]+ (?:s|min)|(Finished at: ){STAMP}',
     # RSpec, Cargo, Vite
-    rf'(^[^\w\n]{{0,4}}(?:Finished|Done|built)(?: .*)? in |; finished in )(?:[0-9]+ minutes? )?{RUN_TIME}(?: \(files took .*\))?',
+    rf'(^[^\w\n"]{{0,4}}(?:Finished|Done|built)(?: .*)? in |; finished in )(?:[0-9]+ minutes? )?{RUN_TIME}(?: \(files took .*\))?',
     # Gradle, npm
-    r'^((?:BUILD [A-Z]+|up to date(?:, audited .*)?|added [0-9]+ packages?.*) in )(?:[0-9]+m )?[0-9]+m?s',
+    r'^((?:BUILD [A-Z]+|up to date(?:, audited .*)?|(?:added|removed|changed) [0-9]+ packages?.*) in )(?:[0-9]+m )?[0-9]+m?s',
     # curl
     r'((?:timed out|port [0-9]+) after )[0-9]+ (?:ms|milliseconds)',
     # shell
@@ -84,6 +90,9 @@ VOLATILE = [
 # Colours and end-of-line codes of a terminal, then every way to end a line.
 COLOUR = re.compile(r"\x1b\[[0-9;]*[mK]")
 LINE_END = re.compile(r"\r\n|[\r\u2028\u2029]")
+# A text that holds JSON, and each string in it, with the colon that follows a key.
+JSON_TEXT = re.compile(r"[ \t\r\n]*[{\[\"].*[}\]\"][ \t\r\n]*", re.DOTALL)
+JSON_STRING = re.compile(r'("[^"\\]*(?:\\.[^"\\]*)*"?)([ \t\r\n]*:)?', re.DOTALL)
 
 
 def check(steps, max_steps=MAX_STEPS, repeats=REPEATS, patience=None, volatile=VOLATILE) -> dict:
@@ -126,28 +135,27 @@ def _comparer(steps, pattern):
             raise TypeError("a step needs a tool name")
         return steps[i]["tool"], _text(steps[i].get("args"))
 
-    @cache
-    def raw(i):
-        return _text(steps[i].get("result"))
+    raw = cache(lambda i: _text(steps[i].get("result")))
 
     @cache
     def blanked(i):
         result = steps[i].get("result")
-        text = _text(_blank(result, pattern))
-        # Second pass for a number that its key names, as in {"duration_ms": 412}.
-        return text if isinstance(result, str) else _blank(text, pattern)
+        return _blank(result if isinstance(result, str) else raw(i), pattern)
 
     return lambda i, j: call(i) == call(j) and (raw(i) == raw(j) or blanked(i) == blanked(j))
 
 
-def _blank(value, pattern):
-    """Blank each text inside the value, where a line still starts and ends as printed."""
-    if isinstance(value, str):
-        value = LINE_END.sub("\n", COLOUR.sub("", value))
-        return pattern.sub(lambda found: "".join(found.groups("")), value)
-    if isinstance(value, dict):
-        return {name: _blank(item, pattern) for name, item in value.items()}
-    return [_blank(item, pattern) for item in value] if isinstance(value, list) else value
+def _blank(text, pattern):
+    """The text without its volatile values. In JSON, each string is read first, with its real line ends."""
+    def inside(found):
+        try:
+            return found[0] if found[2] else _text(_blank(json.loads(found[1]), pattern))
+        except ValueError:
+            return found[0]
+
+    if JSON_TEXT.fullmatch(text):
+        text = JSON_STRING.sub(inside, text)
+    return pattern.sub(lambda found: "".join(found.groups("")), LINE_END.sub("\n", COLOUR.sub("", text)))
 
 
 def _text(value) -> str:
