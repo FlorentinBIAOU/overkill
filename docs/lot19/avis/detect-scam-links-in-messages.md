@@ -75,3 +75,54 @@ Le français et l’anglais disent la même chose.
 
 - Sans `https://`, une adresse collée à un point, une barre ou un tiret n’est pas relevée du tout : `Votre colis attend...evil.test/suivi`, `voir/evil.test`, `-evil.test` rendent une liste vide. Avec une espace après les points, elle est bloquée. À corriger au passage, ou à dire dans la docstring.
 - `https://evil.test|` (tableau) et une adresse entre accents graves sortent `unreadable` : prudent.
+
+---
+
+# Troisième lecture, relecteur neuf
+
+REFUSÉE
+
+23 décembre 2026, fiche et code lus en entier avant les avis précédents. Les motifs anciens sont tous levés. Deux motifs nouveaux, sorties identiques en Python et en JavaScript.
+
+## Motif 1 : un hôte de la liste, en italique ou en gras Markdown, n'est pas relevé du tout
+
+Liste : `{"evil.test"}`.
+
+| Entrée | Sortie obtenue | Sortie attendue |
+|---|---|---|
+| `Avis de la mairie : _www.evil.test/suivi_ avant ce soir` | `[]`, aucun lien | hôte `www.evil.test`, `blocked` |
+| `__www.evil.test__` | `[]` | `blocked` |
+| `*www.evil.test*`, `(www.evil.test)`, `_https://evil.test/x_` (témoins) | `blocked` | conforme |
+
+Le lien est bien cliquable : micromark avec son extension GFM, présents dans `node_modules`, rendent `<em><a href="http://www.evil.test/x">`. La garde `(?<![\w@.-])` devant `www\.` compte « _ » comme une lettre, et `NAME` ne rattrape pas l'adresse. Deux caractères suffisent à échapper à la liste sur laquelle le verdict dit de bloquer, sans même un « unreadable ». La docstring dit lire le Markdown et ne l'annonce pas (R2, R5).
+
+## Motif 2 : deux formes courantes du lien Markdown échappent à la comparaison du texte affiché
+
+| Entrée | Sortie obtenue pour `autre.test` | Sortie attendue |
+|---|---|---|
+| `[www.banque.example][1]`, ligne vide, `[1]: https://autre.test/connexion` | `no-signal` | `suspect`, `text-shows-another-site` |
+| `[[www.banque.example]](https://autre.test)` | `no-signal` | `suspect` |
+| `[www.banque.example](https://autre.test/connexion)` (témoin de la fiche) | `suspect` | conforme |
+
+Les deux sont rendues par micromark comme un lien vers `autre.test` sous le texte `www.banque.example` : exactement le cas du scénario. La docstring annonce la limite pour le HTML, pas pour le Markdown, qu'elle dit lire. Corriger, ou l'annoncer dans les deux langues.
+
+## Motifs anciens, rejoués
+
+- Apostrophe courbe, tiret, emoji collés : `evil.test`, `blocked`. Levé.
+- `straße.test` et adresses IP non canoniques : même réponse dans les deux langages. Levé.
+- `[github.com/nom/nom.github.io](https://github.com/nom/nom.github.io)` et ses voisins : `no-signal`. Levé.
+
+## Exécuté
+
+- Suites de la fiche : vertes. Aucune ligne de `check-figures`, `check-raisons`, `check-longueur-rupture`, `check-egress` ni `check-content` ne vise la fiche. Zone d'essai lancée en français et en anglais : conforme.
+- Plus de quatre-vingts messages à moi, dont des fins de ligne « \r\n », et vingt mille messages tirés au hasard : un seul écart entre langages (voir remarques).
+- Point de rupture et témoin : exacts dans les deux langues.
+- Latence en Python, médiane de quinze appels : une phrase 0,02 ms, 2 000 caractères 0,4 ms, 5 000 caractères 0,8 ms, 20 000 caractères remplis de liens 4,5 ms. La classe tient dans le périmètre annoncé.
+- Sources ouvertes : Phishing.Database, Safe Browsing, URLhaus, norme URL, OWASP disent ce qu'on leur fait dire. Le français et l'anglais disent la même chose.
+
+## Remarques, sans refus
+
+- `[votre espace](/\evil.test/a)` rend `[]`. La norme URL citée en source lit cette cible comme l'hôte `evil.test` (vérifié avec `new URL`), alors que le commentaire du code dit qu'une cible commençant par un seul « / » reste sur votre site. Micromark encode la barre et neutralise le lien ; un autre rendu peut ne pas le faire. À corriger au passage.
+- Onze mille emojis puis `https://evil.test` : `blocked` en Python, `message-too-long` en JavaScript, qui compte deux unités par emoji. Les deux réponses font retenir le message.
+- `[article](https://fr.wikipedia.org/wiki/Paris_(homonymie))` : l'hôte est juste, mais le champ `link` perd la parenthèse finale.
+- `[fr.wikipedia.org/wiki/Paris](https://fr.m.wikipedia.org/wiki/Paris)` sort `suspect` : proche des fausses alertes annoncées.

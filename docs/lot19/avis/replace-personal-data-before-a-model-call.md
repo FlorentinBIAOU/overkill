@@ -117,3 +117,53 @@ Remplacer les noms courts fournis, ou dire la limite et corriger la phrase du ve
 - Le dépôt Presidio redirige maintenant vers `data-privacy-stack/presidio`.
 - Il manque une espace dans la docstring de `n2.js` : « *It reads capitals ».
 - Je n’ai pas rejoué l’échantillon ai4privacy du relevé.
+
+---
+
+# Troisième lecture, relecteur neuf, 23 décembre 2026 : REFUSÉE
+
+Fiche et code jugés avant d’ouvrir l’ancien avis. Les motifs des deux premières lectures sont levés. Un motif reste. Numéros inventés, sorties identiques en Python et en JavaScript.
+
+## Motif : un numéro de téléphone à huit chiffres part en clair, sans que la fiche le dise
+
+La docstring de N0 range « phone number » (« numéro de téléphone ») parmi ce qui est remplacé, sans réserve de longueur. Or, sans indicatif, un numéro de huit chiffres n’est jamais vu. C’est l’écriture nationale ordinaire au Togo, au Mali, au Burkina Faso, au Niger, en Tunisie, au Danemark, en Norvège et à Singapour.
+
+| Entrée (N0, rien de fourni) | Obtenu | Attendu |
+|---|---|---|
+| `Bonjour, je suis à Lomé, rappelez-moi au 90 12 34 56. Merci` | inchangé | `… rappelez-moi au [PHONE_1]. Merci`, ou limite dite |
+| `Tél. 76 12 34 56 (Bamako)` | inchangé | idem |
+| `Tél : 70 12 34 56 / 78 65 43 21` | inchangé, deux numéros en clair | les deux remplacés, ou limite dite |
+| `Tunis : 20 123 456` | inchangé | idem |
+| `My number is 20 12 34 56, I live in Copenhagen` | inchangé | idem |
+| `Call me on 8123 4567 tomorrow` | inchangé | idem |
+| `+228 90 12 34 56` (témoin) | `[PHONE_1]` | idem |
+| `Sénégal 77 123 45 67` (témoin, neuf chiffres) | `Sénégal [NUMBER_1]` | idem |
+
+La liste de ce qui « reste en clair » ne cite pas ce cas. « Toute suite de neuf chiffres ou plus » ne l’annonce pas : la phrase la présente comme un ajout aux numéros de téléphone, pas comme leur limite. N2 emploie les mêmes motifs, et le modèle n’étiquette que personnes, lieux et organisations : même fuite au niveau recommandé, d’après le code. Règles R1 (« un numéro de téléphone étranger ») et R2 (sortie fausse et silencieuse sur une entrée ordinaire).
+
+**Pour lever le refus :** reconnaître au moins les écritures groupées de huit chiffres, ou dire la limite dans la docstring, dans les deux langues, avec un exemple et le remède (l’indicatif, ou le numéro passé dans `known`, qui fonctionne). La forme collée, `20123456`, se confond avec une date ou une référence : la dire suffit. Mettre ces lignes dans les tests des deux langages.
+
+## Anciens motifs : levés
+
+Entrées des deux avis rejouées ou retrouvées à l’égalité stricte dans les tests : noms courts (Li, Ng, Van), numéros de sécurité sociale américain et corse, étiquettes, « rare » retiré du verdict, numéros séparés par « / », « - » ou une espace. Tout est remplacé en entier. La remarque sur `du 01-02-2026 01-03-2026` est corrigée aussi.
+
+## Exécuté
+
+- Tests de la fiche : verts. Essai, cinq cas en deux langues : conforme à ses libellés, retour exact.
+- Plus de trois cents messages à moi, puis 138 528 textes tirés au hasard : 48 écritures de coordonnées, 37 débuts et 26 fins de phrase. Retour exact partout, aucun écart entre Python et JavaScript sur ces tirages. Un reste en clair dans 216 combinaisons, toutes avec une année ou une référence datée juste après le numéro (`079 457 32 12 2026-0417`) : rare, et du ressort de la limite annoncée sur les dates.
+- Fins de ligne \r\n : mêmes jetons, retour exact.
+- Latence de N0, meilleur temps : message de 116 caractères, 0,1 ms en Python et 0,04 ms en JavaScript ; 8 120 caractères, 4,8 et 0,6 ms ; 200 000 caractères, 120 et 20 ms. Quatorze textes longs (tableaux de nombres, base64, tirets, dates) : moins de 130 ms chacun. Les phrases de la docstring tiennent.
+- Verdict, dix sur quatorze et aucun : rejoué sur les réponses enregistrées seulement. **Le vrai modèle n’a pas été relancé**, ses poids et `transformers` étant absents de la machine ; la latence de N2 n’est donc pas revérifiée.
+- Sources ouvertes : les deux modèles, Transformers, Presidio (langues et exemple), CNIL. Elles disent ce que la fiche leur fait dire. Français et anglais concordent.
+
+## Limites annoncées
+
+« 06 12 34 56 78 ou 79 », l’adresse à deux noms, la date dans un numéro, les virgules, l’IBAN en minuscules et la valeur collée sont rares et dites. Le numéro coupé par un retour à la ligne l’est moins, dans un courriel en texte brut, mais il est dit clairement. Aucune ne motive un refus.
+
+## Remarques, sans refus
+
+- Groupes séparés par deux espaces ou une tabulation, comme après une copie depuis un tableau ou un PDF : `IBAN FR76  3000  6000  0112  3456  7890  189` donne `IBAN FR76  3000  6000  [PHONE_1]` ; `4111  1111  1111  1111` et `06` … `78` avec des tabulations restent en clair. Peu courant, mais non dit : à ajouter à la même phrase.
+- `budget 120 000 - 150 000 €` devient `budget 120 [PHONE_1] €` : le retour est exact, mais le modèle lit un montant de 120.
+- `(11) 98765-4321` devient `(11) [NUMBER_1]` : l’indicatif de zone brésilien reste.
+- Seul écart trouvé entre les langages : avec « Işık » fourni, `ışık` et `ISIK` sont remplacés en Python, pas en JavaScript.
+- Avec « Strauß », « Søren » ou « Łukasz » fournis, `Strauss`, `Soren` et `Lukasz` restent en clair : le verdict dit bien « écrit comme dans la fiche client ».

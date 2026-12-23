@@ -99,3 +99,47 @@ terminal émulé. Piste : `\r?$`, avec l'entrée dans les deux suites.
   efface ce compte à rebours. La docstring annonce ce genre d'erreur et le remède.
 - Une sortie pytest colorée (codes d'échappement de terminal) n'est pas reconnue, dans les deux langages.
 - Le verdict et `escalate_when` décrivent bien le nouveau comportement, en français comme en anglais.
+
+## Troisième lecture, relecteur neuf
+
+REFUSÉE
+
+23 décembre 2026, fiche et code lus en entier avant les avis précédents. Les motifs anciens sont levés. Un motif nouveau, sorties identiques en Python et en JavaScript.
+
+### Motif : la même sortie de test, rendue en chaîne JSON, cache la boucle du scénario
+
+Un même test unittest en échec, réellement lancé trois fois, puis présenté sous quatre formes. Durées relevées : « Ran 1 test in 0.018s », « 0.012s », « 0.018s ».
+
+| Résultat de l'outil | Obtenu à la troisième étape | Attendu |
+|---|---|---|
+| le texte brut (témoin) | stop | conforme |
+| l'objet `{"exit_code": 1, "stderr": "…"}` (témoin) | stop | conforme |
+| le même objet en chaîne JSON | continue | stop |
+| la même chaîne dans un bloc `{"type": "text", "text": "…"}` | continue | stop |
+
+Sur cinq séries réelles, les deux dernières formes manquent la boucle quatre fois ; la cinquième a trois durées égales. Même « continue » avec des chaînes JSON écrites d'après le format de go test, de Jest et d'un journal « 2026-12-22 22:04:01 ERROR connection refused ». Pytest est arrêté : son motif n'est pas ancré.
+
+La cause : dans une chaîne JSON, la fin de ligne est écrite `\n` en deux caractères, donc les motifs ancrés par « ^ » et « $ » ne trouvent plus de début ni de fin de ligne.
+
+C'est une entrée ordinaire : le ToolNode de LangGraph, cadriciel que la fiche cite, passe par `json.dumps` tout objet rendu par un outil (`msg_content_output`, lu à la source), et FastMCP fait de même. La docstring affirme que les résultats perdent les durées de ces outils et demande des « valeurs de type JSON ; ce qui arrive d'un modèle ou d'un appel d'outil en JSON », sans dire qu'une chaîne JSON doit d'abord être décodée. Seul le plafond de 50 étapes arrête alors le scénario même de la fiche (R1, R2).
+
+Pistes : décoder une chaîne qui se lit comme un objet ou une liste JSON avant de l'effacer, ou dire dans les deux langues qu'il faut la décoder avant l'appel ; mettre l'entrée dans les deux suites.
+
+### Motifs anciens, rejoués
+
+- Durées de Jest, go test, Vitest, RSpec, Maven, PHPUnit et curl, en texte ou en objet : arrêt à la troisième. Levé.
+- Progrès datés ou minutés : continuent, et la raison dit ce qui a été effacé. Levé.
+- Fins de ligne « \r\n » : même décision dans les deux langages. Levé.
+- Latence « ~10 ms », médiane de quinze appels en Python, 20 étapes d'un fichier différent à chaque lecture : 199 lignes 8 ms, 300 lignes 12 ms, 500 lignes 21 ms, 2 000 lignes 86 ms. L'ordre de grandeur tient pour « quelques centaines de lignes », et la docstring dit que le temps suit la longueur. Levé.
+
+### Exécuté
+
+- Suites de la fiche : vertes. Aucune ligne des contrôles du dépôt ne vise la fiche. Zone d'essai lancée en français et en anglais : conforme.
+- Près de quarante séries de trois résultats à moi, dans les deux langages : décisions identiques.
+- 50 et 3 rejoués : exacts. L'attente à 10, 40, 70 % continue ; comparer les appels seuls la coupe. Point de rupture et témoin exacts.
+- Sources ouvertes : OpenHands, Gemini CLI, OpenAI Agents SDK, LangGraph (10,007), Claude Agent SDK, LangChain disent ce que la fiche rapporte. Le français et l'anglais disent la même chose.
+
+### Remarques, sans refus
+
+- Bilans d'outils nommés que la liste n'efface pas : « no tests ran in 0.31s » (pytest), « 1 failed, 2 subtests passed in 0.12s » (pytest), « removed 1 package … in 2s » et « changed 1 package … in 2s » (npm). Écrits à la main, avec des durées différentes, ils donnent « continue ». Sur dix-huit vraies séries « no tests ran », la durée était assez stable pour un arrêt à la troisième. À ajouter en corrigeant.
+- Le test des entrées hostiles répète trois fois la même chaîne : l'égalité brute suffit et les motifs ne sont jamais exécutés. Rejouées avec une fin différente, ces entrées restent sous 0,2 seconde : le code est bon, le test ne le prouve pas.
