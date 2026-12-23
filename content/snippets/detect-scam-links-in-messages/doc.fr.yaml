@@ -3,8 +3,9 @@
 n0: |
   Relever les liens d'un message et dire ce que chacun montre de sa destination.
 
-  Niveau N0. Il lit le texte brut et les liens Markdown et n'ouvre rien : aucune
-  requête ne quitte votre serveur. Chaque hôte est cherché, avec ses domaines
+  Niveau N0. Il lit le texte brut et les liens Markdown, « [texte](cible) » ou
+  « [texte][étiquette] » avec sa définition, et n'ouvre rien : aucune requête ne quitte
+  votre serveur. Chaque hôte est cherché, avec ses domaines
   parents, dans un ensemble de noms d'hôtes en minuscules que vous chargez depuis
   une liste de blocage. Puis deux signaux sont lus dans le lien lui-même : du
   texte avant un « @ », et un texte affiché qui nomme un autre site. Un lien
@@ -20,7 +21,7 @@ n0: |
   « unreadable » désigne un lien à retenir, pas un lien sûr : une adresse IP écrite
   autrement qu'en quatre nombres décimaux simples (« 3221225985 »,
   « 192.0.2.001 », IPv6), ou un nom qui porte un signe avant son dernier point, un
-  emoji par exemple. Un signe placé après le dernier point, apostrophe courbe ou
+  emoji par exemple, ou bien trop long pour un hôte. Un signe placé après le dernier point, apostrophe courbe ou
   tiret, est laissé hors de l'hôte.
 
   « no-signal » veut dire que rien ici n'a rien vu, pas que le lien est sûr : une
@@ -37,6 +38,12 @@ n0: |
   honnête qui nomme un autre site que sa cible est signalé quand même : un produit
   appelé « ASP.NET », « notre avis sur orange.fr », une marque qui a deux domaines,
   un lien de lettre d'information réécrit pour compter les clics.
+
+  En Markdown, un texte de plus de 500 caractères, des crochets imbriqués plus d'une
+  fois, un signe ou un échappement au milieu d'un nom, comme « www.ban*qu*e.example »,
+  ne sont pas défaits : la cible est relevée, mais le texte ne lui est pas comparé. Un
+  lien par référence donne un résultat pour son texte, un pour sa définition, et un
+  pour l'adresse que porte son texte.
 
   Un nom de fichier comme « README.md » est relevé comme un lien : une terminaison
   de pays s'écrit pareil. Sans « http:// » ni « www. », une adresse n'est trouvée que

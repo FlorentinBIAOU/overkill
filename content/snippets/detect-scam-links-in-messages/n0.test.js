@@ -169,8 +169,68 @@ test('un texte qui montre un autre site reste signalé', () => {
     '[//banque.fr/x](https://autre.test/x)'], ['suspect', 'text-shows-another-site']);
 });
 
+test('un signe Markdown collé ne cache pas l’hôte', () => {
+  all(["Avis de la mairie : _www.evil.test/suivi_ avant ce soir",
+    "__www.evil.test__",
+    "__www.evil.test/x__",
+    "*www.evil.test*",
+    "**www.evil.test**",
+    "***www.evil.test***",
+    "___www.evil.test/x___",
+    "~~www.evil.test/x~~",
+    "(www.evil.test)",
+    "_evil.test_",
+    "__evil.test/x__",
+    "**_evil.test_**",
+    "_https://evil.test/x_",
+    "a_www.evil.test/x",
+    "_voir www.evil.test_",
+    "[votre espace](/\\evil.test/a)",
+    "[votre espace](\\\\evil.test/a)"], ['blocked', 'on-your-blocklist']);
+  all(["[_whois.com/whois/orange.fr_](https://whois.com/whois/orange.fr)",
+    "[_localhost:3000/orange.fr_](http://localhost:3000/orange.fr)",
+    "[[whois.com/orange.fr]](https://whois.com/orange.fr)",
+    "mon_site.fr/_next/a_b"], ['no-signal', 'nothing-matched']);
+  assert.deepEqual(seen("x@mon_site.fr _jean.dupont@orange.fr_ @_nom.fr [aide][1] [x] [ ]\n\n[1]: /aide"), []);
+});
+
+test('les liens Markdown par référence et à crochets doublés', () => {
+  for (const message of ["[www.banque.example][1]\n\n[1]: https://autre.test/connexion",
+    "[www.banque.example][1]\r\n\r\n[1]: <https://autre.test/connexion> \"titre\"\r\n",
+    "[www.banque.example][]\n\n[www.banque.example]: https://autre.test",
+    "[www.banque.example]\n\n[WWW.banque.example]: https://autre.test",
+    "[1]: https://autre.test/connexion\n[1]: https://banque.example\n\n[www.banque.example][1]",
+    "> [banque.example][A]\n>\n> [a]: https://autre.test",
+    "[[www.banque.example]][1]\n\n[1]: https://autre.test/connexion",
+    "[www.banque.example][1]: voir\n\n[1]: https://autre.test/connexion"]) {
+    assert.deepEqual(seen(message)[0], ['autre.test', 'suspect', 'text-shows-another-site'], message);
+  }
+  all(["[[www.banque.example]](https://autre.test)",
+    "[Voir [www.banque.example] ici](https://autre.test)",
+    "[_www.banque.example_](https://autre.test)",
+    "[__banque.example__](https://autre.test)",
+    "[~~banque.example/a~~](https://autre.test)",
+    "[a][www.banque.example](https://autre.test)"], ['suspect', 'text-shows-another-site']);
+  // Docstring : le texte, l'étiquette définie et l'adresse affichée donnent chacun un résultat.
+  assert.deepEqual(seen("[www.banque.example][1]\n\n[1]: https://autre.test/connexion").map((item) => item[0]), ['autre.test', 'www.banque.example', 'autre.test']);
+  const honest = '[boutique.fr/orange.fr][1]\n\n[1]: https://boutique.fr/orange.fr';
+  assert.ok(seen(honest).every((item) => item[1] === 'no-signal'));
+  assert.equal(seen('[ici][1]\n\n[1]: https://evil.test')[0][1], 'blocked');
+});
+
+test('limites du Markdown', () => {
+  for (const text of ['a'.repeat(501) + ' www.banque.example', '[[[www.banque.example]]]', 'www.ban*qu*e.example']) {
+    const found = seen(`[${text}](https://autre.test)`).map((item) => item.join(' '));
+    assert.ok(found.includes('autre.test no-signal nothing-matched'), text);
+  }
+});
+
 test('production : hôte très long sous un texte', () => {
-  assert.equal(seen(`[ici](${'www.'.repeat(499)})`)[0][1], 'no-signal');
+  assert.deepEqual(seen(`[ici](${'www.'.repeat(499)})`), [[null, 'unreadable', 'not-a-readable-address']]);
+  const refs = `\n[1]: https://${'a.'.repeat(240)}test\n${'[a.fr][1]'.repeat(1900)}`;
+  const start = Date.now();
+  assert.equal(seen(refs)[0][1], 'suspect');
+  assert.ok(Date.now() - start < 30000);
 });
 
 test('les faux signalements annoncés', () => {
@@ -226,7 +286,7 @@ test('production : nom accentué répété', () => {
 
 test('production : entrées hostiles', () => {
   const start = Date.now();
-  for (const piece of ['a.', 'a-', '[', '[a](', 'a/', '[a/a.fr](https://a.fr)', '[a](https://a', '<a ', '<a href="x">', 'www.', 'http://', 'a@', 'https://a.test ', '%', '(']) {
+  for (const piece of ['[a]', '[[a]', '[a[b', '_', '_a.', '\n[1]: a', 'a.', 'a-', '[', '[a](', 'a/', '[a/a.fr](https://a.fr)', '[a](https://a', '<a ', '<a href="x">', 'www.', 'http://', 'a@', 'https://a.test ', '%', '(']) {
     checkMessage(piece.repeat(MAX_MESSAGE).slice(0, MAX_MESSAGE), BLOCKED);
   }
   assert.ok(Date.now() - start < 30000);

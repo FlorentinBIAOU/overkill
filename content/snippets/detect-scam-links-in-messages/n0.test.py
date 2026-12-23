@@ -172,8 +172,69 @@ def test_un_texte_qui_montre_un_autre_site_reste_signale():
         assert one(message) == ("suspect", "text-shows-another-site"), message
 
 
+def test_un_signe_markdown_colle_ne_cache_pas_l_hote():
+    for message in ["Avis de la mairie : _www.evil.test/suivi_ avant ce soir",
+                    "__www.evil.test__",
+                    "__www.evil.test/x__",
+                    "*www.evil.test*",
+                    "**www.evil.test**",
+                    "***www.evil.test***",
+                    "___www.evil.test/x___",
+                    "~~www.evil.test/x~~",
+                    "(www.evil.test)",
+                    "_evil.test_",
+                    "__evil.test/x__",
+                    "**_evil.test_**",
+                    "_https://evil.test/x_",
+                    "a_www.evil.test/x",
+                    "_voir www.evil.test_",
+                    "[votre espace](/\\evil.test/a)",
+                    "[votre espace](\\\\evil.test/a)"]:
+        assert one(message) == ("blocked", "on-your-blocklist"), message
+    for message in ["[_whois.com/whois/orange.fr_](https://whois.com/whois/orange.fr)",
+                    "[_localhost:3000/orange.fr_](http://localhost:3000/orange.fr)",
+                    "[[whois.com/orange.fr]](https://whois.com/orange.fr)",
+                    "mon_site.fr/_next/a_b"]:
+        assert one(message) == ("no-signal", "nothing-matched"), message
+    assert seen("x@mon_site.fr _jean.dupont@orange.fr_ @_nom.fr [aide][1] [x] [ ]\n\n[1]: /aide") == []
+
+
+def test_les_liens_markdown_par_reference_et_a_crochets_doubles():
+    for message in ["[www.banque.example][1]\n\n[1]: https://autre.test/connexion",
+                    "[www.banque.example][1]\r\n\r\n[1]: <https://autre.test/connexion> \"titre\"\r\n",
+                    "[www.banque.example][]\n\n[www.banque.example]: https://autre.test",
+                    "[www.banque.example]\n\n[WWW.banque.example]: https://autre.test",
+                    "[1]: https://autre.test/connexion\n[1]: https://banque.example\n\n[www.banque.example][1]",
+                    "> [banque.example][A]\n>\n> [a]: https://autre.test",
+                    "[[www.banque.example]][1]\n\n[1]: https://autre.test/connexion",
+                    "[www.banque.example][1]: voir\n\n[1]: https://autre.test/connexion"]:
+        assert seen(message)[0] == ("autre.test", "suspect", "text-shows-another-site"), message
+    for message in ["[[www.banque.example]](https://autre.test)",
+                    "[Voir [www.banque.example] ici](https://autre.test)",
+                    "[_www.banque.example_](https://autre.test)",
+                    "[__banque.example__](https://autre.test)",
+                    "[~~banque.example/a~~](https://autre.test)",
+                    "[a][www.banque.example](https://autre.test)"]:
+        assert one(message) == ("suspect", "text-shows-another-site"), message
+    # Docstring : le texte, l'étiquette définie et l'adresse affichée donnent chacun un résultat.
+    assert [item[0] for item in seen("[www.banque.example][1]\n\n[1]: https://autre.test/connexion")] == ["autre.test", "www.banque.example", "autre.test"]
+    honest = "[boutique.fr/orange.fr][1]\n\n[1]: https://boutique.fr/orange.fr"
+    assert {item[1] for item in seen(honest)} == {"no-signal"}
+    assert seen("[ici][1]\n\n[1]: https://evil.test")[0][1] == "blocked"
+
+
+def test_limites_du_markdown():
+    for text in ["a" * 501 + " www.banque.example", "[[[www.banque.example]]]", "www.ban*qu*e.example"]:
+        found = seen(f"[{text}](https://autre.test)")
+        assert ("autre.test", "no-signal", "nothing-matched") in found, text
+
+
 def test_production_hote_tres_long_sous_un_texte():
-    assert seen(f"[ici]({'www.' * 499})")[0][1] == "no-signal"
+    assert seen(f"[ici]({'www.' * 499})") == [(None, "unreadable", "not-a-readable-address")]
+    refs = "\n[1]: https://" + "a." * 240 + "test\n" + "[a.fr][1]" * 1900
+    start = time.monotonic()
+    assert seen(refs)[0][1] == "suspect"
+    assert time.monotonic() - start < 30
 
 
 def test_les_faux_signalements_annonces():
@@ -230,6 +291,6 @@ def test_production_nom_accentue_repete():
 
 def test_production_entrees_hostiles():
     start = time.monotonic()
-    for piece in ["a.", "a-", "[", "[a](", "a/", "[a/a.fr](https://a.fr)", "[a](https://a", "<a ", '<a href="x">', "www.", "http://", "a@", "https://a.test ", "%", "("]:
+    for piece in ["[a]", "[[a]", "[a[b", "_", "_a.", "\n[1]: a", "a.", "a-", "[", "[a](", "a/", "[a/a.fr](https://a.fr)", "[a](https://a", "<a ", '<a href="x">', "www.", "http://", "a@", "https://a.test ", "%", "("]:
         check_message((piece * MAX_MESSAGE)[:MAX_MESSAGE], BLOCKED)
     assert time.monotonic() - start < 30

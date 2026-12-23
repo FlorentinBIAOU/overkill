@@ -1,8 +1,8 @@
 /**
  * List the links of one message and say what each one shows about where it goes.
  *
- * Rung N0. It reads plain text and Markdown links and opens nothing: no request
- * leaves your server. Each host is looked up, with its parent domains, in a set of
+ * Rung N0. It reads plain text and Markdown links, "[text](target)" or "[text][label]"
+ * with its definition, and opens nothing: no request leaves your server. Each host is looked up, with its parent domains, in a set of
  * lowercase host names that you load from a blocklist. Then two signals are read in
  * the link itself: text before an "@", and a visible text naming another site. A
  * Markdown link whose target is not a web page is reported too. The first match
@@ -16,7 +16,7 @@
  *
  * "unreadable" is a link to hold, not a safe one. It covers an IP address written as
  * anything but four plain decimal numbers ("3221225985", "192.0.2.001", IPv6) and a
- * name with a sign before its last dot, such as an emoji. A sign after the last dot, a
+ * name with a sign before its last dot, such as an emoji, or far too long for a host. A sign after the last dot, a
  * curly quote or a dash, is left out of the host.
  *
  * "no-signal" means nothing here saw anything, not that the link is safe: a page
@@ -33,6 +33,11 @@
  * the same: a product called "ASP.NET", "our review of orange.fr", a brand that owns
  * two domains, a newsletter link rewritten for click counting.
  *
+ * In Markdown, a text of more than 500 characters, brackets nested more than once, and
+ * a sign or an escape inside a name, such as "www.ban*k*.example", are not undone: the
+ * target is listed, but the text is not compared with it. A link by reference gives a
+ * report for its text, one for its definition, and one for an address in its text.
+ *
  * A file name such as "README.md" is listed as a link: it looks like a country ending.
  * Without "http://" or "www.", an address is found only if it is a name:
  * "192.0.2.1/login" alone is not. HTML is not parsed: an address in it is still found,
@@ -46,18 +51,25 @@
 export const MAX_MESSAGE = 20000;
 // Characters a reader never sees: soft hyphen, zero-width and direction marks, variation selectors.
 const INVISIBLE = /[\xAD\u{34F}\u{200B}-\u{200F}\u{202A}-\u{202E}\u{2060}-\u{206F}\u{FE00}-\u{FE0F}\u{FEFF}]/gu;
-const MARKDOWN = /\[([^[\]]{0,500})\]\(\s{0,5}<?(?=([^\s)>]{1,2000}))\2[^)\n]{0,200}\)/g;
+// Visible text, where brackets may hold brackets once: no link inside.
+const TEXT = String.raw`(?:[^[\]]|\[[^[\]]{0,500}\](?!\()){0,500}`;
+// [text](target), [text][label], or a label alone. A label is looked up in the definitions.
+const MARKDOWN = new RegExp(String.raw`\[(${TEXT})\](?:\(\s{0,5}<?(?=([^\s)>]{1,2000}))\2[^)\n]{0,200}\)`
+  + String.raw`|\[([^[\]]{0,500})\](?!\()|(?![[(:]))`, 'g');
+const DEFINITION = /(?:^|[\r\n])[ >]{0,9}\[([^[\]]{1,500})\]:\s{0,5}<?([^\s>]{1,2000})/g;
+// A target starting with "#" or a single "/" stays on your own site. A browser reads "\" as "/".
+const OWN_SITE = /^(?:#|\.{0,2}\/(?![/\\])|(?:mailto|tel):)/i;
 // A name may hold accented letters: \w alone would cut "société.example" in two.
 const WORD = '\\p{L}\\p{N}_';
-// Not inside an e-mail address, nor in the middle of a name.
-const NAME = `(?<![${WORD}@])(?<![${WORD}][.-])(?<![${WORD}]--)(?:[\\p{L}\\p{N}][${WORD}-]{0,62}\\.){1,10}`;
+// Not inside an e-mail address, nor in the middle of a name. "_" may open italics or bold.
+const NAME = `(?<![\\p{L}\\p{N}@]_{0,2})(?<![${WORD}][.-])(?<![${WORD}]--)(?:[\\p{L}\\p{N}][${WORD}-]{0,62}\\.){1,10}`;
 // An address ends where a sign such as a comma introduces the next one.
 const REST = `(?:(?![^${WORD}/=?&#%:.@+-](?:https?://|www\\.))[^\\s<>"«»“”])`;
-const BARE = new RegExp(`(?:https?://|(?<![${WORD}@.-])www\\.)${REST}+|${NAME}`
-  + `\\p{L}{2,24}(?![${WORD}@-])(?:[:/?#]${REST}*)?`, 'giu');
+const BARE = new RegExp(`(?:https?://|(?<![\\p{L}\\p{N}@.-])www\\.)${REST}+|${NAME}`
+  + `\\p{L}{2,24}(?!_*[\\p{L}\\p{N}]|[@-])(?:[:/?#]${REST}*)?`, 'giu');
 const RTL = /[\p{Script=Arabic}\p{Script=Hebrew}]/u;
 const LTR = /[^\P{L}\p{Script=Arabic}\p{Script=Hebrew}]/u;
-const SHOWN = new RegExp(`(?:https?://|www\\.)[^\\s<>]+|${NAME}(?:com|net|org|fr|be|ch|ca|de|uk|io|co|info|gov|test|example)(?![${WORD}@-])`, 'giu');
+const SHOWN = new RegExp(`(?:https?://|www\\.)[^\\s<>]+|${NAME}(?:com|net|org|fr|be|ch|ca|de|uk|io|co|info|gov|test|example)(?!_*[\\p{L}\\p{N}]|[@-])`, 'giu');
 // A host and what follows it, even without a dot ("localhost:3000/a") or with an IP address.
 const PLAIN = new RegExp(`(?<![${WORD}.-])([a-z0-9_.-]+)[:/?#]\\S*`, 'giu');
 
@@ -67,7 +79,9 @@ function parse(link) {
   const [authority] = rest.split(/[/?#]/);
   let place = '%';
   try {
-    place = decodeURIComponent(authority.slice(authority.lastIndexOf('@') + 1));
+    // A host has at most 253 characters: past 500, even encoded, it is not read.
+    const written = authority.slice(authority.lastIndexOf('@') + 1);
+    if (written.length < 500) place = decodeURIComponent(written);
   } catch { /* badly encoded: not guessed */ }
   // Engines disagree on the capital sharp s: "ẞ" is read as "ß", as in Python.
   place = place.replace(INVISIBLE, '').normalize('NFKC').replaceAll('。', '.').replaceAll('ẞ', 'ß');
@@ -97,7 +111,7 @@ function elsewhere(address, host) {
 
 /** True when the visible text names another site. What follows an address is its path, not a site. */
 function showsAnother(shown, host) {
-  const text = shown.replace(PLAIN, (whole, name) => (name.toLowerCase() === host ? ' ' : whole));
+  const text = shown.replace(PLAIN, (whole, name) => (name.replace(/^_+|_+$/g, '').toLowerCase() === host ? ' ' : whole));
   return [...text.matchAll(BARE)].some(([address]) => {
     const [named] = address.match(SHOWN) ?? [];
     return named && elsewhere(address, host) && elsewhere(named, host);
@@ -118,17 +132,18 @@ function checkLink(link, shown, blocked) {
   return report('no-signal', 'nothing-matched', host);
 }
 
-/** One report per link found. A message over the cap is not read at all: hold it. */
+/** One report per target or address found. A message over the cap is not read at all: hold it. */
 export function checkMessage(message, blocked = new Set()) {
   if (message.length > MAX_MESSAGE) return [{ link: '', host: null, decision: 'unreadable', reason: 'message-too-long' }];
   // Otherwise a decomposed accent or an invisible character cuts a name in two.
   const text = message.replace(INVISIBLE, '').normalize('NFKC');
-  // A target starting with "#" or a single "/" stays on your own site.
-  const found = [...text.matchAll(MARKDOWN)].filter((m) => !/^(?:#|\.{0,2}\/(?!\/)|(?:mailto|tel):)/i.test(m[2])).map((m) => [m[2], m[1]]);
-  for (const [match] of text.replace(MARKDOWN, ' ').matchAll(BARE)) {
-    const link = match.replace(/(?<![.,;:!?\]}'*_‘’`|])[.,;:!?\]}'*_‘’`|]+$/, '');
+  // Of two definitions with the same label, the first counts.
+  const targets = new Map([...text.matchAll(DEFINITION)].reverse().map((m) => [m[1].toLowerCase(), m[2]]));
+  const found = [...text.matchAll(MARKDOWN)].map((m) => [m[2] ?? targets.get((m[3] || m[1]).toLowerCase()) ?? '#', m[1]]);
+  for (const [match] of text.replace(MARKDOWN, (whole, shown, target) => (target ? ' ' : whole)).matchAll(BARE)) {
     // A closing bracket belongs to the address only if the address opened one.
-    found.push([link.includes('(') ? link : link.replace(/(?<!\))\)+$/, ''), '']);
+    const signs = match.includes('(') ? /(?<![.,;:!?\]}'*_~‘’`|])[.,;:!?\]}'*_~‘’`|]+$/ : /(?<![.,;:!?\]}'*_~‘’`|)])[.,;:!?\]}'*_~‘’`|)]+$/;
+    found.push([match.replace(signs, ''), '']);
   }
-  return found.map(([link, shown]) => checkLink(link, shown, blocked));
+  return found.filter(([link]) => !OWN_SITE.test(link)).map(([link, shown]) => checkLink(link, shown, blocked));
 }

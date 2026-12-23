@@ -1,8 +1,8 @@
 """
 List the links of one message and say what each one shows about where it goes.
 
-Rung N0. It reads plain text and Markdown links and opens nothing: no request
-leaves your server. Each host is looked up, with its parent domains, in a set of
+Rung N0. It reads plain text and Markdown links, "[text](target)" or "[text][label]"
+with its definition, and opens nothing: no request leaves your server. Each host is looked up, with its parent domains, in a set of
 lowercase host names that you load from a blocklist. Then two signals are read in
 the link itself: text before an "@", and a visible text naming another site. A
 Markdown link whose target is not a web page is reported too. The first match
@@ -16,7 +16,7 @@ name.
 
 "unreadable" is a link to hold, not a safe one. It covers an IP address written as
 anything but four plain decimal numbers ("3221225985", "192.0.2.001", IPv6) and a
-name with a sign before its last dot, such as an emoji. A sign after the last dot, a
+name with a sign before its last dot, such as an emoji, or far too long for a host. A sign after the last dot, a
 curly quote or a dash, is left out of the host.
 
 "no-signal" means nothing here saw anything, not that the link is safe: a page
@@ -32,6 +32,11 @@ name is part of the path. A bare name under a rarer ending, such as "bank.shop",
 not compared. Honest text that names a site other than its target is reported all
 the same: a product called "ASP.NET", "our review of orange.fr", a brand that owns
 two domains, a newsletter link rewritten for click counting.
+
+In Markdown, a text of more than 500 characters, brackets nested more than once, and
+a sign or an escape inside a name, such as "www.ban*k*.example", are not undone: the
+target is listed, but the text is not compared with it. A link by reference gives a
+report for its text, one for its definition, and one for an address in its text.
 
 A file name such as "README.md" is listed as a link: it looks like a country ending.
 Without "http://" or "www.", an address is found only if it is a name:
@@ -51,17 +56,23 @@ from urllib.parse import unquote
 
 MAX_MESSAGE = 20000
 # Characters a reader never sees: soft hyphen, zero-width and direction marks, variation selectors.
-INVISIBLE = dict.fromkeys([0xAD, 0x34F, *range(0x200B, 0x2010), *range(0x202A, 0x202F),
-                           *range(0x2060, 0x2070), *range(0xFE00, 0xFE10), 0xFEFF])
-MARKDOWN = re.compile(r"\[([^\[\]]{0,500})\]\(\s{0,5}<?(?=([^\s)>]{1,2000}))\2[^)\n]{0,200}\)")
-# Not inside an e-mail address, nor in the middle of a name.
-NAME = r"(?<![\w@])(?<!\w[.-])(?<!\w--)(?:[^\W_][\w-]{0,62}\.){1,10}"
+INVISIBLE = re.compile("[\u00AD\u034F\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFE00-\uFE0F\uFEFF]")
+# Visible text, where brackets may hold brackets once: no link inside.
+TEXT = r"(?:[^\[\]]|\[[^\[\]]{0,500}\](?!\()){0,500}"
+# [text](target), [text][label], or a label alone. A label is looked up in the definitions.
+MARKDOWN = re.compile(rf"\[({TEXT})\](?:\(\s{{0,5}}<?(?=([^\s)>]{{1,2000}}))\2[^)\n]{{0,200}}\)"
+                      r"|\[([^\[\]]{0,500})\](?!\()|(?![\[(:]))")
+DEFINITION = re.compile(r"(?:^|[\r\n])[ >]{0,9}\[([^\[\]]{1,500})\]:\s{0,5}<?([^\s>]{1,2000})")
+# A target starting with "#" or a single "/" stays on your own site. A browser reads "\" as "/".
+OWN_SITE = re.compile(r"#|\.{0,2}/(?![/\\])|(?:mailto|tel):", re.I)
+# Not inside an e-mail address, nor in the middle of a name. "_" may open italics or bold.
+NAME = r"(?<![^\W_]|@)(?<!(?:[^\W_]|@)_)(?<!(?:[^\W_]|@)__)(?<!\w[.-])(?<!\w--)(?:[^\W_][\w-]{0,62}\.){1,10}"
 # An address ends where a sign such as a comma introduces the next one.
 REST = r"""(?:(?![^\w/=?&#%:.@+-](?:https?://|www\.))[^\s<>"«»“”])"""
-BARE = re.compile(rf"(?:https?://|(?<![\w@.-])www\.){REST}+"
-                  rf"|{NAME}[^\W\d_]{{2,24}}(?![\w@-])(?:[:/?#]{REST}*)?", re.I)
+BARE = re.compile(rf"(?:https?://|(?<![^\W_]|[@.-])www\.){REST}+"
+                  rf"|{NAME}[^\W\d_]{{2,24}}(?!_*[^\W_]|[@-])(?:[:/?#]{REST}*)?", re.I)
 SHOWN = re.compile(r"(?:https?://|www\.)[^\s<>]+|" + NAME
-                   + r"(?:com|net|org|fr|be|ch|ca|de|uk|io|co|info|gov|test|example)(?![\w@-])", re.I)
+                   + r"(?:com|net|org|fr|be|ch|ca|de|uk|io|co|info|gov|test|example)(?!_*[^\W_]|[@-])", re.I)
 # A host and what follows it, even without a dot ("localhost:3000/a") or with an IP address.
 PLAIN = re.compile(r"(?<![\w.-])([a-z0-9_.-]+)[:/?#]\S*", re.I)
 
@@ -85,11 +96,12 @@ def parse(link):
     """(has_at, host) of a web address, or None. A sign stuck after the host is left out."""
     rest = re.sub(r"^(https?:)?[/\\]*", "", link.strip(), flags=re.I).replace("\\", "/")
     _, at, place = re.split(r"[/?#]", rest, maxsplit=1)[0].rpartition("@")
-    place = unicodedata.normalize("NFKC", unquote(place).translate(INVISIBLE)).replace("。", ".")
-    # What is still encoded, or was badly encoded, is not guessed.
-    clear = not re.search("%|\N{REPLACEMENT CHARACTER}", place)
+    # A host has at most 253 characters: past 500, even encoded, it is not read.
+    place = unicodedata.normalize("NFKC", INVISIBLE.sub("", unquote(place if len(place) < 500 else "%"))).replace("。", ".")
     signs = "".join(char for char in place if unicodedata.category(char)[0] not in "LMN")
     *parents, last = place.rstrip(signs).split(".")
+    # What is still encoded, or was badly encoded, is not guessed.
+    clear = not re.search("%|\N{REPLACEMENT CHARACTER}", place) and all(map(in_name, "".join(parents)))
     name, _, port = ".".join([*parents, "".join(takewhile(in_name, last))]).partition(":")
     try:
         host = ".".join(map(to_ascii, name.split(".")))
@@ -97,8 +109,7 @@ def parse(link):
             IPv4Address(host)  # raises unless it is four plain decimal numbers
     except ValueError:
         return None
-    readable = clear and all(map(in_name, "".join(parents))) and re.fullmatch(
-        r"([a-z0-9_-]{1,63}\.)*[a-z0-9_-]{1,63}:[0-9]{0,5}", f"{host}:{port}")
+    readable = clear and re.fullmatch(r"([a-z0-9_-]{1,63}\.)*[a-z0-9_-]{1,63}:[0-9]{0,5}", f"{host}:{port}")
     return (at == "@", host) if readable and int(port or 0) < 65536 else None
 
 
@@ -112,7 +123,7 @@ def elsewhere(address, host):
 
 def shows_another(shown, host):
     """True when the visible text names another site. What follows an address is its path, not a site."""
-    shown = PLAIN.sub(lambda m: " " if m[1].lower() == host else m[0], shown)
+    shown = PLAIN.sub(lambda m: " " if m[1].strip("_").lower() == host else m[0], shown)
     return any(elsewhere(m, host) and (named := SHOWN.search(m)) and elsewhere(named[0], host) for m in BARE.findall(shown))
 
 
@@ -126,8 +137,7 @@ def check_link(link, shown, blocked):
     has_at, host = parse(link) or (False, None)
     if host is None:
         return report("unreadable", "not-a-readable-address")
-    labels = host.split(".")
-    if any(".".join(labels[i:]) in blocked for i in range(len(labels))):
+    if any(host[m.end():] in blocked for m in re.finditer(r"^|\.", host)):
         return report("blocked", "on-your-blocklist", host)
     if has_at:
         return report("suspect", "text-before-at-sign", host)
@@ -137,16 +147,15 @@ def check_link(link, shown, blocked):
 
 
 def check_message(message, blocked=frozenset()):
-    """One report per link found. A message over the cap is not read at all: hold it."""
+    """One report per target or address found. A message over the cap is not read at all: hold it."""
     if len(message) > MAX_MESSAGE:
         return [{"link": "", "host": None, "decision": "unreadable", "reason": "message-too-long"}]
     # Otherwise a decomposed accent or an invisible character cuts a name in two.
-    message = unicodedata.normalize("NFKC", message.translate(INVISIBLE))
-    # A target starting with "#" or a single "/" stays on your own site.
-    found = [(m[2], m[1]) for m in MARKDOWN.finditer(message)
-             if not re.match(r"#|\.{0,2}/(?!/)|(mailto|tel):", m[2], re.I)]
-    for m in BARE.finditer(MARKDOWN.sub(" ", message)):
-        link = m[0].rstrip(".,;:!?]}'*_‘’`|")
-        # A closing bracket belongs to the address only if the address opened one.
-        found.append((link if "(" in link else link.rstrip(")"), ""))
-    return [check_link(link, shown, blocked) for link, shown in found]
+    message = unicodedata.normalize("NFKC", INVISIBLE.sub("", message))
+    # Of two definitions with the same label, the first counts.
+    targets = {label.lower(): target for label, target in reversed(DEFINITION.findall(message))}
+    found = [(m[2] or targets.get((m[3] or m[1]).lower(), "#"), m[1]) for m in MARKDOWN.finditer(message)]
+    # A closing bracket belongs to the address only if the address opened one.
+    found += [(link.rstrip(".,;:!?]}'*_~‘’`|" + ("" if "(" in link else ")")), "")
+              for link in BARE.findall(MARKDOWN.sub(lambda m: " " if m[2] else m[0], message))]
+    return [check_link(link, shown, blocked) for link, shown in found if not OWN_SITE.match(link)]

@@ -95,3 +95,17 @@ Latence « <1 ms », médiane de quinze appels, en millisecondes :
 | 20 000 caractères, liens partout | 3,054 | 0,696 |
 
 La classe tient jusqu'à quelques milliers de caractères ; la docstring dit qu'au plafond la lecture est plus longue.
+
+## Après la troisième lecture, 23 décembre 2026
+
+| Où | Affirmation | Statut | Test |
+|---|---|---|---|
+| docstring | un signe Markdown collé (« _ », « __ », « * », « ~~ ») ne cache pas l'hôte | démontrée | test_un_signe_markdown_colle_ne_cache_pas_l_hote |
+| docstring | liens par référence, crochets doublés, un résultat pour chaque partie | démontrée | test_les_liens_markdown_par_reference_et_a_crochets_doubles |
+| docstring | texte de plus de 500 caractères, crochets imbriqués plus d'une fois, signe au milieu d'un nom : non comparés | démontrée | test_limites_du_markdown |
+
+- Une cible comme « /\evil.test » est lue comme un navigateur la lit, et sort « blocked ».
+- Un hôte de plus de 500 caractères sort « unreadable » au lieu de « no-signal ».
+- Les 80 écritures honnêtes et trompeuses de la reprise rendent exactement les mêmes réponses qu'avant.
+- 40 000 messages tirés de fragments Markdown, et les 70 000 précédents : aucun écart entre Python et JavaScript.
+- Latence : 5 210 caractères et vingt liens, médiane 0,761 ms en Python et 0,134 ms en JavaScript. Messages hostiles au plafond : moins d'une demi-seconde.
