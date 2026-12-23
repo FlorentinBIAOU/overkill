@@ -19,29 +19,29 @@
 | 13 | `remove-location-from-a-photo-before-posting` | S | en ligne | 7629c85 | N0, JPEG : ne garder que l'image et l'orientation |
 | 14 | `spot-a-domain-name-imitating-yours` | S | en ligne | 62afbd0 | N0, comparaison après rabattement des sosies |
 | 15 | `know-which-ai-bots-your-site-lets-in` | S | en ligne | cf80f2f | N0, RFC 9309 et table datée de vingt robots |
-| 16 | `spot-an-instruction-trying-to-hijack-an-ai` | O | acceptée | 033efd3 | N2, petit classifieur hébergé, français et anglais |
+| 16 | `spot-an-instruction-trying-to-hijack-an-ai` | O | en ligne | 033efd3 | N2, petit classifieur hébergé, français et anglais |
 | 17 | `detect-scam-links-in-messages` | S | acceptée | f6f642f | N0, liste de blocage et signaux lus dans le lien ; reprise après deux refus, acceptée par un relecteur neuf |
-| 18 | `find-personal-data-in-a-spreadsheet` | S | acceptée | 4e7ed0b | N2, règles par colonne, puis Presidio hébergé pour les noms |
+| 18 | `find-personal-data-in-a-spreadsheet` | S | en ligne | 4e7ed0b | N2, règles par colonne, puis Presidio hébergé pour les noms |
 | 19 | `block-abusive-login-attempts` | S | en ligne | b4a0173 | N0, trois compteurs, vérification sans blocage du compte |
 | 20 | `check-a-bot-is-who-it-claims-to-be` | S | en ligne | 6d65b92 | N0, DNS inverse puis direct, listes d'adresses publiées |
 | 21 | `limit-the-files-an-ai-agent-can-read` | S | en ligne | 031113a | N0, chemin résolu puis comparé au dossier autorisé |
-| 22 | `limit-the-addresses-an-ai-agent-can-call` | O | acceptée | 98def21 | N0, liste d'hôtes, adresses publiques, connexion à l'adresse contrôlée |
+| 22 | `limit-the-addresses-an-ai-agent-can-call` | O | en ligne | 98def21 | N0, liste d'hôtes, adresses publiques, connexion à l'adresse contrôlée |
 | 23 | `stop-an-ai-agent-going-in-circles` | S | acceptée | 6b1c14b | N0, appels et résultats répétés, cycles courts, plafond ; reprise après deux refus, acceptée par un relecteur neuf |
 | 24 | `display-an-ai-answer-without-running-it` | S | en ligne | 2d3eb70 | N0, liste fermée de balises et d'hôtes, assainisseur établi |
 | 25 | `avoid-paying-twice-for-the-same-ai-question` | O | en ligne | 4b02890 | N0, clé exacte sur la demande entière, par utilisateur |
-| 26 | `route-a-request-to-the-smallest-model-that-can-handle-it` | O | acceptée | 7ba7855 | N0, table tâche → modèle mesurée sur des réponses notées |
-| 27 | `detect-ai-generated-text` | O | acceptée | 267529c | N0, traces laissées par un assistant, sans accuser personne |
-| 28 | `find-where-a-quoted-passage-comes-from` | S | acceptée | f08c497 | N0, recherche exacte puis alignement mot à mot |
+| 26 | `route-a-request-to-the-smallest-model-that-can-handle-it` | O | en ligne | 7ba7855 | N0, table tâche → modèle mesurée sur des réponses notées |
+| 27 | `detect-ai-generated-text` | O | en ligne | 267529c | N0, traces laissées par un assistant, sans accuser personne |
+| 28 | `find-where-a-quoted-passage-comes-from` | S | en ligne | f08c497 | N0, recherche exacte puis alignement mot à mot |
 | 29 | `check-dependencies-for-known-vulnerabilities` | S | en ligne | 2ced28a | N0, interrogation d'OSV par nom et version |
-| 30 | `check-you-are-allowed-to-use-a-library` | S | acceptée | 580e579 | N0, expression SPDX confrontée à la liste de l'équipe |
-| 31 | `keep-dated-proof-of-your-work` | O | acceptée | 21b493c | N0, horodatage RFC 3161 de l'empreinte |
-| 32 | `check-a-configuration-before-deployment` | S | acceptée | 0437175 | N0, règles sur .env, INI, YAML et JSON, sans recopier de valeur |
-| 33 | `decide-whether-a-change-needs-human-review` | S | acceptée | 3692596 | N0, relire par défaut, ne dispenser que des documents listés |
-| 34 | `turn-a-question-into-a-database-query` | O | acceptée | 4586941 | N3, questions prévues, puis requête écrite par un modèle et contrôlée |
-| 35 | `screen-uploaded-files-for-malware` | S | acceptée | 8b55ec0 | N0, macros et archives piégées refusées, puis ClamAV |
-| 36 | `block-disposable-email-addresses` | S | acceptée | b5882f4 | N0, liste publique datée, sous-domaines, alias épargnés |
+| 30 | `check-you-are-allowed-to-use-a-library` | S | en ligne | 580e579 | N0, expression SPDX confrontée à la liste de l'équipe |
+| 31 | `keep-dated-proof-of-your-work` | O | en ligne | 21b493c | N0, horodatage RFC 3161 de l'empreinte |
+| 32 | `check-a-configuration-before-deployment` | S | en ligne | 0437175 | N0, règles sur .env, INI, YAML et JSON, sans recopier de valeur |
+| 33 | `decide-whether-a-change-needs-human-review` | S | en ligne | 3692596 | N0, relire par défaut, ne dispenser que des documents listés |
+| 34 | `turn-a-question-into-a-database-query` | O | en ligne | 4586941 | N3, questions prévues, puis requête écrite par un modèle et contrôlée |
+| 35 | `screen-uploaded-files-for-malware` | S | en ligne | 8b55ec0 | N0, macros et archives piégées refusées, puis ClamAV |
+| 36 | `block-disposable-email-addresses` | S | en ligne | b5882f4 | N0, liste publique datée, sous-domaines, alias épargnés |
 | 37 | `detect-fraudulent-payment-attempts` | O | acceptée | 625d9c3 | N0, quatre comptes sur la dernière heure, qui demandent une vérification |
-| 38 | `blur-faces-in-photos` | O | acceptée | 13d78e0 | N2, YuNet hébergé, puis aplat noir |
+| 38 | `blur-faces-in-photos` | O | en ligne | 13d78e0 | N2, YuNet hébergé, puis aplat noir |
 | 39 | `filter-out-bot-traffic-from-logs` | S | acceptée | 615ad23 | N0, noms déclarés puis conduites, pour une statistique juste |
 | 40 | `transcribe-a-meeting-recording` | O | à faire |  |  |
 | 41 | `answer-questions-from-an-internal-knowledge-base` | O | à faire |  |  |
