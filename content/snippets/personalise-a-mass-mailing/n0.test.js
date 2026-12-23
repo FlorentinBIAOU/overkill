@@ -1,0 +1,148 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { prepare } from './n0.js';
+
+const SUJET = '{{prénom}}, votre reçu';
+const TEXTE = 'Bonjour {{prénom}},\nVotre reçu de {{montant}} à {{ville}}.';
+const NOMS = ['prénom', 'nom'];
+const ligne = (plus = {}) => ({
+  email: 'camille.roux@example.com', 'prénom': 'Camille', nom: 'Roux',
+  ville: 'Boulogne-Billancourt', montant: '12,50 €', ...plus,
+});
+const envoi = (lignes, options = {}) => prepare(lignes, { subject: SUJET, text: TEXTE, names: NOMS, ...options });
+const raisons = (lignes, options) => envoi(lignes, options).held.map((h) => h.reason);
+const un = (plus) => envoi([ligne(plus)]).ready[0];
+const car = (n) => String.fromCodePoint(n);
+
+test('entrée banale', () => {
+  const message = un();
+  assert.equal(message.to, 'camille.roux@example.com');
+  assert.equal(message.subject, 'Camille, votre reçu');
+  assert.equal(message.text, 'Bonjour Camille,\nVotre reçu de 12,50 € à Boulogne-Billancourt.');
+  assert.deepEqual(message.warnings, []);
+  assert.equal('html' in message, false);
+});
+
+test('point de rupture : une raison sociale dans la colonne prénom', () => {
+  const societe = un({ 'prénom': 'Boulangerie Martin' });
+  assert.ok(societe.text.startsWith('Bonjour Boulangerie Martin,'));
+  assert.deepEqual(societe.warnings, []);
+  assert.ok(un({ 'prénom': 'M. Paul' }).text.startsWith('Bonjour M. Paul,'));
+  assert.deepEqual(raisons([ligne({ 'prénom': '' })]), ['no usable value: prénom']);
+});
+
+test('un champ vide est retenu', () => {
+  for (const vide of ['', '   ', null, undefined, '-', '?', car(0x200b), car(0xa0), '#N/A', 'NULL', 'n/a', '#REF!']) {
+    assert.deepEqual(raisons([ligne({ 'prénom': vide })]), ['no usable value: prénom']);
+  }
+});
+
+test('le repli vaut pour une case vide, jamais pour une colonne absente', () => {
+  const fallbacks = { 'prénom': 'à vous' };
+  const message = envoi([ligne({ 'prénom': '' })], { fallbacks }).ready[0];
+  assert.ok(message.text.startsWith('Bonjour à vous,'));
+  assert.deepEqual(message.warnings, ['fallback used: prénom']);
+  const { 'prénom': _, ...sans } = ligne();
+  assert.deepEqual(raisons([sans], { fallbacks }), ['no column: prénom']);
+});
+
+test('les autres raisons', () => {
+  assert.deepEqual(raisons([ligne({ email: '' })]), ['not a single email address']);
+  assert.deepEqual(raisons([{ 'prénom': 'Li' }]), ['no column: email']);
+  assert.deepEqual(raisons([Object.fromEntries(Object.keys(ligne()).map((k) => [k, '']))]), ['empty row']);
+  assert.deepEqual(raisons([ligne({ __parsed_extra: ['12'] })]), ['more cells than columns']);
+  assert.deepEqual(raisons([ligne({ montant: 12.5 })]), ['value is not text: montant']);
+});
+
+test('une adresse unique et nue', () => {
+  for (const email of [
+    'marie@example.com, luc@example.com', 'marie@example.com;luc@example.com',
+    'Camille <camille@example.com>', 'camille@example', 'camille@example.com.',
+    'camille@exa' + car(0x200b) + 'mple.com', 'a@example.com\nBcc: b@example.com', 'email',
+  ]) {
+    assert.deepEqual(raisons([ligne({ email })]), ['not a single email address'], email);
+  }
+});
+
+test('une adresse présente deux fois retient les deux lignes', () => {
+  const resultat = envoi([ligne(), ligne({ email: ' Camille.Roux@Example.com ', 'prénom': 'Luc' }), ligne({ email: 'li@example.com' })]);
+  assert.deepEqual(resultat.ready.map((m) => m.row), [3]);
+  assert.deepEqual(resultat.held, [
+    { row: 1, reason: 'address on several rows' },
+    { row: 2, reason: 'address on several rows' },
+  ]);
+});
+
+test('un texte mal décodé est retenu', () => {
+  for (const casse of ['InÃ¨s', 'Ren' + car(0xfffd), 'Lâ€™Aigle', 'Ã‰lodie']) {
+    assert.deepEqual(raisons([ligne({ 'prénom': casse })]), ['wrongly decoded value: prénom']);
+  }
+});
+
+test("les accents et le fichier venu d'Excel", () => {
+  const nfd = 'Ines' + car(0x300);
+  assert.ok(un({ 'prénom': nfd }).text.startsWith('Bonjour ' + nfd.normalize('NFC')));
+  assert.deepEqual(un({ 'prénom': 'SÃO' }).warnings, ['all capitals or all lower case: prénom']);
+  const bom = { [car(0xfeff) + 'email']: 'li@example.com', 'prénom ': 'Li\r\n', nom: 'Na', ville: 'Lyon', montant: '3 €' };
+  assert.equal(envoi([bom], { subject: SUJET + '\r\n' }).ready[0].subject, 'Li, votre reçu');
+});
+
+test('capitales et particules signalées sans être recasées', () => {
+  const message = envoi([ligne({ 'prénom': 'JEAN', nom: 'de la tour' })], { text: '{{prénom}} {{nom}}, {{ville}} {{montant}}' }).ready[0];
+  assert.ok(message.text.startsWith('JEAN de la tour,'));
+  assert.deepEqual(message.warnings, ['all capitals or all lower case: prénom', 'all capitals or all lower case: nom']);
+  for (const intact of ['de La Tour', 'McDonald', 'L', '张伟']) {
+    assert.deepEqual(un({ 'prénom': intact }).warnings, []);
+  }
+});
+
+test("le HTML est échappé et le texte ne l'est pas", () => {
+  const message = envoi([ligne({ 'prénom': '<b>Zoé & "Lu"\'' })], { html: '<p>Bonjour {{prénom}}</p>' }).ready[0];
+  assert.equal(message.html, '<p>Bonjour &lt;b&gt;Zoé &amp; &quot;Lu&quot;&#x27;</p>');
+  assert.ok(message.text.startsWith('Bonjour <b>Zoé & '));
+});
+
+test('un champ en tête de lien doit être une adresse web', () => {
+  const html = '<a href="{{lien}}">Mon reçu</a>';
+  assert.deepEqual(raisons([ligne({ lien: 'javascript:alert(1)' })], { html }), ['link is not http(s): lien']);
+  assert.deepEqual(raisons([ligne({ lien: 'https://example.com/r/1' })], { html }), []);
+  const script = envoi([ligne({ 'prénom': 'alert(1)' })], { html: '<a onclick={{prénom}}>x</a>' }).ready[0];
+  assert.equal(script.html, '<a onclick=alert(1)>x</a>');
+});
+
+test("pas de saut de ligne dans l'objet", () => {
+  for (const saut of ['\n', '\r', '\t', car(0x2028), car(0x85)]) {
+    assert.deepEqual(raisons([ligne({ 'prénom': 'Li' + saut + 'Bcc: x@example.com' })]), ['line break or control character in subject']);
+  }
+  assert.ok(un({ ville: 'Lyon\r\nCedex 3' }).text.endsWith('à Lyon\nCedex 3.'));
+});
+
+test('les prénoms Nan et None ne sont pas des marqueurs', () => {
+  for (const prenom of ['Nan', 'None', 'Na']) assert.ok(un({ 'prénom': prenom }).text.startsWith(`Bonjour ${prenom},`));
+});
+
+test('un gabarit illisible est refusé, le CSS passe', () => {
+  for (const text of ['Bonjour {prénom},', 'Bonjour {{prénom | upper}},', 'Bonjour {{prénom},', 'Bonjour {{}},']) {
+    assert.throws(() => envoi([ligne()], { text }), /unreadable placeholder in template/);
+  }
+  const css = '<style>@media print{p{color: red}}</style>';
+  assert.equal(envoi([ligne()], { html: css }).ready[0].html, css);
+});
+
+test('le verdict : un seul texte à relire pour mille destinataires', () => {
+  const lignes = Array.from({ length: 1000 }, (_, i) =>
+    ligne({ email: `p${i}@example.com`, 'prénom': `Prenom${i}`, ville: `Ville${i}`, montant: `${i} €` }));
+  const motifs = new Set(envoi(lignes).ready.map((message, i) =>
+    ['prénom', 'montant', 'ville'].reduce((texte, champ) => texte.replace(lignes[i][champ], '_'), message.text)));
+  assert.equal(motifs.size, 1);
+});
+
+test('production : vide, énorme et hostile', () => {
+  assert.deepEqual(envoi([]), { ready: [], held: [] });
+  const lignes = Array.from({ length: 100_000 }, (_, i) => ligne({ email: `p${i}@example.com` }));
+  lignes.push(ligne({ email: 'a@' + 'a.'.repeat(100_000) + '@' }), ligne({ 'prénom': 'a' + ' '.repeat(200_000) + 'b' + '{'.repeat(200_000) }));
+  const debut = performance.now();
+  const resultat = envoi(lignes);
+  assert.ok(performance.now() - debut < 30_000);
+  assert.equal(resultat.ready.length + resultat.held.length, lignes.length);
+});

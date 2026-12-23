@@ -1,0 +1,29 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+# Une clé par niveau quand les deux langages disent la même chose, une clé par
+# fichier — « n0.js » — quand ils diffèrent. Le code, lui, n'est pas traduit.
+
+n0: |
+  Préparer un message par destinataire à partir d'un gabarit et d'un tableau.
+  Rien n'est envoyé.
+
+  Niveau N0. Déterministe, sans dépendance. Un outil de gabarit remplit les
+  trous ; le travail est de décider quelles lignes ne doivent pas partir.
+  Chaque ligne finit dans « ready » ou dans « held » avec une raison, la
+  première rencontrée. Les raisons nomment la colonne, jamais la valeur : le
+  rapport peut se journaliser.
+
+  Un repli s'applique à une case vide, jamais à une colonne absente : une
+  colonne mal orthographiée enverrait sinon le repli à tout le monde. Une case
+  sans lettre ni chiffre (« - », « ? »), ou qui ne porte qu'un marqueur de
+  tableur ou d'export (« #N/A », « NULL »), compte pour vide. Toutes les lignes qui
+  partagent une adresse sont retenues. Les noms ne sont pas recasés : ceux
+  listés dans « names » sont seulement signalés quand ils sont tout en capitales
+  ou tout en minuscules. Toute valeur doit être du texte : formatez vous-même
+  les montants et les dates.
+
+  Dans la partie HTML les valeurs sont échappées, et un champ qui ouvre un href
+  ou un src, avec ou sans guillemets, doit être un lien http(s). Cela ne couvre
+  pas un champ posé dans un script, un style, un gestionnaire d'événement ou un
+  attribut sans guillemets : tenez les champs hors de ces endroits. Lisez le
+  tableau avec votre lecteur, puis passez chaque message prêt à votre
+  bibliothèque de courriel.
