@@ -1,0 +1,58 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+# Le code, lui, n'est pas traduit.
+
+n0: |
+  Relever les fautes d'un texte avec LanguageTool, sur un serveur à vous.
+
+  Niveau N0. LanguageTool est le correcteur libre : un dictionnaire, et des
+  règles écrites à la main pour chaque langue. Il dit où, pourquoi, et propose
+  des remplacements. Il tourne sur votre machine, et le texte y reste :
+
+      java -cp languagetool-server.jar org.languagetool.server.HTTPServer --port 8081
+
+  Rien n'est corrigé d'office, pour deux raisons que les tests montrent. Le
+  dictionnaire ignore la plupart des noms africains et propose un mot courant à
+  la place : « Vidéo » pour « Kidjo ». Et une règle peut proposer la mauvaise
+  sortie : « Le client a rembourser », mis pour « a remboursé », ne reçoit que
+  « à rembourser », ce qui veut dire l'inverse. Une personne choisit, puis
+  `apply` écrit.
+
+  Donnez dans `names` les noms que vos textes emploient : personnes, villes,
+  marques, et les mots de votre pays. Ils ne sont plus signalés comme inconnus,
+  quelle que soit leur casse. Une règle de grammaire peut encore porter sur eux.
+  Dans les deux cas, l'orthographe d'un nom n'est pas vérifiée.
+
+  Une liste vide veut dire qu'aucune règle ne s'est déclenchée, pas que le texte
+  est juste : « La place sera attribuer demain » ne reçoit aucune remarque. Quand
+  le serveur n'a pas lu tout le texte, l'appel lève une erreur au lieu de rendre
+  une liste courte.
+
+  Le serveur public et gratuit de LanguageTool refuse les requêtes automatiques :
+  faites tourner le vôtre.
+
+n3: |
+  Corriger un texte avec un modèle généraliste, et comparer avant d'accepter.
+
+  Niveau N3. Le modèle rend un texte entier et ne dit pas ce qu'il a changé. Le
+  code le retrouve : il aligne les deux versions mot à mot et liste chaque
+  changement avec sa place dans votre texte. Celui qui ne touche que les lettres
+  d'un mot est appliqué. Celui qui touche un nombre, un mot à majuscule ou le
+  nombre de mots, ou qui remplace la moitié des lettres d'un mot, attend une
+  personne : il est listé avec son motif, et vos mots restent. Une phrase peut
+  donc revenir à moitié corrigée.
+
+  Aucun résultat de cette page ne vient d'un modèle : les tests le remplacent par
+  un double, et prouvent la comparaison, pas la qualité des corrections.
+
+  Ce que cela n'attrape pas :
+
+  - une faute que le modèle a laissée. Rien dans la réponse ne la désigne ;
+  - un petit changement qui modifie le sens : « je viendrai » et « je viendrais »
+    sont à une lettre l'un de l'autre, « six » et « dix » aussi. Il est appliqué,
+    et un changement de ponctuation l'est également. Lisez la liste.
+
+  Les espaces, les retours à la ligne et la forme des apostrophes restent les
+  vôtres. Les places sont comptées en caractères en Python et en unités UTF-16 en
+  JavaScript : un emoji compte pour un dans l'un, pour deux dans l'autre. Un
+  texte au-delà de MAX_CHARACTERS est refusé avant l'appel : envoyez-le section
+  par section.
