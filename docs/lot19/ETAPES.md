@@ -48,7 +48,7 @@
 | 42 | `extract-structured-data-from-a-resume` | O | brouillon | 6c9bf95 | N0, coordonnées par motif et texte rangé sous ses titres ; deux refus : sur un CV en deux colonnes où trois employeurs sont imprimés comme des titres, « EXPÉRIENCE » et « FORMATION » ne sont plus reconnues et les postes se mêlent à la colonne voisine. Piste dans l'avis |
 | 43 | `reconcile-a-bank-statement-with-a-ledger` | S | acceptée | 5f41214 | N0, centimes exacts, fenêtre de dates, référence citée ; groupes proposés, ambiguïtés signalées |
 | 44 | `read-a-barcode-from-a-photo` | S | acceptée | e00c2af | N0, lignes de balayage EAN-13 et clé de contrôle ; ZXing-C++ cité, non exécuté |
-| 45 | `fix-spelling-and-grammar` | O | à faire |  |  |
+| 45 | `fix-spelling-and-grammar` | O | écrite | 14c3fac | N0, LanguageTool hébergé et liste de noms propres ; il signale, une personne choisit |
 | 46 | `write-alt-text-for-images` | O | à faire |  |  |
 | 47 | `gauge-the-sentiment-of-a-customer-review` | S | écrite | 3c4402f | N0, la note en étoiles d'abord, puis une courte liste de mots avec négation ; mitigé ou inconnu dits comme tels |
 | 48 | `personalise-a-mass-mailing` | S | à faire |  |  |
@@ -100,3 +100,4 @@
 - Fiche 45 : le rédacteur avait lancé des sous-agents pour répondre à la place d'une API de modèle. Arrêté : le plafond de trois agents ne le permet pas, et une réponse d'agent n'est pas une mesure que le lecteur peut refaire. Aucun chiffre tiré de ces réponses n'est publié. Les consignes suivantes interdisent les sous-agents.
 - Fiche 42 : second refus, donc brouillon, comme le veut la règle. Les cinq premiers motifs sont levés ; la correction des titres casse un cas ordinaire qui sortait juste avant. L'avis donne la piste de correction.
 - Fiche 47 : le mode de permission a refusé à l'agent l'installation de VADER-fr, TextBlob-fr et pyarrow, et le téléchargement du corpus Allociné. Rien n'a été contourné : la fiche dit que ces outils n'ont pas été essayés.
+- Fiche 45 : le mode de permission a refusé à l'agent la mesure de `gector-bert-fr` (N2). Rien n'a été contourné : le niveau est fermé sans mesure, et la fiche le dit. Verdict N0 faute de preuve pour recommander un modèle.
