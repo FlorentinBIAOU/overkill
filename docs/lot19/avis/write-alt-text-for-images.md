@@ -1,4 +1,4 @@
-REFUSÉE
+ACCEPTÉE
 
 ## Motifs
 
@@ -32,3 +32,18 @@ Entrée : `<A HREF="/port"><IMG SRC="/port1.jpg" ALT="Le port de Sète" WIDTH="3
 - Une clôture ```JSON en capitales, ou un accent grave dans le texte, fait échouer les trois appels. Une marque d'ordre des octets devant la réponse est refusée en Python et acceptée en JavaScript.
 - `<img>` écrit dans `<textarea>`, `<title>` ou `<template>` : compté en Python, ignoré en JavaScript.
 - « P1020304 », nom d'appareil photo, ressort `unchecked`.
+
+## Seconde lecture
+
+ACCEPTÉE
+
+Lu à `df3efb7`. Code d'avant et d'après comparés sur 56 fragments et sur les 15 pages publiques de la première lecture ; aucun écart entre Python et JavaScript.
+
+- Motif 1 levé : « Airbus », « France » et « Paris », seuls ou dans un lien, ressortent `unchecked` avec « the text is also the name of the file and was not compared with the picture ».
+- Les mauvais textes restent signalés : `IMG_0412` et `DSC_8053` donnent `describe`, ou `name the link` dans un lien, avec une raison devenue juste. `banner-2`, égal à son fichier, ressort `unchecked` : le texte n'est plus rejeté, mais la raison signale l'égalité, et la docstring donne ce cas (« plage-2 »).
+- Motif 2 levé : attributs en capitales ou en casse mêlée, attribut écrit deux fois, lien, bouton et pixel sont lus pareil dans les deux langages.
+- Témoins tenus : `logo-airbus.svg`, légende répétée, image cachée, texte de lien, SVG compté. `img` dans `textarea`, `title` ou `template` n'est plus compté.
+- Sur les pages publiques, les décisions changées sont justes ou attendues : « W3C » gardé, noms de fichiers du site de la Linux Foundation passés à `unchecked` avec leur raison.
+- Docstrings et `doc.fr.yaml` disent la même chose. Tests verts.
+
+Remarque, sans refus : « P2000 », qui peut être une référence de produit, est signalé comme nom automatique ; la docstring dit qu'un signalement est une question.

@@ -1,4 +1,4 @@
-REFUSÉE
+ACCEPTÉE
 
 ## Motifs
 
@@ -34,3 +34,16 @@ Correction possible : dire que `skip` vaut pour une fermeture exceptionnelle et 
 - Un historique arrêté en 2020 répond `ok` : le code ne sait pas quel jour on est. La docstring demande un historique jusqu'à hier, sans dire que ce n'est pas contrôlé.
 - Un seul soir à stock négatif, ou un jour à ventes nettes négatives (retour), rend `bad_data` pour tout l'article, avec une raison qui n'indique pas la ligne.
 - « il tenait quatorze » : le code rend 13,3 jours, le rayon se vide au cours du quatorzième.
+
+## Seconde lecture
+
+ACCEPTÉE
+
+Lu à `43e091e`. Code d'avant et d'après comparés sur 24 cas choisis et 6 000 séries tirées au hasard, de zéro à deux décimales, avec ou sans jour fermé.
+
+- Motif 1 levé : magasin fermé le week-end, jours marqués `skip`, stock 36, commande dans 8 jours : `ok`, 3,57 par jour, 10 jours. Avec un stock de 40 : 11,2 jours. Sur 500 séries, marquer les jours fermés ou les laisser à zéro donne la même sortie, au nombre de jours utilisables près.
+- Voisins justes : fermeture le lundi, jour férié en plus du week-end, rayon vide pendant la fermeture, vacances de deux ou trois semaines, promotion marquée chaque samedi, historique de 28 ou 42 jours.
+- Motif 2 levé : aucun écart entre Python et JavaScript sur les 6 000 séries ; 0,7 kg par jour donne 10 jours dans les deux.
+- Commerce ouvert tous les jours, 3 000 séries : rythme, point de commande et jours de stock identiques, sauf deux derniers chiffres désormais mieux arrondis. Huit statuts changent entre `ok` et `short_before_delivery`, quatre dans chaque sens, parce que l'attente d'une commande s'additionne avec les ventes de chaque jour de la semaine ; la docstring le dit. À ventes constantes, rien ne change.
+- Un stock de 29 face à trente ventes à venir est maintenant signalé ; un stock de 30 reste `ok`.
+- « le quatorzième jour » est juste (40 / 3 = 13,3). `bad_line` donne le bon rang. Français et anglais concordent, docstrings et `doc.fr.yaml` compris. Tests verts, latence toujours sous la milliseconde.

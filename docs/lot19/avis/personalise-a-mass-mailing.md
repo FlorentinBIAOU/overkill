@@ -42,3 +42,36 @@ Témoin : `LÃ¦titia` est retenu.
 - Un gabarit `{{{prénom}}}`, écriture normale de Mustache, donne « Bonjour {Zoé}, » au lieu d'être refusé.
 - « Ren?e » et « NaN » partent sans avertissement.
 - L'adresse `a..b@ex.fr` est acceptée.
+
+## Seconde lecture
+
+REFUSÉE
+
+Lu à `279b9d1`. Code d'avant et d'après comparés sur 133 appels ; aucun écart entre Python et JavaScript. Tests verts.
+
+### Ce qui reste : un effet de la correction
+
+**Une référence qui commence par « # » est prise pour une erreur de tableur.** Le motif accepte tout « # » suivi d'un mot avec un souligné (`#\S+_\S+`), et tout « # » suivi d'une lettre et terminé par « ! » ou « ? ». Ces lignes partaient justes avant la correction. Même sortie dans les deux langages, colonne ville du gabarit d'essai.
+
+| Entrée | Avant | Sortie obtenue | Sortie attendue |
+|---|---|---|---|
+| `#CMD_2026_001` | prêt | retenu, « no usable value: ville » | prêt : c'est un numéro de commande |
+| `#ORD_1042` | prêt | retenu, même raison | prêt |
+| `#NOEL2026!` | prêt | retenu, même raison | prêt : c'est un code promotionnel |
+
+La raison est fausse (R14) : la case porte une valeur. Avec un repli déclaré, la référence serait remplacée par le repli, avec le seul avertissement « fallback used ». La docstring parle d'« une erreur de tableur en français ou en anglais », ce que ces valeurs ne sont pas. Témoins : `#1042`, `#A-1042` et `#merci` passent.
+
+Correction possible : une liste fermée des erreurs connues, françaises et anglaises, au lieu d'une forme générale, avec ces entrées en témoins dans les tests.
+
+### Levé
+
+- Motif 1 : `#VALEUR!`, `#NOM?`, `#NOMBRE!`, `#NUL!`, `#NUM!`, `#CALC!`, `#PROPAGATION!` et `Err:502` sont retenus.
+- Motif 2 : `LÅ“titia`, `CÅ“ur` et « Nicolà » mal décodé sont retenus. Passent comme avant : Lœtitia, Łukasz, Nicolà, Åsa, Ângela, JOÃO, SEBASTIÃO, Nguyễn, Đặng, CAFÉ®, « SANTÉ », CHÂTEAU, 20 Å.
+- Motif 3 : `Dupont & Fils` donne `nom=Dupont%20%26%20Fils`. Lien entier, texte hors lien, attribut `title` et `mailto:` restent justes.
+- `{{{prénom}}}` est refusé, `a..b@ex.fr` et « Ren?e » sont retenus.
+- Latence : par message dans un envoi de mille, 0,02 ms pour un corps de 5 000 caractères et 0,1 ms pour 50 000, en Python, comme avant.
+- Phrases touchées : français et anglais concordent.
+
+### Remarques, sans refus
+
+- Dans `href="tel:{{téléphone}}"`, « +33612345678 » devient `tel:%2B33612345678`, alors que la forme normale d'un numéro international garde le « + ». Avant la correction il était intact. L'effet sur un téléphone n'a pas été essayé ; à corriger dans le même passage.
