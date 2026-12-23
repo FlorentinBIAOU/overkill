@@ -4,8 +4,8 @@ import { check, MAX_PERIOD, MAX_STEPS, REPEATS, VOLATILE } from './n0.js';
 
 // Aucun outil n'est appelé : les étapes sont des valeurs que check() lit.
 
-const MEME = 'the same call keeps giving the same result, apart from the values listed as volatile';
-const SUITE = 'the same calls and results keep coming back, apart from the values listed as volatile';
+const MEME = 'the same call keeps giving the same result, apart from colours, line ends and the values listed as volatile';
+const SUITE = 'the same calls and results keep coming back, apart from colours, line ends and the values listed as volatile';
 const PLAFOND = 'the step cap is reached';
 const RIEN = 'no repeat long enough at the end of the run';
 const VIDE = 'there is no step yet';
@@ -145,6 +145,11 @@ const MEME_ECHEC = {
   'valeur dans un objet': [{ exit_code: 1, duration_ms: 412, stdout: 'FAIL\n1 failed in 0.42s\n' }, { exit_code: 1, duration_ms: 398, stdout: 'FAIL\n1 failed in 0.39s\n' }, { exit_code: 1, duration_ms: 405, stdout: 'FAIL\n1 failed in 0.40s\n' }],
 };
 
+MEME_ECHEC['pytest en couleur'] = [2, 0, 9].map((n) => `\x1b[31m\x1b[1m1 failed\x1b[0m\x1b[31m in 0.4${n}s\x1b[0m`);
+MEME_ECHEC['Jest, ligne d’un test'] = [3, 4, 5].map((n) => `  ✕ total (${n} ms)`);
+MEME_ECHEC['Cargo dans un journal'] = [1, 2, 3].map((n) => `2026-12-22 22:04:0${n} ERROR 1 failed; finished in 0.0${n}s`);
+MEME_ECHEC['npm, installation'] = [2, 1, 3].map((n) => `added 12 packages, and audited 13 packages in ${n}s`);
+
 // Des résultats qui avancent : aucun ne doit être pris pour une répétition.
 const PROGRES = {
   'compte à rebours': ['pending, ready in 45s', 'pending, ready in 30s', 'pending, ready in 15s'],
@@ -170,6 +175,37 @@ const PROGRES = {
   'délai mesuré': ['latency 120 ms', 'latency 80 ms', 'latency 40 ms'],
   'clé suivante': ['running, 45s remaining', 'running, 30s remaining', 'running, 15s remaining'],
 };
+PROGRES['file, compte à rebours'] = [45, 30, 15].map((n) => `added to queue, starts in ${n}s`);
+PROGRES['prochain contrôle'] = [45, 30, 15].map((n) => `up to date, next check in ${n}s`);
+PROGRES['deux lignes'] = [45, 30, 15].map((n) => `Finished copying\nnext in ${n}.5s`);
+
+// La même valeur, avec une autre fin de ligne.
+const lignes = (valeur, fin) => {
+  if (typeof valeur === 'string') return `${valeur}\n`.replaceAll('\n', fin);
+  if (typeof valeur !== 'object') return valeur;
+  return Object.fromEntries(Object.entries(valeur).map(([nom, v]) => [nom, lignes(v, fin)]));
+};
+
+test('les fins de ligne ne changent rien', () => {
+  for (const fin of ['\r\n', '\r', '\u{2028}', '\u{2029}']) {
+    for (const [outil, suite] of Object.entries(MEME_ECHEC)) {
+      assert.equal(premierArret(suite.map((r) => recherche('x', lignes(r, fin)))), 3, outil + JSON.stringify(fin));
+    }
+    for (const [cas, suite] of Object.entries(PROGRES)) {
+      assert.equal(premierArret(suite.map((r) => recherche('x', lignes(r, fin)))), null, cas + JSON.stringify(fin));
+    }
+  }
+  for (const suite of [[1, 2, 3].map((n) => `FAIL\texample.com/total\t0.00${n}s\r\n`), [3, 4, 5].map((n) => `  ✕ total (${n} ms)\r\n`),
+    ['a\r\nb', 'a\nb', '\x1b[31ma\x1b[0m\nb']]) {
+    assert.equal(premierArret(suite.map((r) => recherche('x', r))), 3, suite[0]);
+  }
+});
+
+test('les deux langages lisent les mêmes lettres', () => {
+  for (const [debut, rang] of [['é ', 3], ['🎉🎉🎉 ', 3], ['abc ', null]]) {
+    assert.equal(premierArret([1, 2, 3].map((n) => recherche('x', `${debut}Finished in 1.${n}s`))), rang, debut);
+  }
+});
 
 test('le même échec, à la durée près, est arrêté à la troisième', () => {
   for (const [outil, suite] of Object.entries(MEME_ECHEC)) {

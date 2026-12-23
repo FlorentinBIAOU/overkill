@@ -5,8 +5,8 @@ from n0 import MAX_PERIOD, MAX_STEPS, REPEATS, VOLATILE, check
 
 # Aucun outil n'est appelé : les étapes sont des valeurs que check() lit.
 
-MEME = "the same call keeps giving the same result, apart from the values listed as volatile"
-SUITE = "the same calls and results keep coming back, apart from the values listed as volatile"
+MEME = "the same call keeps giving the same result, apart from colours, line ends and the values listed as volatile"
+SUITE = "the same calls and results keep coming back, apart from colours, line ends and the values listed as volatile"
 PLAFOND = "the step cap is reached"
 RIEN = "no repeat long enough at the end of the run"
 VIDE = "there is no step yet"
@@ -171,6 +171,11 @@ MEME_ECHEC = {
     "valeur dans un objet": [{"exit_code": 1, "duration_ms": 412, "stdout": "FAIL\n1 failed in 0.42s\n"}, {"exit_code": 1, "duration_ms": 398, "stdout": "FAIL\n1 failed in 0.39s\n"}, {"exit_code": 1, "duration_ms": 405, "stdout": "FAIL\n1 failed in 0.40s\n"}],
 }
 
+MEME_ECHEC["pytest en couleur"] = [f"\x1b[31m\x1b[1m1 failed\x1b[0m\x1b[31m in 0.4{n}s\x1b[0m" for n in (2, 0, 9)]
+MEME_ECHEC["Jest, ligne d'un test"] = [f"  ✕ total ({n} ms)" for n in (3, 4, 5)]
+MEME_ECHEC["Cargo dans un journal"] = [f"2026-12-22 22:04:0{n} ERROR 1 failed; finished in 0.0{n}s" for n in (1, 2, 3)]
+MEME_ECHEC["npm, installation"] = [f"added 12 packages, and audited 13 packages in {n}s" for n in (2, 1, 3)]
+
 # Des résultats qui avancent : aucun ne doit être pris pour une répétition.
 PROGRES = {
     "compte à rebours": ["pending, ready in 45s", "pending, ready in 30s", "pending, ready in 15s"],
@@ -196,6 +201,34 @@ PROGRES = {
     "délai mesuré": ["latency 120 ms", "latency 80 ms", "latency 40 ms"],
     "clé suivante": ["running, 45s remaining", "running, 30s remaining", "running, 15s remaining"],
 }
+PROGRES["file, compte à rebours"] = [f"added to queue, starts in {n}s" for n in (45, 30, 15)]
+PROGRES["prochain contrôle"] = [f"up to date, next check in {n}s" for n in (45, 30, 15)]
+PROGRES["deux lignes"] = [f"Finished copying\nnext in {n}.5s" for n in (45, 30, 15)]
+
+
+def lignes(valeur, fin):
+    """La même valeur, avec une autre fin de ligne."""
+    if isinstance(valeur, dict):
+        return {nom: lignes(v, fin) for nom, v in valeur.items()}
+    return (valeur + "\n").replace("\n", fin) if isinstance(valeur, str) else valeur
+
+
+def test_les_fins_de_ligne_ne_changent_rien():
+    """Docstring : \\r\\n d'une sortie Windows, \\r seul ou séparateur Unicode."""
+    for fin in ("\r\n", "\r", chr(0x2028), chr(0x2029)):
+        for outil, suite in MEME_ECHEC.items():
+            assert premier_arret([recherche("x", lignes(r, fin)) for r in suite]) == 3, (outil, fin)
+        for cas, suite in PROGRES.items():
+            assert premier_arret([recherche("x", lignes(r, fin)) for r in suite]) is None, (cas, fin)
+    for suite in ([f"FAIL\texample.com/total\t0.00{n}s\r\n" for n in (1, 2, 3)], [f"  ✕ total ({n} ms)\r\n" for n in (3, 4, 5)],
+                  ["a\r\nb", "a\nb", "\x1b[31ma\x1b[0m\nb"]):
+        assert premier_arret([recherche("x", r) for r in suite]) == 3, suite
+
+
+def test_les_deux_langages_lisent_les_memes_lettres():
+    """Une lettre accentuée ou un emoji devant le bilan d'un outil : même décision en Python et en JavaScript."""
+    for debut, rang in (("é ", 3), ("🎉🎉🎉 ", 3), ("abc ", None)):
+        assert premier_arret([recherche("x", f"{debut}Finished in 1.{n}s") for n in (1, 2, 3)]) == rang, debut
 
 
 def test_le_meme_echec_a_la_duree_pres_est_arrete_a_la_troisieme():

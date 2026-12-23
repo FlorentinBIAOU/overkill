@@ -6,7 +6,8 @@ tool name, its arguments and what came back. Two rules stop the run. The same
 block of steps, one to MAX_PERIOD long, ends the history REPEATS times in a
 row, with the same arguments and the same results: a loop. Or the run reaches
 max_steps, whatever it was doing: the cap your framework already offers, kept
-here as the net under the first rule.
+here as the net under the first rule. Check that one first: the sources of this
+entry show it at ten turns, at thousands of steps, or absent by default.
 
 A retry passes because the result is part of the comparison: two identical
 failures followed by a success are not three identical steps. Waiting on a job
@@ -17,7 +18,8 @@ that answers "ok" to a repeated action, such as scrolling.
 Before comparing, results lose what VOLATILE lists: the run times that the
 tools named there print in their usual summary, a time such as 22:04:03 opening a
 log line that carries a level or a failure, the address of a Python object. So
-"3 failed in 0.42s" matches "3 failed in 0.39s". This errs both ways. Any other
+"3 failed in 0.42s" matches "3 failed in 0.39s". Terminal colours, and Windows or
+Unix line ends, do not count either. This errs both ways. Any other
 value that changes on each call, such as a request number or a date inside the
 text, hides the loop: only the cap stops it, until you add its pattern to
 "volatile". And when one of the listed values is the only sign of progress, as in
@@ -27,11 +29,16 @@ or name the tool in "patience".
 An agent that rewords its arguments at each try, or inserts a different step
 between repeats, is not seen either. "No loop found" never means "making progress".
 
+Results are cleaned only when the same call comes back with another answer, and the
+time that takes follows their length. The latency given here is for results of a few
+hundred lines that differ at each call; shorter ones take less.
+
 Pass JSON-like values: what comes from a model or a tool call over JSON.
 """
 
 import json
 import re
+from functools import cache
 
 MAX_STEPS = 50
 REPEATS = 3
@@ -66,14 +73,17 @@ VOLATILE = [
     # Maven
     rf'(Time elapsed: |Total time: +)[0-9.:]+ (?:s|min)|(Finished at: ){STAMP}',
     # RSpec, Cargo, Vite
-    rf'^([^\w\n]{{0,4}}(?:Finished|Done|built)(?: .*)? in |.*; finished in )(?:[0-9]+ minutes? )?{RUN_TIME}(?: \(files took .*\))?',
+    rf'(^[^\w\n]{{0,4}}(?:Finished|Done|built)(?: .*)? in |; finished in )(?:[0-9]+ minutes? )?{RUN_TIME}(?: \(files took .*\))?',
     # Gradle, npm
-    r'^((?:BUILD [A-Z]+|up to date.*|added .*) in )(?:[0-9]+m )?[0-9]+m?s',
+    r'^((?:BUILD [A-Z]+|up to date(?:, audited .*)?|added [0-9]+ packages?.*) in )(?:[0-9]+m )?[0-9]+m?s',
     # curl
     r'((?:timed out|port [0-9]+) after )[0-9]+ (?:ms|milliseconds)',
     # shell
-    r'^((?:real|user|sys)\s)[0-9]+m[0-9.]+s',
+    r'^((?:real|user|sys)[ \t])[0-9]+m[0-9.]+s',
 ]
+# Colours and end-of-line codes of a terminal, then every way to end a line.
+COLOUR = re.compile(r"\x1b\[[0-9;]*[mK]")
+LINE_END = re.compile(r"\r\n|[\r\u2028\u2029]")
 
 
 def check(steps, max_steps=MAX_STEPS, repeats=REPEATS, patience=None, volatile=VOLATILE) -> dict:
@@ -88,38 +98,52 @@ def check(steps, max_steps=MAX_STEPS, repeats=REPEATS, patience=None, volatile=V
     if not steps:
         return _answer("continue", "there is no step yet")
     patience = patience or {}
-    pattern = re.compile("|".join(volatile), re.MULTILINE)
-    for period in range(1, MAX_PERIOD + 1):
-        if len(steps) < period:
-            break
-        block = steps[-period:]
+    same, last = _comparer(steps, re.compile("|".join(volatile), re.MULTILINE | re.ASCII)), len(steps) - 1
+    for period in range(1, min(MAX_PERIOD, len(steps)) + 1):
         try:
-            wanted = max(patience.get(step["tool"], repeats) for step in block)
-            tail = steps[-period * wanted:]
-            if len(tail) < period * wanted:
+            wanted = max(patience.get(step["tool"], repeats) for step in steps[-period:])
+            if len(steps) < period * wanted:
                 continue
-            keys = [_key(step, pattern) for step in tail]
+            # Each step against the one a block earlier, from the end: most runs stop at the first pair.
+            looping = all(same(i, i - period) for i in range(last, last - period * (wanted - 1), -1))
         except (KeyError, TypeError, ValueError, RecursionError):
             return _answer("stop", "a step cannot be read")
-        if keys == keys[-period:] * wanted:
-            reason = ("the same call keeps giving the same result, apart from the values listed as volatile" if period == 1
-                      else "the same calls and results keep coming back, apart from the values listed as volatile")
+        if looping:
+            reason = ("the same call keeps giving the same result, apart from colours, line ends and the values listed as volatile"
+                      if period == 1 else
+                      "the same calls and results keep coming back, apart from colours, line ends and the values listed as volatile")
             return _answer("stop", reason, period, wanted)
     if len(steps) >= max_steps:
         return _answer("stop", "the step cap is reached")
     return _answer("continue", "no repeat long enough at the end of the run")
 
 
-def _key(step, pattern) -> tuple:
-    if not isinstance(step["tool"], str):
-        raise TypeError("a step needs a tool name")
-    result = _text(_blank(step.get("result"), pattern))
-    return step["tool"], _text(step.get("args")), _blank(result, pattern)
+def _comparer(steps, pattern):
+    """same(i, j) for two steps. Results are blanked last, once each, only if the calls match."""
+    @cache
+    def call(i):
+        if not isinstance(steps[i]["tool"], str):
+            raise TypeError("a step needs a tool name")
+        return steps[i]["tool"], _text(steps[i].get("args"))
+
+    @cache
+    def raw(i):
+        return _text(steps[i].get("result"))
+
+    @cache
+    def blanked(i):
+        result = steps[i].get("result")
+        text = _text(_blank(result, pattern))
+        # Second pass for a number that its key names, as in {"duration_ms": 412}.
+        return text if isinstance(result, str) else _blank(text, pattern)
+
+    return lambda i, j: call(i) == call(j) and (raw(i) == raw(j) or blanked(i) == blanked(j))
 
 
 def _blank(value, pattern):
     """Blank each text inside the value, where a line still starts and ends as printed."""
     if isinstance(value, str):
+        value = LINE_END.sub("\n", COLOUR.sub("", value))
         return pattern.sub(lambda found: "".join(found.groups("")), value)
     if isinstance(value, dict):
         return {name: _blank(item, pattern) for name, item in value.items()}

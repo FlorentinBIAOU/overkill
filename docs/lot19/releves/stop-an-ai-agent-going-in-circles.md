@@ -13,12 +13,14 @@
 | 9 | docstring | une valeur inconnue cache la boucle, jusqu'à l'ajout de son motif | démontrée | limite : une valeur inconnue… |
 | 10 | docstring, verdict | une ligne de journal dont seule l'heure avance est arrêtée, sauf patience ou motif retiré | démontrée | limite : une ligne de journal… |
 | 11 | besoin | un progrès daté ou minuté continue | démontrée | un progrès daté ou minuté continue |
-| 12 | N2 | un modèle de similarité rapprocherait les reformulations et les appels voisins | non testable : aucun modèle chargé | — |
-| 13 | N3 | un modèle généraliste juge l’avancement | non testable : aucun appel de modèle ; Gemini CLI lu à la source | — |
+| 12 | docstring | couleurs de terminal et fins de ligne ne comptent pas | démontrée | les fins de ligne ne changent rien ; le même échec, à la durée près… |
+| 13 | docstring | le temps suit la longueur des résultats ; la classe vaut pour quelques centaines de lignes différentes à chaque appel | mesurée, tableau du bas | — |
+| 14 | N2 | un modèle de similarité rapprocherait les reformulations et les appels voisins | non testable : aucun modèle chargé | — |
+| 15 | N3 | un modèle généraliste juge l’avancement | non testable : aucun appel de modèle ; Gemini CLI lu à la source | — |
 
 Choix R3 : le plafond d’étapes du cadriciel est le premier geste ; il est la seconde règle du code.
 Les détecteurs d’OpenHands et de Gemini CLI sont liés à leur propre boucle d’agent et n’ont pas été installés.
-Latence « <1 ms » : mesure d’un appel à check() sur 49 étapes courtes, en Python : 0.3604449409995141 ms.
+Latence « ~10 ms » : voir la reprise du 23 décembre, en bas.
 
 ## Dix entrées ordinaires
 
@@ -141,7 +143,7 @@ des valeurs ont pu être effacées.
 
 ## Non testable, et pourquoi
 
-Ce qu’un modèle jugerait (lignes 12 et 13).
+Ce qu’un modèle jugerait (lignes 14 et 15).
 
 ## Infirmé, et ce que le code fait réellement
 
@@ -151,3 +153,24 @@ Rien.
 
 Rien de marqué. Limites connues et testées : reformulation, identifiant à format propre, étape
 intercalée, cycle de plus de cinq étapes, ligne de journal dont seule l’heure avance, action répétée qui répond « ok » sans patience déclarée.
+
+## Reprise du 23 décembre 2026, après le second refus
+
+**Fins de ligne.** Python et JavaScript ne plaçaient pas « ^ » et « $ » aux mêmes endroits. Les deux ramènent maintenant « \r\n », « \r » et les séparateurs Unicode à une seule fin de ligne avant de comparer, et retirent les couleurs du terminal. Les séries de l'avis (go test, Jest), toutes celles du même échec et tous les progrès sont rejoués avec quatre fins de ligne dans les deux suites. Un vrai pytest en couleur, lancé trois fois avec des durées différentes, est arrêté à la troisième, avec « \n » comme avec « \r\n ».
+
+**Écarts entre langages.** 30 000 séries tirées au hasard à partir de fragments de sorties : aucune décision différente (33 avant). Lettres et espaces sont lus de la même façon des deux côtés.
+
+**Progrès arrêtés à tort.** « added to queue, starts in 45s » et « up to date, next check in 45s », puis 30 et 15, continuent : les motifs de npm sont resserrés. « Finished copying », puis « next in 45.5s » sur la ligne suivante, continue aussi.
+
+**Latence.** Un résultat n'est nettoyé que si le même appel revient avec une réponse différente, et une seule fois. Un appel à check(), médiane de quinze, en millisecondes, même machine et mêmes entrées :
+
+| Historique | Python avant | Python après | JavaScript avant | JavaScript après |
+|---|---|---|---|---|
+| 49 étapes « ok » | 0,089 | 0,015 | 0,095 | 0,015 |
+| 20 étapes, échec Jest, durées différentes | 0,189 | 0,121 | 0,031 | 0,021 |
+| 20 étapes, échec Jest, contenu différent | 2,835 | 0,249 | 0,454 | 0,036 |
+| 20 étapes, même fichier de 199 lignes | 4,968 | 0,111 | 0,639 | 0,085 |
+| 20 étapes, fichier de 199 lignes modifié à chaque lecture | 75,803 | 9,269 | 7,116 | 0,936 |
+| 20 étapes, journal de 2 000 lignes, durées différentes | 28,536 | 6,368 | 4,226 | 3,826 |
+
+Classe publiée : « ~10 ms », le plus long de ces cas en Python. Une sortie de test courte reste sous la milliseconde dans les deux langages.

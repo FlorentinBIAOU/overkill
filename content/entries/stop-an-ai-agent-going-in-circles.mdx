@@ -25,7 +25,7 @@ rungs:
       fr: "Appels et résultats répétés, avec un plafond d’étapes"
       en: "Repeated calls and results, with a step cap"
     cost: nul
-    latency: "<1 ms"
+    latency: "~10 ms"
     risks:
       data_egress: none
       deterministic: true
@@ -92,7 +92,3 @@ sources:
   - label: "LangChain, middleware intégrés (consultée) : ToolCallLimitMiddleware et ModelCallLimitMiddleware comptent les appels"
     url: "https://docs.langchain.com/oss/python/langchain/middleware/built-in"
 ---
-
-Vérifiez d’abord le plafond que votre cadriciel applique : il est de dix tours
-par défaut dans un cas, de plusieurs milliers d’étapes dans un autre, absent dans
-un troisième. Voir les sources.

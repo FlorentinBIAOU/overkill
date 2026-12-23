@@ -9,7 +9,8 @@ n0: |
   l'historique REPEATS fois de suite, avec les mêmes arguments et les mêmes
   résultats : une boucle. Ou bien le travail atteint max_steps, quoi qu'il
   fasse : le plafond que votre cadriciel propose déjà, gardé ici comme filet
-  sous la première règle.
+  sous la première règle. Vérifiez d'abord celui-là : les sources de cette fiche
+  le montrent à dix tours, à des milliers d'étapes, ou absent par défaut.
 
   Un nouvel essai passe parce que le résultat fait partie de la comparaison :
   deux échecs identiques suivis d'une réussite ne font pas trois étapes
@@ -22,7 +23,8 @@ n0: |
   que les outils qui y sont nommés affichent dans leur bilan habituel, une heure
   comme 22:04:03 en tête d'une ligne de journal portant un niveau ou un échec,
   l'adresse d'un objet Python. Ainsi
-  « 3 failed in 0.42s » égale « 3 failed in 0.39s ». Deux erreurs sont possibles.
+  « 3 failed in 0.42s » égale « 3 failed in 0.39s ». Les couleurs du terminal et les
+  fins de ligne, Windows ou Unix, ne comptent pas non plus. Deux erreurs sont possibles.
   Toute autre valeur qui change à chaque appel, comme un numéro de requête ou une
   date au milieu du texte, cache la boucle : seul le plafond l'arrête, tant que
   vous n'ajoutez pas son motif à « volatile ». Et quand une valeur de la liste est
@@ -32,6 +34,11 @@ n0: |
   Un agent qui reformule ses arguments à chaque essai, ou qui glisse une étape
   différente entre deux répétitions, n'est pas vu non plus. « Aucune boucle
   trouvée » ne veut jamais dire « le travail avance ».
+
+  Les résultats ne sont nettoyés que si le même appel revient avec une autre réponse,
+  et le temps que cela prend suit leur longueur. La latence annoncée ici vaut pour des
+  résultats de quelques centaines de lignes, différents à chaque appel ; de plus courts
+  prennent moins de temps.
 
   Passez des valeurs de type JSON : ce qui arrive d'un modèle ou d'un appel
   d'outil en JSON.
