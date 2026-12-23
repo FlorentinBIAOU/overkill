@@ -1,4 +1,4 @@
-REFUSÉE
+ACCEPTÉE
 
 # Seconde lecture, 22 décembre 2026, sur la correction 1555e3c
 
@@ -126,3 +126,24 @@ Les deux sont rendues par micromark comme un lien vers `autre.test` sous le text
 - Onze mille emojis puis `https://evil.test` : `blocked` en Python, `message-too-long` en JavaScript, qui compte deux unités par emoji. Les deux réponses font retenir le message.
 - `[article](https://fr.wikipedia.org/wiki/Paris_(homonymie))` : l'hôte est juste, mais le champ `link` perd la parenthèse finale.
 - `[fr.wikipedia.org/wiki/Paris](https://fr.m.wikipedia.org/wiki/Paris)` sort `suspect` : proche des fausses alertes annoncées.
+
+---
+
+# Quatrième lecture
+
+ACCEPTÉE
+
+23 décembre 2026, sur la correction f6f642f. Limitée aux points refusés à la troisième lecture et à leurs effets.
+
+- **Motif 1, levé.** `_www.evil.test/suivi_`, `__www.evil.test__`, `_evil.test_`, `***…***`, `~~…~~`, `**_…_**`, entre parenthèses ou guillemets : `blocked` dans les deux langages. Les adresses de courriel avec « _ » ne sont toujours pas prises pour des liens.
+- **Motif 2, levé.** Le lien par référence (fins de ligne « \n » et « \r\n », texte en gras, étiquette accentuée, dans une liste) et les crochets doublés sortent `suspect`. La docstring dit que la définition et l'adresse du texte donnent aussi chacune leur résultat : une ligne `no-signal` peut donc suivre la ligne `suspect` pour le même hôte.
+- **Remarque reprise** : `[votre espace](/\evil.test/a)` sort `blocked`.
+- **Écritures honnêtes** : vingt-sept messages (références, notes de bas de page, cases à cocher, crochets imbriqués, soulignements dans un chemin, `github.com/nom/nom.github.io`) sans aucune fausse alerte.
+- **Parité** : aucun écart sur 40 000 messages tirés au hasard ni sur 49 écrits à la main. Suites vertes, aucun contrôle relancé ne vise la fiche.
+- **Latence** en Python, machine chargée : une phrase 0,03 ms, 2 000 caractères 0,4 ms, 5 000 caractères 1,1 ms, plafond rempli de liens 7,5 ms. Conforme à la classe et à la docstring, qui annonce une lecture plus longue au plafond.
+- Phrases touchées : le français et l'anglais disent la même chose.
+
+Remarques, sans refus :
+
+- `[![logo](https://img.example/a.png) www.banque.example](https://autre.test)` : `autre.test` est relevé `no-signal`, le texte n'est pas comparé. Une image dans un lien n'est pas citée parmi les formes non défaites ; à ajouter à cette phrase.
+- Même effet pour une étiquette écrite avec deux espaces d'un côté et un seul de l'autre, ce que Markdown accepte.

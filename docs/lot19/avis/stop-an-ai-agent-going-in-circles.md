@@ -1,4 +1,4 @@
-REFUSÉE
+ACCEPTÉE
 
 # stop-an-ai-agent-going-in-circles — relecture E
 
@@ -143,3 +143,27 @@ Pistes : décoder une chaîne qui se lit comme un objet ou une liste JSON avant 
 
 - Bilans d'outils nommés que la liste n'efface pas : « no tests ran in 0.31s » (pytest), « 1 failed, 2 subtests passed in 0.12s » (pytest), « removed 1 package … in 2s » et « changed 1 package … in 2s » (npm). Écrits à la main, avec des durées différentes, ils donnent « continue ». Sur dix-huit vraies séries « no tests ran », la durée était assez stable pour un arrêt à la troisième. À ajouter en corrigeant.
 - Le test des entrées hostiles répète trois fois la même chaîne : l'égalité brute suffit et les motifs ne sont jamais exécutés. Rejouées avec une fin différente, ces entrées restent sous 0,2 seconde : le code est bon, le test ne le prouve pas.
+
+## Quatrième lecture
+
+ACCEPTÉE
+
+23 décembre 2026, limitée au point refusé à la troisième lecture et à ses effets. La correction n'était pas encore validée dans git ; version lue de n0.py, n0.js et doc.fr.yaml, début des empreintes SHA-256 : 2722555bfbfd 70b5afc7d063 c76132cabc96.
+
+- **Motif, levé.** Le même échec en texte, en objet, en chaîne JSON, en JSON indenté ou en bloc de texte est arrêté à la troisième étape : unittest, go test, Jest avec « \r\n », journal en erreur. Un vrai unittest, cinq séries de trois lancements, est arrêté sous les quatre formes, y compris quand la durée change (0,022 s, 0,022 s, 0,019 s).
+- **Remarques reprises** : « no tests ran in », « subtests passed in », « removed » et « changed 1 package … in » sont effacés. Les entrées hostiles ont maintenant des fins différentes, donc les motifs sont exécutés.
+- **Progrès** : date au milieu d'un texte, date seule, compte à rebours, heure atteinte, créneaux, étapes de journal, identifiants, « removed 3 items, retry in 45s », « changed 2 rows, resume in 45s », sous cinq formes, plus des champs JSON datés ou numérotés : tous continuent.
+- **Parité** : aucun écart sur 124 séries écrites à la main ni sur 20 000 tirées au hasard, dont trois quarts en JSON. Suites vertes, aucun contrôle relancé ne vise la fiche.
+- **Limite annoncée** : du JSON au milieu d'un texte, ou un dictionnaire passé par str(), n'est pas décodé. La docstring le dit, avec le remède. Le français et l'anglais disent la même chose.
+
+**Latence**, médiane de quinze appels en Python, 20 étapes au contenu différent, machine plus chargée qu'à la troisième lecture (199 lignes : 12 ms au lieu de 8) :
+
+| Résultat | 100 lignes | 199 | 300 | 500 |
+|---|---|---|---|---|
+| texte | 6 ms | 12 ms | 17 ms | 33 ms |
+| le même en chaîne JSON | 13 ms | 25 ms | 38 ms | 66 ms |
+| tableau JSON, une ligne par objet | 14 ms | 27 ms | 45 ms | 71 ms |
+
+La classe « ~10 ms » tient pour ce que la docstring lui fait couvrir, des résultats de quelques centaines de lignes. Le JSON coûte environ le double, et la docstring avertit qu'il prend plus de temps que le même texte. Le lecteur est prévenu : pas de refus.
+
+Remarque : au-delà de deux ou trois cents objets, un tableau JSON approche de la classe suivante. Écrire « environ le double » plutôt que « plus » serait plus utile.
