@@ -1,0 +1,32 @@
+# Traduction de la docstring d'en-tête, servie sur les pages françaises.
+
+n0: |
+  Prévenir avant qu'un article manque : point de commande et stock de sécurité.
+
+  Niveau N0. Sans dépendance.
+
+  point de commande = ventes moyennes par jour x délai de livraison + stock de
+  sécurité, ce dernier suivant la formule de manuel pour une demande et un délai
+  variables : z x racine(délai x écart_ventes^2 + (rythme x écart_délai)^2).
+  Elle suppose les deux à peu près normaux et indépendants ; z = 1,65 vise
+  environ 95 % des cycles de réapprovisionnement sans rupture sous ces
+  hypothèses, pas dans votre rayon.
+
+  Historique : une entrée par jour du calendrier, la plus ancienne d'abord,
+  jusqu'à hier : {"day": "2026-11-30", "sold": 3, "left": 12} (left = stock à la
+  fermeture). Ajoutez "skip": true à un jour qui ne dit rien de la demande
+  ordinaire (promotion, fermeture). Seules les 56 dernières entrées sont lues.
+  Délais : les jours mis par les livraisons passées (une seule valeur si vous
+  n'avez que cela ; sa variation compte alors pour zéro). Si vous ne commandez
+  qu'à jours fixes, ajoutez l'attente à chaque valeur.
+  Commandes en route : [{"qty": 24, "due_in_days": 3}]. Une commande en retard
+  (valeur négative) est comptée à part et n'est pas créditée.
+
+  Une très grosse vente parmi de petites gonfle le stock de sécurité, donc le
+  point de commande : marquez ce jour « skip » s'il ne doit pas se reproduire.
+
+  Un jour sans vente et sans stock n'est pas un jour sans demande : il est
+  ignoré. Un jour où tout est parti en cours de journée est gardé, alors que la
+  demande y était probablement plus forte. Un stock enregistré simplement faux
+  est cru : seul un arrêt soudain des ventes est signalé. Le résultat est un nombre de jours,
+  jamais une date, avec un statut qui dit quand les données ne suffisent pas.

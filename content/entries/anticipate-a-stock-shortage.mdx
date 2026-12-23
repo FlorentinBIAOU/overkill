@@ -1,0 +1,88 @@
+---
+id: anticipate-a-stock-shortage
+family: predict
+status: draft
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Anticiper une rupture de stock"
+  en: "Anticipate a stock shortage"
+
+need:
+  fr: "Prévenir avant qu'un article manque, en croisant le rythme des sorties et le délai de réapprovisionnement."
+  en: "Warn before an item runs out, combining how fast it leaves and how long restocking takes."
+
+scenario:
+  fr: "Avant de parler de prévision, une alerte de stock répond à une question d’arithmétique : ce qui reste, plus ce qui est commandé, suffit-il jusqu’à la livraison, avec une marge pour les mauvaises semaines ? La marge et le seuil se calculent à partir des ventes et des délais passés. Le piège est dans les données : un jour sans vente parce que le rayon était vide n’est pas un jour sans demande."
+  en: "Before any talk of forecasting, a stock alert answers an arithmetic question: does what is left, plus what is on order, last until delivery, with a margin for bad weeks? The margin and the threshold come out of past sales and past lead times. The trap is in the data: a day with no sale because the shelf was empty is not a day with no demand."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Point de commande et stock de sécurité"
+      en: "Reorder point and safety stock"
+    cost: nul
+    latency: "<1 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr: ["Aucun périmètre spécifique ajouté"]
+        en: ["No specific scope added"]
+    code:
+      python: snippets/anticipate-a-stock-shortage/n0.py
+      javascript: snippets/anticipate-a-stock-shortage/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Une hausse absente des ventes passées, comme une canicule ou une promotion. Après huit semaines à trois par jour, avec quarante en stock et sept jours de délai, le code répond « ok » ; à dix par jour dès demain, le rayon est vide le quatrième jour, alors qu’au rythme passé il tenait quatorze."
+      en: "A rise that past sales do not show, such as a heat wave or a promotion. After eight weeks at three a day, with forty in stock and a seven-day lead time, the code answers “ok”; at ten a day from tomorrow, the shelf is empty on day four, where the past rate gave it fourteen."
+    escalate_when:
+      fr: "Les ruptures reviennent sur des articles dont les ventes montent semaine après semaine ou suivent la saison : prévoyez la demande, comme dans la fiche sur les ventes de la semaine prochaine, puis comparez-la au même stock et au même délai."
+      en: "Shortages keep hitting items whose sales climb week after week or follow the season: forecast demand, as in the entry on next week’s sales, then compare it with the same stock and lead time."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Essayé : une droite de tendance par moindres carrés, à la place de la moyenne. Sur deux cents séries inventées, irrégulières et sans tendance, son écart moyen aux ventes de la semaine suivante est de 6,7 unités contre 5,9 pour la moyenne. Sur une montée régulière elle fait mieux : 95 vendus, 78 annoncés contre 38. Gardez-la pour les articles dont la montée est établie."
+      en: "Tried: a least-squares trend line instead of the average. Over two hundred made-up series, irregular and with no trend, it misses the following week’s sales by 6.7 units on average against 5.9 for the mean. On a steady climb it does better: 95 sold, 78 announced against 38. Keep it for items with an established climb."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Un modèle de prévision auto-hébergé, comme Chronos-3 d’Amazon (licence Apache), rend des quantiles de demande future. Il remplacerait le rythme de vente, pas le reste : stock, délai et commandes en route restent à comparer. Aucun n’a été essayé ici."
+      en: "A self-hosted forecasting model, such as Amazon’s Chronos-3 (Apache licence), returns quantiles of future demand. It would replace the sales rate, not the rest: stock, lead time and open orders still have to be compared. None was tried here."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Le calcul tient en une moyenne, un écart-type et des comparaisons, qui se rejouent à l’identique et se relisent un par un. Envoyer le stock et les ventes à un fournisseur ajoute une dépendance sans ajouter une information sur la demande de demain. Aucun modèle n’a été appelé pour écrire cette fiche."
+      en: "The calculation is a mean, a standard deviation and a few comparisons, which replay identically and can be checked one by one. Sending stock and sales to a provider adds a dependency without adding any information about tomorrow’s demand. No model was called to write this entry."
+
+verdict_rationale:
+  fr: "Si votre logiciel a des règles de réapprovisionnement, comme le minimum d’Odoo ou le niveau de recommande d’ERPNext, branchez-les d’abord : ce code sert à calculer le seuil à y saisir, à partir de vos ventes et de vos délais. La moyenne ignore les tendances, et une droite ajustée en invente sur des ventes irrégulières tout en faisant mieux sur une montée franche. En Python, stockpyl (MIT) couvre des politiques de stock plus poussées, à partir de paramètres de demande que vous lui donnez."
+  en: "If your software has reordering rules, such as Odoo’s minimum quantity or ERPNext’s re-order level, switch those on first: this code is for working out the threshold to type into them, from your own sales and lead times. An average ignores trends, and a fitted line invents them on irregular sales while doing better on a clear climb. In Python, stockpyl (MIT) covers more elaborate stock policies, from demand parameters you give it."
+
+further_reading:
+  - label: "Peter L. King, Understanding safety stock and mastering its equations (APICS magazine, 2011)"
+    url: "https://web.mit.edu/2.810/www/files/readings/King_SafetyStock.pdf"
+  - label: "Odoo 19 — Reordering rules"
+    url: "https://www.odoo.com/documentation/19.0/applications/inventory_and_mrp/inventory/warehouses_storage/replenishment/reordering_rules.html"
+
+sources:
+  - label: "King, APICS magazine 2011 : formule combinée demande et délai, sous indépendance et normalité ; cote Z de 1,65 pour un taux de service par cycle de 95 %"
+    url: "https://web.mit.edu/2.810/www/files/readings/King_SafetyStock.pdf"
+  - label: "Odoo 19 : « When forecasted stock falls below this number, a replenishment order for the product is created »"
+    url: "https://www.odoo.com/documentation/19.0/applications/inventory_and_mrp/inventory/warehouses_storage/replenishment/reordering_rules.html"
+  - label: "ERPNext : « When the stock level goes below the re-order level, a Material Request is created automatically »"
+    url: "https://docs.frappe.io/erpnext/user/manual/en/auto-creation-of-material-request"
+  - label: "stockpyl 1.0.2 sur PyPI : bibliothèque Python d’optimisation des stocks, licence MIT"
+    url: "https://pypi.org/project/stockpyl/"
+  - label: "amazon/chronos-3-base : licence apache-2.0, prévision par quantiles"
+    url: "https://huggingface.co/amazon/chronos-3-base"
+---

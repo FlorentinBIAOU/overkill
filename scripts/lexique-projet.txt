@@ -703,3 +703,5 @@ describe
 link
 Mustache
 Jinja
+Odoo
+stockpyl
