@@ -48,7 +48,7 @@ test('entraînement : il faut les deux côtés', () => {
 });
 
 test('les lignes inutilisables sont sautées', () => {
-  const model = train([...RATED, ['', 5], [null, 1], ['zzz', 0], ['zzz', 9], ['zzz', '5']]);
+  const model = train([...RATED, ['', 5], [null, 1], ['zzz', 0], ['zzz', 9], ['zzz', '5'], ['zzz', true]]);
   assert.ok(!model.vocabulary.has('zzz'));
   assert.deepEqual(model.documents, MODEL.documents);
 });

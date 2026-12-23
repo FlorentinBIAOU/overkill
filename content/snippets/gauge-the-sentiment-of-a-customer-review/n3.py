@@ -13,8 +13,9 @@ in this code is that the answer must be one of four labels.
 from __future__ import annotations
 
 import json
+import re
 
-MODEL = "gpt-4.1-mini"  # an example id: check the parameters your model accepts
+MODEL = "gpt-4.1-mini"  # an example id, retired by its provider on 14 January 2027: put yours
 MAX_CHARS = 4_000
 LABELS = ("positive", "negative", "mixed", "unknown")
 
@@ -61,7 +62,9 @@ def read_review(text: str, client=None, *, attempts: int = 3) -> dict:
     for _ in range(attempts):
         try:
             answer = client.complete(prompt=prompt, temperature=0)
-            label = json.loads(answer)["label"] if isinstance(answer, str) else None
+            # One code fence around the whole answer is common, and read as if it were not there.
+            bare = re.sub(r"(?s)^```(?:json)?(.*)```$", r"\1", str(answer or "").strip())
+            label = json.loads(bare)["label"]
             if label in LABELS:
                 return {"label": label, "reason": "answer of the model"}
             last_error = ValueError("the model did not answer with one of the labels")

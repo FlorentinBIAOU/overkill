@@ -15,15 +15,15 @@ need:
   en: "Tell whether a review is positive, negative or mixed, to follow overall mood and react to the worst ones."
 
 scenario:
-  fr: "Chaque avis part vers un modèle généraliste qui doit dire s'il est content ou fâché, alors qu'une bonne partie arrive avec une note en étoiles choisie par son auteur. Cette note répond déjà à la question. Restent les avis sans note, et ceux dont le texte dit le contraire de la note."
-  en: "Every review is sent to a general-purpose model to say whether it is happy or angry, although many arrive with a star rating their author picked. That rating already answers the question. What is left is the reviews without one, and those whose text says the opposite of it."
+  fr: "Chaque avis part vers un modèle généraliste qui doit dire s'il est content ou fâché, alors qu'une bonne partie arrive avec une note en étoiles choisie par son auteur. Cette note répond déjà à la question. Restent les avis sans note, et ceux dont le texte dit le contraire de la note : pour ceux-là, une liste de mots aide peu."
+  en: "Every review is sent to a general-purpose model to say whether it is happy or angry, although many arrive with a star rating their author picked. That rating already answers the question. What is left is the reviews without one, and those whose text says the opposite of it: for these, a word list is little help."
 
 rungs:
   - level: N0
     available: true
     name:
-      fr: "La note d'abord, puis une courte liste de mots"
-      en: "The rating first, then a short word list"
+      fr: "La note d'abord ; sans elle, une liste de mots repère quelques plaintes"
+      en: "The rating first; without one, a word list spots a few complaints"
     cost: nul
     latency: "<1 ms"
     risks:
@@ -40,11 +40,11 @@ rungs:
       javascript: snippets/gauge-the-sentiment-of-a-customer-review/n0.js
       verification: executed
     breaking_point:
-      fr: "Sans note, « Bravo, trois semaines pour recevoir un carton vide » ressort positif, et « Je ne pense pas que ce soit une bonne affaire » aussi, la négation étant trop loin. Avec une étoile, le premier est classé négatif et signalé à relire."
-      en: "Without a rating, « Bravo, trois semaines pour recevoir un carton vide » (well done, three weeks for an empty box) comes out positive, and so does a doubt whose negation sits too far from « bonne ». With one star, the first is labelled negative and flagged for reading."
+      fr: "Sans note, presque tout revient « unknown », même « Très bon produit, je recommande », que cinq étoiles rendent positif. Et « Problème réglé, merci » ressort négatif : la liste n'y lit que « problème »."
+      en: "Without a rating, almost everything comes back \"unknown\", even « Très bon produit, je recommande » (very good, I recommend it), which five stars make positive. And « Problème réglé, merci » (problem solved, thanks) comes out negative: the list only reads « problème »."
     escalate_when:
-      fr: "Une part importante de vos avis sans note revient « unknown », ou vous en trouvez dont le ton rendu est faux."
-      en: "A large share of your unrated reviews come back \"unknown\", or you find some labelled the wrong way round."
+      fr: "Beaucoup de vos avis arrivent sans note, ou vous trouvez sous des notes hautes des reproches que rien n'a signalés."
+      en: "Many of your reviews arrive without a rating, or you find complaints under high ratings that nothing flagged."
 
   - level: N1
     available: true
@@ -134,8 +134,8 @@ rungs:
       en: "There is no level above this one."
 
 verdict_rationale:
-  fr: "La note est le jugement de l'auteur : la lire ne coûte rien et aucun modèle n'a à la deviner. La liste de mots n'est qu'un repli, souvent muet ; VADER-fr et TextBlob-fr existent mais n'ont pas été essayés ici, et aucun modèle n'a été appelé pour cette fiche. Sans notes, essayez N1 ou N2 sur vos propres avis avant de choisir."
-  en: "The rating is the author's own judgement: reading it costs nothing and no model has to guess it. The word list is only a fallback and often stays silent; VADER-fr and TextBlob-fr exist but were not tried here, and no model was called for this entry. Without ratings, try N1 or N2 on your own reviews before choosing."
+  fr: "N0 si vos avis portent une note : c'est le jugement de l'auteur, la lire ne coûte rien et aucun modèle n'a à la deviner. Sans note, N0 ne suffit pas : sur 32 avis inventés pour l'essai, 29 reviennent « unknown », et la liste de mots ne rend jamais « positif », car un compliment peut être ironique. Essayez alors N1 ou N2 sur vos propres avis avant de choisir ; VADER-fr et TextBlob-fr existent mais n'ont pas été essayés ici, et aucun modèle n'a été appelé pour cette fiche. Même avec une note, un reproche écrit avec d'autres mots que ceux de la liste n'est pas signalé."
+  en: "N0 if your reviews carry a rating: it is the author's own judgement, reading it costs nothing and no model has to guess it. Without ratings, N0 is not enough: of 32 reviews made up for the test, 29 come back \"unknown\", and the word list never answers \"positive\", since praise can be ironic. In that case, try N1 or N2 on your own reviews before choosing; VADER-fr and TextBlob-fr exist but were not tried here, and no model was called for this entry. Even with a rating, a complaint made in words the list does not hold is not flagged."
 
 further_reading:
   - label: "VADER — analyse de sentiment par lexique et règles"
@@ -148,6 +148,8 @@ sources:
     url: "https://huggingface.co/nlptown/bert-base-multilingual-uncased-sentiment"
   - label: "Xenova/bert-base-multilingual-uncased-sentiment, déclaré comme copie ONNX quantifiée du modèle nlptown, pour transformers.js"
     url: "https://huggingface.co/Xenova/bert-base-multilingual-uncased-sentiment"
+  - label: "transformers, code du découpage pour la classification de texte (lu, non exécuté) : la coupe à la longueur du modèle n'a lieu que si on la demande"
+    url: "https://github.com/huggingface/transformers/blob/v4.57.0/src/transformers/pipelines/text_classification.py"
   - label: "vaderSentiment-fr 1.3.4 sur PyPI, licence MIT, publié en 2021, lexique traduit à la main"
     url: "https://pypi.org/project/vaderSentiment-fr/"
   - label: "textblob-fr 0.2.0 sur PyPI, publié en 2013"

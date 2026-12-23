@@ -9,7 +9,10 @@
  * those weights, for @huggingface/transformers.
  *
  * It answers on every text, including one that expresses no opinion. A text over
- * the character limit is not read: the model would cut it without saying so.
+ * the character limit is not read. The model takes 512 tokens (pieces of words),
+ * and this pipeline cuts a longer text without saying so. The limit counts
+ * characters, and some alphabets use more tokens for as many: a silent cut can
+ * still happen below it.
  */
 
 export const MODEL = 'Xenova/bert-base-multilingual-uncased-sentiment';

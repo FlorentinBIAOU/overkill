@@ -38,7 +38,7 @@ def train(rated: list[tuple[str, float]], scale: int = 5) -> dict:
     documents = Counter()
     for text, stars in rated:
         words = features((text or "")[:MAX_CHARS])
-        if not words or not isinstance(stars, (int, float)) or not 1 <= stars <= scale:
+        if not words or isinstance(stars, bool) or not isinstance(stars, (int, float)) or not 1 <= stars <= scale:
             continue
         position = (stars - 1) / (scale - 1)
         label = "positive" if position >= 0.75 else "negative" if position <= 0.25 else "mixed"

@@ -56,7 +56,7 @@ def test_entrainement_il_faut_les_deux_cotes():
 
 
 def test_les_lignes_inutilisables_sont_sautees():
-    model = train(RATED + [("", 5), (None, 1), ("zzz", 0), ("zzz", 9), ("zzz", "5")])
+    model = train(RATED + [("", 5), (None, 1), ("zzz", 0), ("zzz", 9), ("zzz", "5"), ("zzz", True)])
     assert "zzz" not in model["vocabulary"]
     assert model["documents"] == MODEL["documents"]
 

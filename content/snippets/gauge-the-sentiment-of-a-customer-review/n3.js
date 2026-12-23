@@ -10,7 +10,7 @@
  * protection in this code is that the answer must be one of four labels.
  */
 
-export const MODEL = 'gpt-4.1-mini'; // an example id: check the parameters your model accepts
+export const MODEL = 'gpt-4.1-mini'; // an example id, retired by its provider on 14 January 2027: put yours
 export const MAX_CHARS = 4_000;
 export const LABELS = ['positive', 'negative', 'mixed', 'unknown'];
 
@@ -54,7 +54,9 @@ export async function readReview(text, { client, attempts = 3 } = {}) {
   for (let i = 0; i < attempts; i += 1) {
     try {
       const answer = await client.complete({ prompt, temperature: 0 });
-      const label = typeof answer === 'string' ? JSON.parse(answer)?.label : null;
+      // One code fence around the whole answer is common, and read as if it were not there.
+      const bare = String(answer ?? '').trim().replace(/^```(?:json)?(.*)```$/s, (_, body) => body);
+      const label = JSON.parse(bare)?.label;
       if (LABELS.includes(label)) return { label, reason: 'answer of the model' };
       lastError = new Error('the model did not answer with one of the labels');
     } catch (error) {

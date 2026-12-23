@@ -8,7 +8,10 @@ product reviews in six languages, French and English among them, and answers
 downloaded once; the reviews stay on your machine.
 
 It answers on every text, including one that expresses no opinion. A text over
-the character limit is not read: the model would cut it without saying so.
+the character limit is not read. The model takes 512 tokens (pieces of words),
+and this pipeline does not cut a longer text unless told to: expect an error, not
+a shortened review. The limit counts characters, and some alphabets use more
+tokens for as many: that error can still come up below it.
 """
 
 from __future__ import annotations
