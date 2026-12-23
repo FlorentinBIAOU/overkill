@@ -1,0 +1,129 @@
+---
+id: write-alt-text-for-images
+family: generate
+status: draft
+verdict: N3
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Rédiger le texte alternatif des images"
+  en: "Write alt text for images"
+
+need:
+  fr: "Décrire chaque image d’un site pour les personnes qui ne la voient pas."
+  en: "Describe every image on a site for the people who cannot see it."
+
+scenario:
+  fr: "On voit deux raccourcis. L’un remplit le texte alternatif, celui que lit à voix haute un lecteur d’écran, avec le nom du fichier ou le mot « image » ; l’autre envoie toutes les images à un modèle, sans la page, et publie ce qui revient. Les deux oublient que la bonne réponse dépend de l’endroit : la même photo demande une description dans un article, le nom de la destination dans un lien, et un texte vide si elle ne fait que décorer."
+  en: "Two shortcuts are common. One fills the alternative text, the one a screen reader speaks aloud, with the file name or the word “image”; the other sends every picture to a model, without the page, and publishes whatever comes back. Both forget that the right answer depends on the place: the same photo wants a description in an article, the name of the destination in a link, and an empty text when it is only there to decorate."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Tri des images d’après le balisage de la page, sans les regarder"
+      en: "Sorting the images from the page’s markup, without looking at them"
+    cost: nul
+    latency: "~10 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: library
+      footprint: negligible
+      regulatory:
+        fr:
+          - "Aucun périmètre spécifique ajouté : la page est lue sur votre infrastructure"
+          - "Ne vous dispense pas des obligations d’accessibilité qui s’appliquent à votre site : le tri signale, il ne décrit pas"
+        en:
+          - "No specific scope added: the page is read on your own infrastructure"
+          - "Does not exempt you from the accessibility obligations that apply to your site: the sorting flags, it does not describe"
+    code:
+      python: snippets/write-alt-text-for-images/n0.py
+      javascript: snippets/write-alt-text-for-images/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Un tableau publié avec un texte vide ressort « declared empty », exactement comme un filet de décoration : le code lit le balisage, jamais l’image. Le même tableau sans attribut alt est signalé, mais s’il porte la description d’une autre image, il ressort « unchecked », non vérifié."
+      en: "A painting published with an empty text comes back “declared empty”, exactly like a decorative rule: the code reads the markup, never the picture. The same painting without an alt attribute is flagged, but if it carries the description of another image, it comes back “unchecked”."
+    escalate_when:
+      fr: "Le tri rend des images « describe » ou « name the link », et personne n’a le temps d’écrire ces textes un par un."
+      en: "The sorting returns images marked “describe” or “name the link”, and nobody has the time to write those texts one by one."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Un modèle classique léger reconnaît des catégories, « chaussure » ou « personne », et une étiquette n’est pas une phrase. Il ne reçoit pas non plus la page, alors que le test de N0 montre le même fichier de chaussure appeler trois réponses selon sa place."
+      en: "A lightweight classic model recognises categories, “shoe” or “person”, and a label is not a sentence. It is not given the page either, while the N0 test shows the same shoe file calling for three answers depending on where it sits."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Les petits modèles de légende, ViT-GPT2 ou BLIP, reçoivent l’image sans la page. Un développeur qui les a notés à la main sur cinq photos relève qu’ils se répètent et inventent « souvent » ; c’est un essai minuscule, et nous ne l’avons pas refait. Un grand modèle qui voit, hébergé chez vous, est une vraie option : il se branche sur le code de N3."
+      en: "The small captioning models, ViT-GPT2 or BLIP, are given the image without the page. A developer who graded them by hand on five photos reports that they repeat themselves and make things up “often”; it is a tiny trial, and we did not redo it. A large vision model on your own servers is a real option: it plugs into the N3 code."
+
+  - level: N3
+    available: true
+    name:
+      fr: "Brouillon écrit par un modèle qui reçoit l’image et la page, puis relu par une personne"
+      en: "Draft written by a model given the image and the page, then approved by a person"
+    cost: élevé
+    latency: ">1 s"
+    risks:
+      data_egress: third-party
+      deterministic: false
+      testability: hard
+      vendor_lock: provider
+      footprint: high
+      regulatory:
+        fr:
+          - "Transfert des images et du texte de la page à un sous-traitant, avec l’encadrement contractuel que cela suppose"
+          - "Une photo de personne est une donnée personnelle, et le fichier part avec ses données cachées, position comprise"
+          - "Localisation du traitement à vérifier auprès du fournisseur"
+          - "Ne vous dispense pas des obligations d’accessibilité qui s’appliquent à votre site"
+        en:
+          - "Transfer of the images and the page text to a processor, with the contractual framing that implies"
+          - "A photo of a person is personal data, and the file leaves with its hidden data, location included"
+          - "Processing location to be confirmed with the provider"
+          - "Does not exempt you from the accessibility obligations that apply to your site"
+    code:
+      python: snippets/write-alt-text-for-images/n3.py
+      javascript: snippets/write-alt-text-for-images/n3.js
+      verification: stubbed
+    breaking_point:
+      fr: "Un échantillon bleu que la réponse simulée décrit « Tissu rouge brique » passe sans aucun signalement : le code ne compare jamais les mots aux pixels. La même erreur avec un nom absent de la page, « Tissu rouge Norvane », est signalée."
+      en: "A blue swatch that the simulated answer describes as “Tissu rouge brique”, brick red fabric, goes through without a single flag: the code never compares the words with the pixels. The same mistake with a name the page does not carry, “Tissu rouge Norvane”, is flagged."
+    escalate_when:
+      fr: "Il n’y a pas de niveau au-dessus."
+      en: "There is no level above this one."
+
+verdict_rationale:
+  fr: "N3, à condition qu’une personne relise : décrire une image demande de la voir, et sur les dix images de notre page d’essai, le tri de N0 n’écrit qu’un texte, celui d’un pixel invisible. Commencez pourtant par ce tri, gratuit : il dit quelles images attendent un texte, et lesquelles portent un texte ou un vide que personne n’a vérifié. Nous n’avons appelé aucun modèle ; l’avantage vient d’études publiées et modestes. Sur Wikipédia, donner au modèle les consignes et l’article produit les meilleurs brouillons, et trois éditeurs experts en refusent encore plus d’un sur cinq. Pour quelques dizaines d’images, écrivez les textes vous-même : relire un brouillon demande aussi de regarder chaque image."
+  en: "N3, provided a person approves the result: describing a picture takes seeing it, and on the ten images of our test page, the N0 sorting writes a single text, the one for an invisible pixel. Start with that sorting all the same: it is free, and it tells you which images are waiting for a text, and which carry a text or a blank that nobody has checked. We called no model; the case for it rests on published, modest studies. On Wikipedia, giving the model both the guidelines and the article yields the best drafts, and three expert editors still turn down more than one in five. For a few dozen images, write the texts yourself: approving a draft also takes looking at every picture."
+
+further_reading:
+  - label: "W3C — arbre de décision du texte alternatif : lien, décoration, image porteuse de sens"
+    url: "https://www.w3.org/WAI/tutorials/images/decision-tree/"
+  - label: "W3C — images décoratives, et pourquoi l’attribut alt vide vaut mieux que son absence"
+    url: "https://www.w3.org/WAI/tutorials/images/decorative/"
+  - label: "Norme HTML — ce que doit contenir l’attribut alt, cas par cas"
+    url: "https://html.spec.whatwg.org/multipage/images.html#alt"
+  - label: "axe — la règle image-alt, l’outil courant pour repérer un attribut alt absent"
+    url: "https://dequeuniversity.com/rules/axe/4.10/image-alt"
+
+sources:
+  - label: "W3C, arbre de décision : pour une image dans un lien ou un bouton, « Use the alt attribute to communicate the destination of the link or action taken » ; pour une image décorative ou qui répète un texte voisin, « Use an empty alt attribute »"
+    url: "https://www.w3.org/WAI/tutorials/images/decision-tree/"
+  - label: "Norme HTML, conseils aux générateurs de pages : fournir un faux texte alternatif est une erreur « even more egregious » que l’omettre, « because state-of-the-art automated conformance checkers cannot distinguish phony alternative text from correct alternative text »"
+    url: "https://html.spec.whatwg.org/multipage/images.html#alt"
+  - label: "Wei, Piccardi, Redi et Bernstein, ASSETS 2026 (résumé lu, article complet non consulté) : GPT-4o sur Wikipédia, évalué par trois éditeurs experts, six personnes aveugles ou malvoyantes et trente participants recrutés en ligne ; « combining guidelines and context yields the best suggestions; yet experts still reject 22.5% of drafts over factual errors, missing detail, and formatting »"
+    url: "https://doi.org/10.1145/3797867.3841219"
+  - label: "Gubbi Mohanbabu et Pavel, 2024 (résumé lu) : descriptions de GPT-4V avec et sans le contexte de la page, comparées par douze personnes aveugles ou malvoyantes, qui préfèrent souvent celles avec contexte"
+    url: "https://arxiv.org/abs/2409.03054"
+  - label: "Dries Buytaert, février 2025 : douze modèles notés à la main par une seule personne sur cinq photos ; répétitions et inventions « Often » pour ViT-GPT2, GIT et BLIP, « Never » pour les deux modèles en ligne"
+    url: "https://dri.es/comparing-local-llms-for-alt-text-generation"
+  - label: "WebAIM Million 2026, pages d’accueil d’un million de sites : 16,2 % des images sans texte alternatif, et plus d’une sur quatre avec un texte absent, douteux ou répétitif"
+    url: "https://webaim.org/projects/million/"
+  - label: "OpenAI, guide des images : formats PNG, JPEG, WebP et GIF non animé ; « The model may generate incorrect descriptions or captions in certain scenarios »"
+    url: "https://developers.openai.com/api/docs/guides/images-vision"
+---

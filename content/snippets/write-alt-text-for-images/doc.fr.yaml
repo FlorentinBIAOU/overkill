@@ -1,0 +1,58 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+
+n0: |
+  Trier les images d'une page : celles qui demandent une description, et les autres.
+
+  Niveau N0. Le balisage répond à une partie de la question avant que personne
+  ne regarde une image. Un pixel de suivi demande un texte vide. Une image
+  seule dans un lien doit nommer le lien, pas ce qu'elle montre. Une photo à
+  côté du texte de son propre lien peut très bien ne rien demander. Le même
+  fichier à trois places appelle trois réponses, et seule la page les distingue.
+
+  Ce que ce fichier ne fait pas, c'est regarder l'image. Il n'écrit qu'un seul
+  texte alternatif, le texte vide, et seulement pour ce que le balisage cache
+  ou réduit à un pixel. Tout le reste revient sous forme de question, avec de
+  quoi y répondre : la légende, ou le texte du lien.
+
+  Un texte existant est signalé quand c'est un nom de fichier, un mot seul comme
+  « image », ou la légende répétée. Tout autre texte revient « unchecked », non
+  vérifié : il peut décrire une autre image, et rien ici ne le saurait. Un texte
+  vide écrit par l'auteur revient « declared empty », pour la même raison.
+
+  « Caché » se lit sur l'image et sur son lien, pas sur les blocs qui les
+  entourent, et un lien qui n'a qu'une infobulle (« title ») compte comme sans
+  nom.
+
+  Seuls les éléments « img » sont triés. Les SVG écrits dans la page, les
+  boutons-images et les fonds CSS écrits dans le HTML sont comptés dans
+  « not_read » ; les images posées par une feuille de style ou par un script ne
+  sont pas dans le HTML et ne sont même pas comptées.
+
+n3: |
+  Proposer le texte alternatif d'une image avec un modèle qui la voit.
+
+  Niveau N3. Dire en une phrase ce qu'une image montre, c'est ce que le balisage
+  ne sait pas faire, et c'est ce que ce niveau achète. Il ne le vaut qu'avec la
+  page autour de l'image : la même photo appelle un texte sur une fiche produit,
+  un autre dans un lien, et aucun à côté d'un paragraphe qui dit déjà tout. La
+  page est donc obligatoire, et la légende et le lien l'accompagnent s'ils
+  existent.
+
+  Ce qui revient est un brouillon, jamais un texte fini. « flags » liste ce que
+  le code peut vérifier seul : un texte trop long pour être lu à voix haute, un
+  début comme « image de », la légende répétée, un lien laissé sans nom, et tout
+  nombre ou mot à majuscule que la page ne contient pas. Ce dernier contrôle
+  attrape le nom qu'un modèle met sur un visage ; il signale aussi un texte lu à
+  bon droit dans l'image, et tous les noms communs en allemand. Le premier mot
+  n'est pas contrôlé, puisqu'une phrase commence de toute façon par une
+  majuscule.
+
+  Une liste « flags » vide ne veut pas dire que le texte est vrai. Rien ici ne
+  compare les mots aux pixels : c'est le travail de la personne qui approuve le
+  brouillon, et elle doit voir l'image pour le faire.
+
+  Le fichier part tel quel, données cachées comprises : retirez d'abord la
+  position d'une photo. Aucun modèle n'a été appelé pour tester ce fichier,
+  seulement un double local. Le même code peut parler à un modèle que vous
+  hébergez, quand son serveur reprend l'interface de ce kit : passez alors ce
+  client à ProviderClient (providerClient en JavaScript).
