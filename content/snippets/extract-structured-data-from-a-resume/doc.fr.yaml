@@ -18,27 +18,41 @@ n0: |
   colonnes qui commencent sous une partie en pleine largeur ne sont pas
   distinguées : c'est le point de rupture de cette fiche.
 
-  Un titre se reconnaît à ses mots, en français ou en anglais. Dès que deux
-  titres partagent une police, un corps et une casse que le texte courant
-  n'emploie pas, une ligne seule dans ce style est un titre aussi, quoi qu'elle
-  dise : « Mes engagements » ferme la rubrique des compétences au lieu d'y être
-  versé. Son genre est alors `other`. Imprimé comme le texte courant, il n'est
-  pas vu, et ses lignes restent dans la rubrique du dessus. Des intitulés de
-  poste imprimés comme les titres ouvrent chacun leur rubrique. Des titres côte
-  à côte sur une ligne donnent une seule rubrique de genre `mixed`, avec une
-  tabulation entre les colonnes.
+  Un titre se reconnaît à ses mots, en français ou en anglais. Quand les titres
+  connus ont une allure à eux (une police, un corps et une casse que la plupart des
+  lignes n'ont pas, et que d'autres lignes ne partagent pas plus souvent qu'eux),
+  cette allure tranche dans les deux sens. Une ligne seule qui la porte est un
+  titre aussi, quoi qu'elle dise : « Mes engagements » ferme la rubrique des
+  compétences au lieu d'y être versé, et son genre est `other`. Un mot connu qui ne
+  la porte pas n'est pas un titre : « Formation » dans une liste de compétences y
+  reste, et un vrai titre imprimé comme le texte est manqué, ses lignes restant dans
+  la rubrique du dessus. Quand les titres n'ont pas d'allure à eux, seuls les mots
+  comptent : « Formation » seul sur sa ligne ouvre une rubrique même dans une liste
+  de compétences, sauf si une puce ou un tiret le touche. Des intitulés de poste
+  imprimés comme les titres ouvrent chacun leur rubrique. Des titres côte à côte sur
+  une ligne donnent une seule rubrique de genre `mixed`, avec une tabulation entre
+  les colonnes.
 
   Ce qui revient est le texte tel qu'il est écrit, ligne par ligne, avec une
-  tabulation là où la page laisse un vide. Les postes ne sont pas découpés en
+  tabulation là où la page laisse un vide. Des lettres espacées pour l'effet
+  peuvent garder leurs espaces, en JavaScript. Les postes ne sont pas découpés en
   intitulé, employeur et dates, et le nom n'est pas deviné : il est parmi les
   lignes de la rubrique `header`, au-dessus du premier titre.
 
   Un numéro sans indicatif est lu dans la `region` que vous passez, et
   `assumed_region` le dit : 01 97 est un début valable en France comme au Bénin.
   Chaque coordonnée nomme sa rubrique, parce qu'une adresse trouvée sous
-  « Références » est celle de quelqu'un d'autre. Une ligne qui porte un @ ou
-  huit chiffres et n'a donné aucune coordonnée va dans `to_check`, et
-  `not_found` liste les genres qu'aucun titre n'a annoncés.
+  « Références » est celle de quelqu'un d'autre. Les dates sont mises de côté
+  d'abord : 2019 – 2022 n'est jamais un numéro, même là où un numéro pourrait
+  s'écrire ainsi. Tout autre nombre qui a la forme d'un numéro de la région est
+  rendu comme tel : « ISO 9001 2015 » l'est en Tunisie. Les bibliothèques de Python
+  et de JavaScript ne placent pas cette limite au même endroit : « 12 000 000 »
+  n'est un numéro en Autriche que pour la seconde.
+
+  Une ligne va dans `to_check` quand il y reste un @ ou huit chiffres à la suite une
+  fois ses dates et ses coordonnées retirées ; espaces, points, tirets, barres et
+  parenthèses n'interrompent pas la suite. Un ancien numéro béninois à huit chiffres
+  finit là. `not_found` liste les genres qu'aucun titre n'a annoncés.
 
   Il ne lit que le PDF, et lève une erreur sur le reste : exportez d'abord un
   fichier Word en PDF. Un lien caché derrière un mot ou une icône n'est pas

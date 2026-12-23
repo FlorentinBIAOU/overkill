@@ -3,7 +3,7 @@ import unicodedata
 
 import pytest
 
-from n0 import DIGITS, EMAIL, GAP, MARGIN, NEW_COLUMN, read_resume
+from n0 import DATES, EMAIL, GAP, MARGIN, NEW_COLUMN, read_resume
 
 
 def pdf(*pages, lien=None) -> bytes:
@@ -202,9 +202,9 @@ def test_un_titre_maison_se_reconnait_a_son_style():
 def test_des_postes_imprimes_comme_les_titres_ouvrent_chacun_une_rubrique():
     """docstring : « Job titles printed like the headings each open a section of their own »."""
     page = [titre(40, 50, "Expérience"), titre(40, 70, "Assistante de gestion"), texte(40, 85, "Ateliers Morel"),
-            titre(40, 110, "Formation"), texte(40, 130, "BTS")]
+            texte(40, 95, "Suivi des factures"), titre(40, 110, "Formation"), texte(40, 130, "BTS")]
     assert rubriques(read_resume(pdf(page), "FR"))[1:3] == [
-        ("experience", "Expérience", []), ("other", "Assistante de gestion", ["Ateliers Morel"])]
+        ("experience", "Expérience", []), ("other", "Assistante de gestion", ["Ateliers Morel", "Suivi des factures"])]
 
 
 @pytest.mark.parametrize("ecrit, attendu", [
@@ -243,6 +243,128 @@ def test_ce_qui_ressemble_a_un_contact_et_ne_se_lit_pas_est_signale():
     cv = read_resume(pdf(page), "BJ")
     assert (cv["contacts"], cv["to_check"]) == ([], ["clemence.vasseur@", "06 12 34 56 78"])
     assert read_resume(pdf(page), "FR")["to_check"] == ["clemence.vasseur@"]
+
+
+def pile(*lignes, corps=10, gras=False) -> list:
+    """Une ligne sous l'autre, toutes du même style sauf celles qui portent le leur."""
+    return [(40, 50 + 15 * i, *(ligne if isinstance(ligne, tuple) else (corps, gras, ligne))) for i, ligne in enumerate(lignes)]
+
+
+PERIODES = [f"{debut} – {debut + duree}" for debut in range(2008, 2026) for duree in range(1, 7) if debut + duree <= 2026]
+
+
+@pytest.mark.parametrize("region", ["TN", "DZ", "MR", "LU", "ML", "NE", "FR", "BJ"])
+def test_une_periode_n_est_jamais_un_numero(region):
+    """docstring : « 2019 – 2022 is never a phone number, even where one could be written that way »."""
+    assert len(PERIODES) == 93
+    ecrites = ["2019-2022", "2019 2022", "2019/2020", "09/2019 – 06/2022", "09 2019 – 06 2022", "01/09/2019 – 30/06/2022",
+               "01.09.2019 – 30.06.2022", "2019-09-01 – 2022-06-30", "2019–20", "2019 - 2021 - 2023", "2019, 2020, 2021",
+               "Bac +2 2019 – 2022", "Bac +3, 2016 – 2019", "BTS 2015", "Depuis 09/2021", "Né le 12 03 1995", "Né le 12/03/1995"]
+    cv = read_resume(pdf(pile(*PERIODES[:50]), pile(*PERIODES[50:]), pile(*ecrites)), region)
+    assert (cv["contacts"], cv["to_check"]) == ([], [])
+    poste = [titre(40, 50, "Expérience"), texte(40, 70, "Comptable, Ateliers Morel"), texte(480, 70, "2019 – 2022")]
+    assert read_resume(pdf(poste), region)["contacts"] == []
+
+
+@pytest.mark.parametrize("region, ecrit, attendu", [
+    ("TN", "20 192 022", "+21620192022"), ("TN", "20192022", "+21620192022"), ("US", "(212) 555-2019", "+12125552019"),
+    ("GB", "020 7946 2019", "+442079462019"), ("DE", "+49 30 2019 4455", "+493020194455"), ("MX", "55 2019 4455", "+525520194455"),
+    ("FR", "06 12 34 56 78 (2019 – 2022)", "+33612345678"), ("BJ", "Né en 1995 – 01 97 00 12 34", "+2290197001234")])
+def test_un_vrai_numero_reste_lu_pres_d_une_annee(region, ecrit, attendu):
+    """Témoin du test précédent : un numéro qui contient une année, ou qui en suit une."""
+    assert [c["value"] for c in read_resume(pdf([texte(40, 50, ecrit)]), region)["contacts"]] == [attendu]
+
+
+def test_limite_un_autre_nombre_a_la_forme_d_un_numero():
+    """docstring : « "ISO 9001 2015" is, in Tunisia » ; « "12 000 000" is a number in Austria for the second only »."""
+    def numeros(ecrit, region):
+        return [c["value"] for c in read_resume(pdf([texte(40, 50, ecrit)]), region)["contacts"]]
+    assert numeros("ISO 9001 2015", "TN") == ["+21690012015"] and numeros("ISO 9001 2015", "FR") == []
+    assert numeros("12 000 000", "AT") == []
+
+
+@pytest.mark.parametrize("region, ligne, attendus", [
+    ("BJ", "Né le 12/03/1995 à Cotonou – Tél. : 97 00 12 34", []), ("BJ", "Né en 1995 – Tél. 97 00 12 34", []),
+    ("CI", "Né le 12/03/1995 – Tél. : 07 12 34 56", []), ("BJ", "Tél. : 97 00 12 34", []), ("BJ", "97/00/12/34", []),
+    ("BJ", "Tél. 01 97 00 12 34 / 97 00 12 34", ["+2290197001234"]), ("BJ", "kossi@example.com – 97 00 12 34", ["kossi@example.com"])])
+def test_un_numero_non_lu_est_signale_quoi_que_porte_la_ligne(region, ligne, attendus):
+    """docstring : « eight digits in a row […] left on it once its dates and its contacts are taken out »."""
+    cv = read_resume(pdf([texte(40, 50, ligne)]), region)
+    assert ([c["value"] for c in cv["contacts"]], cv["to_check"]) == (attendus, [ligne])
+
+
+def test_un_cv_aux_titres_en_capitales():
+    """Une ligne sans lettre n'est pas « en capitales » : ni le téléphone ni les dates ne sont des titres."""
+    cv = read_resume(pdf(pile(
+        "Kossi Exemple", "06 12 34 56 78", "kossi@example.com", "EXPÉRIENCE", "2019 – 2024", "Comptable, Ateliers Morel",
+        "2016 – 2019", "Caissier, Garage du Pont", "FORMATION", "2016", "Licence de gestion", "COMPÉTENCES", "Excel, Sage 100",
+        "LANGUES", "Français, anglais")), "FR")
+    assert [c["value"] for c in cv["contacts"]] == ["+33612345678", "kossi@example.com"]
+    assert rubriques(cv)[1:] == [
+        ("experience", "EXPÉRIENCE", ["2019 – 2024", "Comptable, Ateliers Morel", "2016 – 2019", "Caissier, Garage du Pont"]),
+        ("education", "FORMATION", ["2016", "Licence de gestion"]), ("skills", "COMPÉTENCES", ["Excel, Sage 100"]),
+        ("other", "LANGUES", ["Français, anglais"])]
+
+
+def test_des_dates_en_gras_comme_les_titres_n_en_sont_pas():
+    gras = [(10, True, t) for t in ("Expérience", "2019 – 2024", "Formation", "2016", "Compétences")]
+    cv = read_resume(pdf(pile("Kossi Exemple", gras[0], gras[1], "Comptable, Ateliers Morel", "Suivi des factures",
+                              gras[2], gras[3], "Licence de gestion", gras[4], "Excel")), "FR")
+    assert rubriques(cv)[1:] == [
+        ("experience", "Expérience", ["2019 – 2024", "Comptable, Ateliers Morel", "Suivi des factures"]),
+        ("education", "Formation", ["2016", "Licence de gestion"]), ("skills", "Compétences", ["Excel"])]
+
+
+def test_un_cv_court_d_une_seule_police():
+    """docstring : « a font, a size and a case that most lines do not have » : ici, seuls les mots comptent."""
+    cv = read_resume(pdf(pile(
+        "Kossi Exemple", "06 12 34 56 78", "Expérience", "Comptable, Ateliers Morel, 2019 – 2024",
+        "Caissier, Garage du Pont, 2016 – 2019", "Formation", "Licence de gestion, 2016", "Compétences", "Excel, Sage 100",
+        "Langues", "Français, anglais")), "FR")
+    assert [c["value"] for c in cv["contacts"]] == ["+33612345678"]
+    assert rubriques(cv) == [
+        ("header", "header", ["Kossi Exemple", "06 12 34 56 78"]),
+        ("experience", "Expérience", ["Comptable, Ateliers Morel, 2019 – 2024", "Caissier, Garage du Pont, 2016 – 2019"]),
+        ("education", "Formation", ["Licence de gestion, 2016"]), ("skills", "Compétences", ["Excel, Sage 100"]),
+        ("other", "Langues", ["Français, anglais"])]
+
+
+def test_un_mot_d_une_liste_n_ouvre_pas_de_rubrique():
+    """docstring : « "Formation" in a list of skills stays there » ; sans allure propre, « only the words tell »."""
+    t = lambda mot: (14, True, mot)
+    puces = ["• Recrutement", "• Formation", "• Paie", "• Droit du travail"]
+    cv = read_resume(pdf(pile(t("Expérience"), "Assistant RH", t("Compétences"), *puces, t("Langues"), "Français")), "FR")
+    assert ("skills", "Compétences", puces) in rubriques(cv) and cv["not_found"] == ["education"]
+    anglais = ["Recruitment", "Projects", "Payroll", "Excel"]
+    cv = read_resume(pdf(pile(t("Work experience"), "HR assistant", t("Skills"), *anglais, t("Languages"), "French")), "GB")
+    assert ("skills", "Skills", anglais) in rubriques(cv)
+    # Une seule police : la puce suffit encore, le mot nu ne suffit plus.
+    cv = read_resume(pdf(pile("Kossi Exemple", "Expérience", "Assistant RH", "Compétences", *puces, "Langues", "Français")), "FR")
+    assert ("skills", "Compétences", puces) in rubriques(cv)
+    cv = read_resume(pdf(pile("Kossi Exemple", "Expérience", "Assistant RH", "Compétences", "Recrutement", "Formation", "Paie")), "FR")
+    assert rubriques(cv)[-2:] == [("skills", "Compétences", ["Recrutement"]), ("education", "Formation", ["Paie"])]
+
+
+def test_limite_un_vrai_titre_imprime_comme_le_texte_est_manque():
+    """docstring : « a real heading printed like the text is missed, its lines left in the section above » ; `not_found` le dit."""
+    cv = read_resume(pdf(SIMPLE[:-2] + [texte(40, 215, "Compétences"), texte(40, 235, "Excel, Sage 100")]), "FR")
+    assert rubriques(cv)[-1] == ("education", "Formation", ["BTS Comptabilité et gestion\t2015", "Compétences", "Excel, Sage 100"])
+    assert cv["not_found"] == ["skills"]
+
+
+def test_un_contact_imprime_comme_un_titre_est_lu():
+    """docstring : « Every contact names its section » — ici, celle que la ligne ouvre."""
+    page = [titre(40, 40, "kossi@example.com"), *SIMPLE[2:]]
+    assert [(c["value"], c["section"]) for c in read_resume(pdf(page), "FR")["contacts"]] == [("kossi@example.com", "kossi@example.com")]
+
+
+def test_un_titre_en_marge_reste_sur_la_ligne_de_son_texte():
+    """Un titre plus gros, posé un point plus bas que le texte à sa droite : une seule ligne."""
+    page = [titre(40, 101, "Expérience"), texte(180, 100, "Comptable, Ateliers Morel"), texte(180, 115, "Suivi des factures"),
+            titre(40, 141, "Formation"), texte(180, 140, "Licence de gestion"), titre(40, 171, "Langues"), texte(180, 170, "Français")]
+    assert rubriques(read_resume(pdf(page), "FR"))[1:] == [
+        ("experience", "Expérience", ["Comptable, Ateliers Morel", "Suivi des factures"]),
+        ("education", "Formation", ["Licence de gestion"]), ("other", "Langues", ["Français"])]
 
 
 def test_rien_trouve_n_est_pas_pas_regarde():
@@ -289,9 +411,9 @@ def test_production_un_dossier_de_cent_pages():
 
 def test_production_une_ligne_hostile_ne_fait_pas_exploser_les_motifs():
     debut = time.monotonic()
-    for ligne in ("a" * 100_000 + "@", "a@" + "a." * 50_000, "1 " * 50_000 + "x", "a@a" * 30_000):
+    for ligne in ("a" * 100_000 + "@", "a@" + "a." * 50_000, "1 " * 50_000 + "x", "a@a" * 30_000, "2019 – " * 15_000):
         EMAIL.findall(ligne)
-        DIGITS.match(ligne)
+        DATES.sub("|", ligne)
     assert time.monotonic() - debut < 20
 
 
@@ -301,6 +423,15 @@ def test_production_accents_et_espaces_insecables():
     assert cv["sections"][1]["kind"] == "skills"
     [ligne] = cv["sections"][1]["lines"]
     assert ligne == unicodedata.normalize("NFC", ligne) and ligne.startswith("Français")
+
+
+def test_production_fins_de_ligne_windows():
+    """Un PDF dont les textes gardent leurs \\r\\n se lit comme les autres."""
+    page = [titre(40, 50, "Expérience\r\n"), texte(40, 70, "Comptable\r\n"), texte(40, 85, "\r\n"),
+            titre(40, 110, "Compétences\r"), texte(40, 130, "Excel\r\nSage"), texte(40, 145, "06 12 34 56 78\r\n")]
+    cv = read_resume(pdf(page), "FR")
+    assert rubriques(cv)[1:] == [("experience", "Expérience", ["Comptable"]), ("skills", "Compétences", ["Excel Sage", "06 12 34 56 78"])]
+    assert [c["value"] for c in cv["contacts"]] == ["+33612345678"]
 
 
 def test_production_les_seuils_de_mise_en_page():

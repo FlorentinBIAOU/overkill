@@ -178,9 +178,9 @@ test('un titre maison se reconnaît à son style', async () => {
 
 test('des postes imprimés comme les titres ouvrent chacun une rubrique', async () => {
   const page = [titre(40, 50, 'Expérience'), titre(40, 70, 'Assistante de gestion'), texte(40, 85, 'Ateliers Morel'),
-    titre(40, 110, 'Formation'), texte(40, 130, 'BTS')];
+    texte(40, 95, 'Suivi des factures'), titre(40, 110, 'Formation'), texte(40, 130, 'BTS')];
   assert.deepEqual(rubriques(await lire(page)).slice(1, 3), [
-    ['experience', 'Expérience', []], ['other', 'Assistante de gestion', ['Ateliers Morel']]]);
+    ['experience', 'Expérience', []], ['other', 'Assistante de gestion', ['Ateliers Morel', 'Suivi des factures']]]);
 });
 
 test('un titre se reconnaît à ses mots entiers', async () => {
@@ -219,6 +219,120 @@ test('ce qui ressemble à un contact et ne se lit pas est signalé', async () =>
   const cv = await lire(page, 'BJ');
   assert.deepEqual([cv.contacts, cv.to_check], [[], ['clemence.vasseur@', '06 12 34 56 78']]);
   assert.deepEqual((await lire(page)).to_check, ['clemence.vasseur@']);
+});
+
+/** Une ligne sous l'autre, toutes du même style sauf celles qui portent le leur. */
+const pile = (...lignes) => lignes.map((ligne, i) => [40, 50 + 15 * i, ...(Array.isArray(ligne) ? ligne : [10, false, ligne])]);
+
+const PERIODES = [];
+for (let debut = 2008; debut < 2026; debut += 1) {
+  for (let duree = 1; duree < 7; duree += 1) if (debut + duree <= 2026) PERIODES.push(`${debut} – ${debut + duree}`);
+}
+
+test('une période n’est jamais un numéro', async () => {
+  assert.equal(PERIODES.length, 93);
+  const ecrites = ['2019-2022', '2019 2022', '2019/2020', '09/2019 – 06/2022', '09 2019 – 06 2022', '01/09/2019 – 30/06/2022',
+    '01.09.2019 – 30.06.2022', '2019-09-01 – 2022-06-30', '2019–20', '2019 - 2021 - 2023', '2019, 2020, 2021',
+    'Bac +2 2019 – 2022', 'Bac +3, 2016 – 2019', 'BTS 2015', 'Depuis 09/2021', 'Né le 12 03 1995', 'Né le 12/03/1995'];
+  const poste = [titre(40, 50, 'Expérience'), texte(40, 70, 'Comptable, Ateliers Morel'), texte(480, 70, '2019 – 2022')];
+  for (const region of ['TN', 'DZ', 'MR', 'LU', 'ML', 'NE', 'FR', 'BJ']) {
+    const cv = await readResume(pdf([pile(...PERIODES.slice(0, 50)), pile(...PERIODES.slice(50)), pile(...ecrites)]), region);
+    assert.deepEqual([cv.contacts, cv.to_check], [[], []], region);
+    assert.deepEqual((await lire(poste, region)).contacts, [], region);
+  }
+});
+
+test('un vrai numéro reste lu près d’une année', async () => {
+  for (const [region, ecrit, attendu] of [
+    ['TN', '20 192 022', '+21620192022'], ['TN', '20192022', '+21620192022'], ['US', '(212) 555-2019', '+12125552019'],
+    ['GB', '020 7946 2019', '+442079462019'], ['DE', '+49 30 2019 4455', '+493020194455'], ['MX', '55 2019 4455', '+525520194455'],
+    ['FR', '06 12 34 56 78 (2019 – 2022)', '+33612345678'], ['BJ', 'Né en 1995 – 01 97 00 12 34', '+2290197001234']]) {
+    assert.deepEqual((await lire([texte(40, 50, ecrit)], region)).contacts.map((c) => c.value), [attendu], ecrit);
+  }
+});
+
+test('limite : un autre nombre a la forme d’un numéro', async () => {
+  const numeros = async (ecrit, region) => (await lire([texte(40, 50, ecrit)], region)).contacts.map((c) => c.value);
+  assert.deepEqual([await numeros('ISO 9001 2015', 'TN'), await numeros('ISO 9001 2015', 'FR')], [['+21690012015'], []]);
+  assert.deepEqual(await numeros('12 000 000', 'AT'), ['+4312000000']);
+});
+
+test('un numéro non lu est signalé, quoi que porte la ligne', async () => {
+  for (const [region, ligne, attendus] of [
+    ['BJ', 'Né le 12/03/1995 à Cotonou – Tél. : 97 00 12 34', []], ['BJ', 'Né en 1995 – Tél. 97 00 12 34', []],
+    ['CI', 'Né le 12/03/1995 – Tél. : 07 12 34 56', []], ['BJ', 'Tél. : 97 00 12 34', []], ['BJ', '97/00/12/34', []],
+    ['BJ', 'Tél. 01 97 00 12 34 / 97 00 12 34', ['+2290197001234']], ['BJ', 'kossi@example.com – 97 00 12 34', ['kossi@example.com']]]) {
+    const cv = await lire([texte(40, 50, ligne)], region);
+    assert.deepEqual([cv.contacts.map((c) => c.value), cv.to_check], [attendus, [ligne]]);
+  }
+});
+
+test('un CV aux titres en capitales', async () => {
+  const cv = await lire(pile(
+    'Kossi Exemple', '06 12 34 56 78', 'kossi@example.com', 'EXPÉRIENCE', '2019 – 2024', 'Comptable, Ateliers Morel',
+    '2016 – 2019', 'Caissier, Garage du Pont', 'FORMATION', '2016', 'Licence de gestion', 'COMPÉTENCES', 'Excel, Sage 100',
+    'LANGUES', 'Français, anglais'));
+  assert.deepEqual(cv.contacts.map((c) => c.value), ['+33612345678', 'kossi@example.com']);
+  assert.deepEqual(rubriques(cv).slice(1), [
+    ['experience', 'EXPÉRIENCE', ['2019 – 2024', 'Comptable, Ateliers Morel', '2016 – 2019', 'Caissier, Garage du Pont']],
+    ['education', 'FORMATION', ['2016', 'Licence de gestion']], ['skills', 'COMPÉTENCES', ['Excel, Sage 100']],
+    ['other', 'LANGUES', ['Français, anglais']]]);
+});
+
+test('des dates en gras comme les titres n’en sont pas', async () => {
+  const gras = (mot) => [10, true, mot];
+  const cv = await lire(pile('Kossi Exemple', gras('Expérience'), gras('2019 – 2024'), 'Comptable, Ateliers Morel', 'Suivi des factures',
+    gras('Formation'), gras('2016'), 'Licence de gestion', gras('Compétences'), 'Excel'));
+  assert.deepEqual(rubriques(cv).slice(1), [
+    ['experience', 'Expérience', ['2019 – 2024', 'Comptable, Ateliers Morel', 'Suivi des factures']],
+    ['education', 'Formation', ['2016', 'Licence de gestion']], ['skills', 'Compétences', ['Excel']]]);
+});
+
+test('un CV court d’une seule police', async () => {
+  const cv = await lire(pile(
+    'Kossi Exemple', '06 12 34 56 78', 'Expérience', 'Comptable, Ateliers Morel, 2019 – 2024',
+    'Caissier, Garage du Pont, 2016 – 2019', 'Formation', 'Licence de gestion, 2016', 'Compétences', 'Excel, Sage 100',
+    'Langues', 'Français, anglais'));
+  assert.deepEqual(cv.contacts.map((c) => c.value), ['+33612345678']);
+  assert.deepEqual(rubriques(cv), [
+    ['header', 'header', ['Kossi Exemple', '06 12 34 56 78']],
+    ['experience', 'Expérience', ['Comptable, Ateliers Morel, 2019 – 2024', 'Caissier, Garage du Pont, 2016 – 2019']],
+    ['education', 'Formation', ['Licence de gestion, 2016']], ['skills', 'Compétences', ['Excel, Sage 100']],
+    ['other', 'Langues', ['Français, anglais']]]);
+});
+
+test('un mot d’une liste n’ouvre pas de rubrique', async () => {
+  const t = (mot) => [14, true, mot];
+  const garde = (cv, attendu) => assert.deepEqual(rubriques(cv).find(([genre]) => genre === 'skills'), attendu);
+  const puces = ['• Recrutement', '• Formation', '• Paie', '• Droit du travail'];
+  const cv = await lire(pile(t('Expérience'), 'Assistant RH', t('Compétences'), ...puces, t('Langues'), 'Français'));
+  garde(cv, ['skills', 'Compétences', puces]);
+  assert.deepEqual(cv.not_found, ['education']);
+  const anglais = ['Recruitment', 'Projects', 'Payroll', 'Excel'];
+  garde(await lire(pile(t('Work experience'), 'HR assistant', t('Skills'), ...anglais, t('Languages'), 'French'), 'GB'), ['skills', 'Skills', anglais]);
+  // Une seule police : la puce suffit encore, le mot nu ne suffit plus.
+  garde(await lire(pile('Kossi Exemple', 'Expérience', 'Assistant RH', 'Compétences', ...puces, 'Langues', 'Français')), ['skills', 'Compétences', puces]);
+  const nu = await lire(pile('Kossi Exemple', 'Expérience', 'Assistant RH', 'Compétences', 'Recrutement', 'Formation', 'Paie'));
+  assert.deepEqual(rubriques(nu).slice(-2), [['skills', 'Compétences', ['Recrutement']], ['education', 'Formation', ['Paie']]]);
+});
+
+test('limite : un vrai titre imprimé comme le texte est manqué', async () => {
+  const cv = await lire([...SIMPLE.slice(0, -2), texte(40, 215, 'Compétences'), texte(40, 235, 'Excel, Sage 100')]);
+  assert.deepEqual(rubriques(cv).at(-1), ['education', 'Formation', ['BTS Comptabilité et gestion\t2015', 'Compétences', 'Excel, Sage 100']]);
+  assert.deepEqual(cv.not_found, ['skills']);
+});
+
+test('un contact imprimé comme un titre est lu', async () => {
+  const { contacts } = await lire([titre(40, 40, 'kossi@example.com'), ...SIMPLE.slice(2)]);
+  assert.deepEqual(contacts.map((c) => [c.value, c.section]), [['kossi@example.com', 'kossi@example.com']]);
+});
+
+test('un titre en marge reste sur la ligne de son texte', async () => {
+  const cv = await lire([titre(40, 101, 'Expérience'), texte(180, 100, 'Comptable, Ateliers Morel'), texte(180, 115, 'Suivi des factures'),
+    titre(40, 141, 'Formation'), texte(180, 140, 'Licence de gestion'), titre(40, 171, 'Langues'), texte(180, 170, 'Français')]);
+  assert.deepEqual(rubriques(cv).slice(1), [
+    ['experience', 'Expérience', ['Comptable, Ateliers Morel', 'Suivi des factures']],
+    ['education', 'Formation', ['Licence de gestion']], ['other', 'Langues', ['Français']]]);
 });
 
 test('« rien trouvé » n’est pas « pas regardé »', async () => {
@@ -261,7 +375,7 @@ test('production : un dossier de cent pages', async () => {
 
 test('production : une ligne hostile ne fait pas exploser les motifs', async () => {
   const debut = performance.now();
-  for (const ligne of ['a'.repeat(100_000) + '@', 'a@' + 'a.'.repeat(50_000), '1 '.repeat(50_000) + 'x', 'a@a'.repeat(30_000)]) {
+  for (const ligne of ['a'.repeat(100_000) + '@', 'a@' + 'a.'.repeat(50_000), '1 '.repeat(50_000) + 'x', 'a@a'.repeat(30_000), '2019 – '.repeat(15_000)]) {
     await lire([texte(40, 50, ligne)]);
   }
   assert.ok(performance.now() - debut < 60_000);
@@ -273,6 +387,14 @@ test('production : accents et espaces insécables', async () => {
   const [ligne] = cv.sections[1].lines;
   assert.equal(ligne, ligne.normalize('NFC'));
   assert.ok(ligne.startsWith('Français'));
+});
+
+test('production : fins de ligne Windows', async () => {
+  const cv = await lire([titre(40, 50, 'Expérience\r\n'), texte(40, 70, 'Comptable\r\n'), texte(40, 85, '\r\n'),
+    titre(40, 110, 'Compétences\r'), texte(40, 130, 'Excel\r\nSage'), texte(40, 145, '06 12 34 56 78\r\n')]);
+  assert.deepEqual(rubriques(cv).slice(1), [
+    ['experience', 'Expérience', ['Comptable']], ['skills', 'Compétences', ['Excel Sage', '06 12 34 56 78']]]);
+  assert.deepEqual(cv.contacts.map((c) => c.value), ['+33612345678']);
 });
 
 test('production : les seuils de mise en page', async () => {
