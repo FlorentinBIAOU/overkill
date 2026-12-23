@@ -95,15 +95,94 @@ test('messages ordinaires', () => {
   assert.deepEqual(seen('[appelez](tel:+33123456789) [aide](/aide/liens) [haut](#haut)'), []);
 });
 
+test('une adresse affichée honnête n’est pas signalée', () => {
+  // Docstring : seul le site du texte affiché est comparé, ce qui le suit est son chemin.
+  all(['[github.com/nom/nom.github.io](https://github.com/nom/nom.github.io)',
+    '[fr.trustpilot.com/review/boutique.fr](https://fr.trustpilot.com/review/boutique.fr)',
+    '[web.archive.org/web/2020/old.example](https://web.archive.org/web/2020/old.example)',
+    '[https://whois.com/whois/orange.fr](https://whois.com/whois/orange.fr)',
+    '[www.whois.com/whois/orange.fr](https://whois.com/whois/orange.fr)',
+    '[whois.com/whois/orange.fr](https://www.whois.com/whois/orange.fr)',
+    '[whois.com/whois/orange.fr/](https://whois.com/whois/orange.fr/)',
+    '[whois.com:8080/orange.fr](https://whois.com:8080/orange.fr)',
+    '[whois.com?site=orange.fr](https://whois.com/?site=orange.fr)',
+    '[whois.com/#orange.fr](https://whois.com/#orange.fr)',
+    '[whois.com#orange.fr](https://whois.com#orange.fr)',
+    '[Whois.COM/Whois/Orange.FR](https://whois.com/Whois/Orange.FR)',
+    '[WWW.WHOIS.COM/ORANGE.FR](https://whois.com/ORANGE.FR)',
+    '[société.fr/avis/orange.fr](https://société.fr/avis/orange.fr)',
+    '[société.fr/avis/orange.fr](https://xn--socit-esab.fr/avis/orange.fr)',
+    '[société.fr/été/orange.fr](https://xn--socit-esab.fr/%C3%A9t%C3%A9/orange.fr)',
+    '[avis.shop/orange.fr](https://avis.shop/orange.fr)',
+    '[avis.shop/orange.fr](https://www.avis.shop/orange.fr)',
+    '[web.dev/x/google.com](https://web.dev/x/google.com)',
+    '[nom.github.io/orange.fr](https://nom.github.io/orange.fr)',
+    '[medium.com/@orange.fr](https://medium.com/@orange.fr)',
+    '[npmjs.com/package/socket.io](https://www.npmjs.com/package/socket.io)',
+    '[192.168.1.1/orange.fr](http://192.168.1.1/orange.fr)',
+    '[localhost:3000/orange.fr](http://localhost:3000/orange.fr)',
+    '[wiki/orange.fr](http://wiki/orange.fr)',
+    '[http://localhost:3000/orange.fr](http://localhost:3000/orange.fr)',
+    '[**whois.com/whois/orange.fr**](https://whois.com/whois/orange.fr)',
+    '[`whois.com/orange.fr`](https://whois.com/orange.fr)',
+    '[(whois.com/orange.fr)](https://whois.com/orange.fr)',
+    '[Voir whois.com/orange.fr, merci](https://whois.com/orange.fr)',
+    '[whois.com/whois/…/orange.fr](https://whois.com/whois/a/orange.fr)',
+    '[//whois.com/orange.fr](https://whois.com/orange.fr)',
+    '[boutique.fr.](https://boutique.fr/)',
+    '[Allez sur boutique.fr.Merci](https://boutique.fr)',
+    '[boutique.fr:](https://boutique.fr)',
+    '[jean@orange.fr](https://contact.example/)',
+    '[whois.com//orange.fr](https://whois.com//orange.fr)',
+    '[https://www.boutique.fr/](https://boutique.fr)'], ['no-signal', 'nothing-matched']);
+});
+
+test('un texte qui montre un autre site reste signalé', () => {
+  all(['[banque.example](https://autre.test)',
+    '[banque.example/connexion](https://autre.test/connexion)',
+    '[www.banque.example/a](https://autre.test/a)',
+    '[BANQUE.EXAMPLE](https://autre.test)',
+    '[https://banque.example/a](https://autre.test/a)',
+    '[banque.example:443/a](https://autre.test)',
+    '[banque.example:connexion](https://autre.test)',
+    '[www.banque.example:connexion](https://autre.test)',
+    '[banque.example#a](https://autre.test)',
+    '[banque.example/autre.test](https://autre.test/)',
+    '[https://banque.example/autre.test](https://autre.test/)',
+    '[avis.shop/orange.fr](https://autre.test/orange.fr)',
+    '[https://banque.shop](https://autre.test)',
+    '[localhost/orange.fr](https://autre.test/)',
+    '[voir/banque.fr](https://autre.test/)',
+    '[banque.fr.](https://autre.test)',
+    '[banque.fr.Merci](https://autre.test)',
+    '[autre.test banque.fr](https://autre.test)',
+    '[autre.test/x banque.fr](https://autre.test/x)',
+    '[banque.fr](https://banque.fr.autre.test)',
+    '[banque.fr/x](https://autre.test/banque.fr/x)',
+    '[**banque.fr**](https://autre.test)',
+    '[société.fr/a](https://societe.fr/a)',
+    '[-banque.fr](https://autre.test)',
+    '[banque.fr](https://ma-banque.fr)',
+    '[orange.fr/whois.com](https://whois.com/)',
+    '[banque.fr>connexion](https://autre.test)',
+    '[192.0.2.1/banque.fr](https://autre.test/)',
+    '[//banque.fr/x](https://autre.test/x)'], ['suspect', 'text-shows-another-site']);
+});
+
+test('production : hôte très long sous un texte', () => {
+  assert.equal(seen(`[ici](${'www.'.repeat(499)})`)[0][1], 'no-signal');
+});
+
 test('les faux signalements annoncés', () => {
-  all(['[www.boutique.example](https://clic.lettre.test/t/1)', '[ASP.NET](https://learn.microsoft.com/)'],
+  all(['[www.boutique.example](https://clic.lettre.test/t/1)', '[ASP.NET](https://learn.microsoft.com/)',
+    '[our review of orange.fr](https://avis.example/42)', '[boutique.fr](https://boutique.com/)'],
     ['suspect', 'text-shows-another-site']);
   all(['voir README.md'], ['no-signal', 'nothing-matched']);
 });
 
 test('les limites annoncées', () => {
   all(['https://evil.testmerci', 'https://ok.example/https://evil.test', 'https://ok.example/r?to=https%3A%2F%2Fautre.test', 'https://ok.example/r#//autre.test/p',
-    'https://bit.ly/abc', 'http://192.0.2.1/a'], ['no-signal', 'nothing-matched']);
+    'https://bit.ly/abc', 'http://192.0.2.1/a', '[bank.shop](https://autre.test/)'], ['no-signal', 'nothing-matched']);
   assert.deepEqual(seen('192.0.2.1/login'), []);
   const html = '<a href="https://autre.test/">banque.example</a>';
   assert.deepEqual(seen(html).map((item) => item[2]), ['nothing-matched', 'nothing-matched']);
@@ -147,7 +226,7 @@ test('production : nom accentué répété', () => {
 
 test('production : entrées hostiles', () => {
   const start = Date.now();
-  for (const piece of ['a.', 'a-', '[', '[a](', '<a ', '<a href="x">', 'www.', 'http://', 'a@', 'https://a.test ', '%', '(']) {
+  for (const piece of ['a.', 'a-', '[', '[a](', 'a/', '[a/a.fr](https://a.fr)', '[a](https://a', '<a ', '<a href="x">', 'www.', 'http://', 'a@', 'https://a.test ', '%', '(']) {
     checkMessage(piece.repeat(MAX_MESSAGE).slice(0, MAX_MESSAGE), BLOCKED);
   }
   assert.ok(Date.now() - start < 30000);

@@ -24,21 +24,29 @@
  * fetching an address a stranger posted makes your server call whatever they chose
  * (SSRF).
  *
- * A shared host in the set blocks every page on it. Visible text is read as an
- * address when it has "http://", "https://", "www." or a common ending, so a
- * product called "ASP.NET" linking elsewhere is reported. So is a newsletter link
- * rewritten for click counting. A file name such as "README.md" is listed as a link: it
- * looks like a country ending. Without "http://" or "www.", an address is found
- * only if it is a name: "192.0.2.1/login" alone is not. HTML is not parsed: an
- * address in it is still found, but its visible text is not compared with its
- * target. To compare a host with your own domain, see the entry on lookalike
- * domain names.
+ * A shared host in the set blocks every page on it.
+ *
+ * Visible text is read as an address when it has "http://", "https://", "www." or a
+ * common ending. Only its site is compared: in "whois.com/whois/orange.fr", the second
+ * name is part of the path. A bare name under a rarer ending, such as "bank.shop", is
+ * not compared. Honest text that names a site other than its target is reported all
+ * the same: a product called "ASP.NET", "our review of orange.fr", a brand that owns
+ * two domains, a newsletter link rewritten for click counting.
+ *
+ * A file name such as "README.md" is listed as a link: it looks like a country ending.
+ * Without "http://" or "www.", an address is found only if it is a name:
+ * "192.0.2.1/login" alone is not. HTML is not parsed: an address in it is still found,
+ * but its visible text is not compared with its target. To compare a host with your
+ * own domain, see the entry on lookalike domain names.
+ *
+ * The latency given here is for a message of up to a few thousand characters; at
+ * MAX_MESSAGE, reading takes longer.
  */
 
 export const MAX_MESSAGE = 20000;
 // Characters a reader never sees: soft hyphen, zero-width and direction marks, variation selectors.
 const INVISIBLE = /[\xAD\u{34F}\u{200B}-\u{200F}\u{202A}-\u{202E}\u{2060}-\u{206F}\u{FE00}-\u{FE0F}\u{FEFF}]/gu;
-const MARKDOWN = /\[([^[\]]{0,500})\]\(\s{0,5}<?([^\s)>]{1,2000})[^)\n]{0,200}\)/g;
+const MARKDOWN = /\[([^[\]]{0,500})\]\(\s{0,5}<?(?=([^\s)>]{1,2000}))\2[^)\n]{0,200}\)/g;
 // A name may hold accented letters: \w alone would cut "société.example" in two.
 const WORD = '\\p{L}\\p{N}_';
 // Not inside an e-mail address, nor in the middle of a name.
@@ -50,6 +58,8 @@ const BARE = new RegExp(`(?:https?://|(?<![${WORD}@.-])www\\.)${REST}+|${NAME}`
 const RTL = /[\p{Script=Arabic}\p{Script=Hebrew}]/u;
 const LTR = /[^\P{L}\p{Script=Arabic}\p{Script=Hebrew}]/u;
 const SHOWN = new RegExp(`(?:https?://|www\\.)[^\\s<>]+|${NAME}(?:com|net|org|fr|be|ch|ca|de|uk|io|co|info|gov|test|example)(?![${WORD}@-])`, 'giu');
+// A host and what follows it, even without a dot ("localhost:3000/a") or with an IP address.
+const PLAIN = new RegExp(`(?<![${WORD}.-])([a-z0-9_.-]+)[:/?#]\\S*`, 'giu');
 
 /** { hasAt, host } of a web address, or null. A sign stuck after the host is left out. */
 function parse(link) {
@@ -80,8 +90,18 @@ const site = (host) => `.${host.replace(/^www\./, '')}`;
 
 /** True when the address is readable and belongs to another site than host. */
 function elsewhere(address, host) {
-  const other = parse(address);
+  // What follows a colon, a port or a word, says nothing about the site.
+  const other = parse(address.replace(/:(?!\/\/).*/s, ''));
   return other !== null && !site(other.host).endsWith(site(host)) && !site(host).endsWith(site(other.host));
+}
+
+/** True when the visible text names another site. What follows an address is its path, not a site. */
+function showsAnother(shown, host) {
+  const text = shown.replace(PLAIN, (whole, name) => (name.toLowerCase() === host ? ' ' : whole));
+  return [...text.matchAll(BARE)].some(([address]) => {
+    const [named] = address.match(SHOWN) ?? [];
+    return named && elsewhere(address, host) && elsewhere(named, host);
+  });
 }
 
 /** `decision` is "blocked", "suspect", "no-signal" or "unreadable". */
@@ -94,8 +114,7 @@ function checkLink(link, shown, blocked) {
   const listed = host.split('.').some((_, i, labels) => blocked.has(labels.slice(i).join('.')));
   if (listed) return report('blocked', 'on-your-blocklist', host);
   if (hasAt) return report('suspect', 'text-before-at-sign', host);
-  const another = (shown.match(SHOWN) ?? []).some((named) => elsewhere(named, host));
-  if (another) return report('suspect', 'text-shows-another-site', host);
+  if (showsAnother(shown, host)) return report('suspect', 'text-shows-another-site', host);
   return report('no-signal', 'nothing-matched', host);
 }
 

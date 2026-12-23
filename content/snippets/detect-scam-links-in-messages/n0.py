@@ -24,15 +24,23 @@ put online today, under a name of its own, passes. Redirects are not followed:
 fetching an address a stranger posted makes your server call whatever they chose
 (SSRF).
 
-A shared host in the set blocks every page on it. Visible text is read as an
-address when it has "http://", "https://", "www." or a common ending, so a
-product called "ASP.NET" linking elsewhere is reported. So is a newsletter link
-rewritten for click counting. A file name such as "README.md" is listed as a link: it
-looks like a country ending. Without "http://" or "www.", an address is found
-only if it is a name: "192.0.2.1/login" alone is not. HTML is not parsed: an
-address in it is still found, but its visible text is not compared with its
-target. To compare a host with your own domain, see the entry on lookalike
-domain names.
+A shared host in the set blocks every page on it.
+
+Visible text is read as an address when it has "http://", "https://", "www." or a
+common ending. Only its site is compared: in "whois.com/whois/orange.fr", the second
+name is part of the path. A bare name under a rarer ending, such as "bank.shop", is
+not compared. Honest text that names a site other than its target is reported all
+the same: a product called "ASP.NET", "our review of orange.fr", a brand that owns
+two domains, a newsletter link rewritten for click counting.
+
+A file name such as "README.md" is listed as a link: it looks like a country ending.
+Without "http://" or "www.", an address is found only if it is a name:
+"192.0.2.1/login" alone is not. HTML is not parsed: an address in it is still found,
+but its visible text is not compared with its target. To compare a host with your
+own domain, see the entry on lookalike domain names.
+
+The latency given here is for a message of up to a few thousand characters; at
+MAX_MESSAGE, reading takes longer.
 """
 
 import re
@@ -45,15 +53,17 @@ MAX_MESSAGE = 20000
 # Characters a reader never sees: soft hyphen, zero-width and direction marks, variation selectors.
 INVISIBLE = dict.fromkeys([0xAD, 0x34F, *range(0x200B, 0x2010), *range(0x202A, 0x202F),
                            *range(0x2060, 0x2070), *range(0xFE00, 0xFE10), 0xFEFF])
-MARKDOWN = re.compile(r"\[([^\[\]]{0,500})\]\(\s{0,5}<?([^\s)>]{1,2000})[^)\n]{0,200}\)")
+MARKDOWN = re.compile(r"\[([^\[\]]{0,500})\]\(\s{0,5}<?(?=([^\s)>]{1,2000}))\2[^)\n]{0,200}\)")
 # Not inside an e-mail address, nor in the middle of a name.
 NAME = r"(?<![\w@])(?<!\w[.-])(?<!\w--)(?:[^\W_][\w-]{0,62}\.){1,10}"
 # An address ends where a sign such as a comma introduces the next one.
 REST = r"""(?:(?![^\w/=?&#%:.@+-](?:https?://|www\.))[^\s<>"«»“”])"""
-BARE = re.compile(rf"(?:https?://|(?<![\w@.-])www\.){REST}+|{NAME}" + r"[^\W\d_]{2,24}(?![\w@-])"
-                  + rf"(?:[:/?#]{REST}*)?", re.I)
+BARE = re.compile(rf"(?:https?://|(?<![\w@.-])www\.){REST}+"
+                  rf"|{NAME}[^\W\d_]{{2,24}}(?![\w@-])(?:[:/?#]{REST}*)?", re.I)
 SHOWN = re.compile(r"(?:https?://|www\.)[^\s<>]+|" + NAME
                    + r"(?:com|net|org|fr|be|ch|ca|de|uk|io|co|info|gov|test|example)(?![\w@-])", re.I)
+# A host and what follows it, even without a dot ("localhost:3000/a") or with an IP address.
+PLAIN = re.compile(r"(?<![\w.-])([a-z0-9_.-]+)[:/?#]\S*", re.I)
 
 
 def in_name(char):
@@ -65,9 +75,8 @@ def to_ascii(label):
     """The form a browser looks up: "ß" is kept, where Python's own "idna" codec writes "ss"."""
     label = unicodedata.normalize("NFKC", "".join(char.lower() for char in label))
     kinds = {unicodedata.bidirectional(char) for char in label}
-    if label.startswith("xn--") and to_ascii(label[4:].encode("ascii").decode("punycode")) != label:
-        raise ValueError("not an encoded name")
-    if unicodedata.category(label[:1] or "-")[0] in "MC" or ("L" in kinds and kinds & {"R", "AL"}):
+    badly_encoded = label.startswith("xn--") and to_ascii(label[4:].encode("ascii").decode("punycode")) != label
+    if badly_encoded or unicodedata.category(label[:1] or "-")[0] in "MC" or ("L" in kinds and kinds & {"R", "AL"}):
         raise ValueError("no browser accepts this name")
     return label if label.isascii() else "xn--" + label.encode("punycode").decode()
 
@@ -78,11 +87,9 @@ def parse(link):
     _, at, place = re.split(r"[/?#]", rest, maxsplit=1)[0].rpartition("@")
     place = unicodedata.normalize("NFKC", unquote(place).translate(INVISIBLE)).replace("。", ".")
     # What is still encoded, or was badly encoded, is not guessed.
-    if "%" in place or "\N{REPLACEMENT CHARACTER}" in place:
-        return None
-    while place and unicodedata.category(place[-1])[0] not in "LMN":
-        place = place[:-1]
-    *parents, last = place.split(".")
+    clear = not re.search("%|\N{REPLACEMENT CHARACTER}", place)
+    signs = "".join(char for char in place if unicodedata.category(char)[0] not in "LMN")
+    *parents, last = place.rstrip(signs).split(".")
     name, _, port = ".".join([*parents, "".join(takewhile(in_name, last))]).partition(":")
     try:
         host = ".".join(map(to_ascii, name.split(".")))
@@ -90,15 +97,23 @@ def parse(link):
             IPv4Address(host)  # raises unless it is four plain decimal numbers
     except ValueError:
         return None
-    readable = all(map(in_name, "".join(parents))) and re.fullmatch(r"[0-9]{0,5}", port) and int(port or 0) < 65536
-    return (at == "@", host) if readable and re.fullmatch(r"([a-z0-9_-]{1,63}\.)*[a-z0-9_-]{1,63}", host) else None
+    readable = clear and all(map(in_name, "".join(parents))) and re.fullmatch(
+        r"([a-z0-9_-]{1,63}\.)*[a-z0-9_-]{1,63}:[0-9]{0,5}", f"{host}:{port}")
+    return (at == "@", host) if readable and int(port or 0) < 65536 else None
 
 
 def elsewhere(address, host):
     """True when the address is readable and belongs to another site than host."""
-    _, shown = parse(address) or (False, host)
+    # What follows a colon, a port or a word, says nothing about the site.
+    _, shown = parse(re.sub(r":(?!//).*", "", address, flags=re.S)) or (False, host)
     a, b = "." + shown.removeprefix("www."), "." + host.removeprefix("www.")
     return not (a.endswith(b) or b.endswith(a))
+
+
+def shows_another(shown, host):
+    """True when the visible text names another site. What follows an address is its path, not a site."""
+    shown = PLAIN.sub(lambda m: " " if m[1].lower() == host else m[0], shown)
+    return any(elsewhere(m, host) and (named := SHOWN.search(m)) and elsewhere(named[0], host) for m in BARE.findall(shown))
 
 
 def check_link(link, shown, blocked):
@@ -108,16 +123,15 @@ def check_link(link, shown, blocked):
 
     if re.match(r"(?!https?:)[a-z][a-z0-9+.-]*:(?!\d)", link, re.I):
         return report("suspect", "not-a-web-address")
-    parsed = parse(link)
-    if parsed is None:
+    has_at, host = parse(link) or (False, None)
+    if host is None:
         return report("unreadable", "not-a-readable-address")
-    has_at, host = parsed
     labels = host.split(".")
     if any(".".join(labels[i:]) in blocked for i in range(len(labels))):
         return report("blocked", "on-your-blocklist", host)
     if has_at:
         return report("suspect", "text-before-at-sign", host)
-    if any(elsewhere(address, host) for address in SHOWN.findall(shown)):
+    if shows_another(shown, host):
         return report("suspect", "text-shows-another-site", host)
     return report("no-signal", "nothing-matched", host)
 

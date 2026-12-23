@@ -28,13 +28,22 @@ n0: |
   sont pas suivies : aller chercher une adresse postée par un inconnu fait appeler
   à votre serveur ce qu'il a choisi (SSRF).
 
-  Un hébergeur partagé mis dans l'ensemble bloque toutes ses pages. Le texte
-  affiché est lu comme une adresse s'il porte « http:// », « https:// », « www. »
-  ou une terminaison courante : un produit nommé « ASP.NET » qui renvoie ailleurs
-  est donc signalé. Un lien de lettre d'information réécrit pour compter les clics
-  aussi. Un nom de fichier comme « README.md » est relevé comme un lien : une
-  terminaison de pays s'écrit pareil. Sans « http:// » ni « www. », une adresse
-  n'est trouvée que si c'est un nom : « 192.0.2.1/login » seul ne l'est pas. Le
-  HTML n'est pas analysé : une adresse qu'il contient est trouvée, mais son texte
-  affiché n'est pas comparé à sa cible. Pour comparer un hôte à votre propre
-  domaine, voyez la fiche sur les noms de domaine imités.
+  Un hébergeur partagé mis dans l'ensemble bloque toutes ses pages.
+
+  Le texte affiché est lu comme une adresse s'il porte « http:// », « https:// »,
+  « www. » ou une terminaison courante. Seul son site est comparé : dans
+  « whois.com/whois/orange.fr », le second nom fait partie du chemin. Un nom seul
+  sous une terminaison plus rare, comme « banque.shop », n'est pas comparé. Un texte
+  honnête qui nomme un autre site que sa cible est signalé quand même : un produit
+  appelé « ASP.NET », « notre avis sur orange.fr », une marque qui a deux domaines,
+  un lien de lettre d'information réécrit pour compter les clics.
+
+  Un nom de fichier comme « README.md » est relevé comme un lien : une terminaison
+  de pays s'écrit pareil. Sans « http:// » ni « www. », une adresse n'est trouvée que
+  si c'est un nom : « 192.0.2.1/login » seul ne l'est pas. Le HTML n'est pas analysé :
+  une adresse qu'il contient est trouvée, mais son texte affiché n'est pas comparé à
+  sa cible. Pour comparer un hôte à votre propre domaine, voyez la fiche sur les noms
+  de domaine imités.
+
+  La latence annoncée ici vaut pour un message de quelques milliers de caractères au
+  plus ; à MAX_MESSAGE, la lecture prend plus de temps.
