@@ -1,6 +1,26 @@
-REFUSÉE
+ACCEPTÉE
 
-# Premier avis, 23 décembre 2026
+# Seconde lecture, 23 décembre 2026, sur la correction 970764b
+
+ACCEPTÉE
+
+Je n’ai revu que le motif refusé et ses effets.
+
+- **Motif 1, levé.** Le découvert, la hausse, la température et la monnaie de mon tableau gardent votre texte et portent un motif, dans les deux langages. Le témoin tient.
+- **Voisines ordinaires.** Retenus aussi : signe moins typographique, « moins 5 degrés », « > 100 » devenu « < 100 », euros devenus dollars, « F CFA » coupé, virgule décimale perdue, « entre 8h et 10h », note sur dix, montant en début de ligne après \r\n.
+- **Corrections utiles bloquées.** Sur les 112 corrections humaines du corpus de Wikipédia, 11 attendent une personne, dont 4 pour le seul voisinage d’un nombre. « Il à 25 ans » et « Les 12 élève » attendent ; « 3 colis abîmé » et « En 2024, les client » sont corrigés. Le prix est faible, et la docstring l’annonce.
+- **Parité.** 1 436 paires, aucun écart, places comprises.
+- **Phrases touchées.** Le français et l’anglais concordent ; deux phrases et 48 mots au plus pour le point de rupture de N3. Mes trois remarques sont prises en compte. Tests verts.
+
+## Remarque, sans refus
+
+- La retenue s’arrête juste à côté du nombre, comme écrit : « 5 millions d’euros » devenu « 5 millions d’escudos » est appliqué, sans motif. « Dollars » serait retenu, car la moitié des lettres changent.
+
+---
+
+# Premier avis, 23 décembre 2026 (refus, levé ci-dessus)
+
+REFUSÉE
 
 N0, qui porte le verdict, a tenu partout, et ses mesures se rejouent à l’unité. Le refus porte sur un seul point : à N3, la garde sur les nombres laisse passer le signe et la monnaie, alors que la fiche dit le contraire.
 
