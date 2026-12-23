@@ -43,8 +43,8 @@
 | 37 | `detect-fraudulent-payment-attempts` | O | acceptée | 625d9c3 | N0, quatre comptes sur la dernière heure, qui demandent une vérification |
 | 38 | `blur-faces-in-photos` | O | en ligne | 13d78e0 | N2, YuNet hébergé, puis aplat noir |
 | 39 | `filter-out-bot-traffic-from-logs` | S | acceptée | 615ad23 | N0, noms déclarés puis conduites, pour une statistique juste |
-| 40 | `transcribe-a-meeting-recording` | O | refusée | bb9cd22 | N2, whisper.cpp hébergé avec détection de voix ; N0 lit d'abord la transcription de l'outil de réunion |
-| 41 | `answer-questions-from-an-internal-knowledge-base` | O | refusée | 09e98fb | N3, réponse rédigée puis citations et nombres vérifiés par le code ; N0 (BM25, droits avant classement) à construire d'abord |
+| 40 | `transcribe-a-meeting-recording` | O | écrite | 205e643 | N2, whisper.cpp hébergé avec détection de voix ; N0 lit d'abord la transcription de l'outil de réunion |
+| 41 | `answer-questions-from-an-internal-knowledge-base` | O | écrite | c10f64f | N3, réponse rédigée puis citations et nombres vérifiés par le code ; N0 (BM25, droits avant classement) à construire d'abord |
 | 42 | `extract-structured-data-from-a-resume` | O | brouillon | 6c9bf95 | N0, coordonnées par motif et texte rangé sous ses titres ; deux refus : sur un CV en deux colonnes où trois employeurs sont imprimés comme des titres, « EXPÉRIENCE » et « FORMATION » ne sont plus reconnues et les postes se mêlent à la colonne voisine. Piste dans l'avis |
 | 43 | `reconcile-a-bank-statement-with-a-ledger` | S | acceptée | 5f41214 | N0, centimes exacts, fenêtre de dates, référence citée ; groupes proposés, ambiguïtés signalées |
 | 44 | `read-a-barcode-from-a-photo` | S | acceptée | e00c2af | N0, lignes de balayage EAN-13 et clé de contrôle ; ZXing-C++ cité, non exécuté |
