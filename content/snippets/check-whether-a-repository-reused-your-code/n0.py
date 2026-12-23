@@ -68,9 +68,12 @@ def fingerprints(tokens: list) -> list:
     prints = []
     for start in range(len(tokens) - K + 1):
         run, order = tokens[start:start + K], {}
-        shape = [str(order.setdefault(text, len(order))) + "n" if is_name else text for text, _, is_name in run]
         signs = {text for text, _, is_name in run if not is_name} - {'""', "0"}
-        prints.append(" ".join(shape) if len(signs) >= MIN_SIGNS else None)
+        if len(signs) < MIN_SIGNS:
+            prints.append(None)
+            continue
+        shape = [str(order.setdefault(text, len(order))) + "n" if is_name else text for text, _, is_name in run]
+        prints.append(" ".join(shape))
     return prints
 
 

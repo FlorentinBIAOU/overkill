@@ -33,7 +33,7 @@ import yaml
 MAX_SETTINGS = 2_000
 FIRST = re.compile(r"(?:[ \t]*(?:[#;].*)?\n)*[ \t]*(\[[\w .-]+\]|(?:export |ENV )?[A-Za-z_][\w.-]*[ \t]*=)", re.ASCII)
 LINE = re.compile(r"""^[ \t]*(?:[#;\[].*|(?:(?:export|ENV)[ \t]+)?(?P<key>[A-Za-z_][\w.-]*)[ \t]*=[ \t]*(?:"(?P<double>[^"]*)"|'(?P<single>[^']*)'|(?P<bare>[^\n]*)).*|(?P<other>\S.*))?$""", re.M | re.ASCII)
-ELSEWHERE = re.compile(r"^\$\w+$|\$\{+[^}]*\}+|\{\{[^}]*\}\}|%env\([^)]*\)%", re.ASCII)  # "$VAR", "${VAR}", "{{ var }}", "%env(VAR)%"
+ELSEWHERE = re.compile(r"^\$\w+$|\$\{[^}]*\}\}*|\{\{[^}]*\}\}|%env\([^)]*\)%", re.ASCII)  # "$VAR", "${VAR}", "{{ var }}", "%env(VAR)%"
 WEAK = r"(password|passw0rd|p@ssw0rd|secret|admin|root|postgres|test|qwerty|azerty|123456)[_@.-]?[0-9]{0,8}!?"
 EXAMPLE = r"change[-_ ]?(me|this)|replace[-_ ]?(me|this)|<[a-z _-]+>|^your[-_ ]|your[-_ ](api|secret|key|token|password)|insecure|x{6,}|^(todo|fixme|x{3,}|dummy|placeholder)$|(^|[/@.])example\.(com|org|net)\b"
 
@@ -81,9 +81,9 @@ def _walk(node, path=""):
         yield path, line, node.value if isinstance(node, yaml.ScalarNode) else "[]"
 
 
-def _read_lines(text, note):
+def _read_lines(text, note, number=1, end=0):
     for line in LINE.finditer(text):
-        number = text.count("\n", 0, line.start()) + 1
+        number, end = number + text.count("\n", end, line.start()), line.start()
         key, double, single, bare, other = line.groups()
         value = double if double is not None else single if single is not None else re.split(r"(?:^|\s)#", bare or "")[0].strip()
         if other: note("", number, "line not read")

@@ -94,26 +94,27 @@ def read(rows, side, rejected):
 
 def reconcile(statement, ledger, *, window_days=5):
     """Pair `statement` operations with `ledger` entries; see the module docstring."""
-    rejected = []
+    rejected, refs, by_day, claims, taken = [], {}, {}, {}, set()
     operations, entries = read(statement, "statement", rejected), read(ledger, "ledger", rejected)
-    refs, by_day = {}, {}
     for e in entries:
         if len("".join(words(e["ref"]))) >= 4:
             refs.setdefault(tuple(words(e["ref"])), []).append(e["id"])
         by_day.setdefault(e["day"], []).append(e)
     for op in operations:
         w = words(op["label"])
-        op["cited"] = {i for n in {len(r) for r in refs} for at in range(len(w) - n + 1)
-                       for i in refs.get(tuple(w[at:at + n]), ())}
+        op["cited"] = frozenset(i for n in {len(r) for r in refs} for at in range(len(w) - n + 1)
+                                for i in refs.get(tuple(w[at:at + n]), ()))
     # A quoted entry is left to the operations that quote it.
     quoted = set().union(*(op["cited"] for op in operations))
-    budget, tried = 2_000_000, []
+    budget, tried, done, known = 2_000_000, [], [], {}  # known: identical operations share one search
     for op in operations:
-        cited, amount, day = op["cited"], op["amount"], op["day"]
-        near = [e for d in range(day - window_days, day + window_days + 1) for e in by_day.get(d, ())
-                if e["currency"] == op["currency"] and (e["id"] in cited or e["id"] not in quoted)]
-        same = {e["id"] for e in near if e["amount"] == amount}
-        found, searched = [[i] for i in sorted(same) if not cited or (i in cited and cited <= same)], True
+        key = cited, amount, day, currency = op["cited"], op["amount"], op["day"], op["currency"]
+        found, searched = known.get(key), True
+        if not found:
+            near = [e for d in range(day - window_days, day + window_days + 1) for e in by_day.get(d, ())
+                    if e["currency"] == currency and (e["id"] in cited or e["id"] not in quoted)]
+            same = {e["id"] for e in near if e["amount"] == amount}
+            found = known[key] = [[i] for i in sorted(same) if not cited or (i in cited and cited <= same)]
         if not found:
             pool = [e for e in near if 0 < e["amount"] * amount and abs(e["amount"]) < abs(amount)]
             tries = sum(comb(len(pool), k) for k in (2, 3, 4))
@@ -123,8 +124,7 @@ def reconcile(statement, ledger, *, window_days=5):
                 found = [[e["id"] for e in group] for k in (2, 3, 4) for group in combinations(pool, k)
                          if sum(e["amount"] for e in group) == amount and cited <= {e["id"] for e in group}]
         tried.append((op, found, searched))
-    claims, done, taken = {}, [], set()  # claims: the operations that could use each entry
-    for op, found, _ in tried:
+    for op, found, _ in tried:  # claims: the operations that could use each entry
         for i in {i for group in found for i in group}:
             claims.setdefault(i, []).append(op)
     for op, found, searched in tried:
@@ -136,6 +136,6 @@ def reconcile(statement, ledger, *, window_days=5):
         if exact:
             status = "matched_by_reference" if op["cited"] else "matched_by_amount"
             taken.add(found[0][0])
-        done.append({"id": op["id"], "status": status, "entries": found[:20], "rivals": list(rivals)[:20]})
+        done.append({"id": op["id"], "status": status, "entries": [[*group] for group in found[:20]], "rivals": list(rivals)[:20]})
 
     return {"operations": done, "open_entries": [e["id"] for e in entries if e["id"] not in taken], "rejected": rejected}
