@@ -52,7 +52,7 @@
 | 46 | `write-alt-text-for-images` | O | écrite | 5ff893f | N3, brouillon relu par une personne ; N0 trie d'abord les images d'après le balisage |
 | 47 | `gauge-the-sentiment-of-a-customer-review` | S | refusée | 3c4402f | N0, la note en étoiles d'abord, puis une courte liste de mots avec négation ; mitigé ou inconnu dits comme tels |
 | 48 | `personalise-a-mass-mailing` | S | écrite | 013f413 | N0, gabarit à champs stricts et valeurs de repli ; prépare les messages, n'en envoie aucun |
-| 49 | `anticipate-a-stock-shortage` | S | à faire |  |  |
+| 49 | `anticipate-a-stock-shortage` | S | écrite | 8dc9750 | N0, point de commande et stock de sécurité ; jours de rayon vide écartés de la demande |
 | 50 | `suggest-complementary-products` | S | à faire |  |  |
 | 51 | `detect-copied-text-between-documents` | O | à faire |  | remplaçante de la fiche 4 |
 
