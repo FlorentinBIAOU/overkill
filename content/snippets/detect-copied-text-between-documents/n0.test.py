@@ -137,8 +137,83 @@ def test_deux_formulaires_remplis_se_ressemblent_par_leurs_intitules():
     assert one(form.format("Diallo", "Lyon", "lundi"), form.format("Martin", "Lille", "mardi"))["words"] == 15
 
 
-def test_un_passage_present_deux_fois_dans_l_autre_document_est_montre_une_fois():
-    assert one(FILTRE, f"{FILTRE} Entre les deux. {FILTRE}")["there"]["start"] == 0
+def test_un_passage_repete_montre_une_fois_dans_l_autre_document_et_a_chaque_fois_dans_le_votre():
+    twice = f"{FILTRE} Entre les deux. {FILTRE}"
+    assert one(FILTRE, twice)["there"]["start"] == 0
+    found = report(twice, FILTRE)["passages"]
+    assert [(p["words"], p["here"]["start"], p["there"]["start"]) for p in found] == [(35, 0, 0), (35, len(FILTRE) + 17, 0)]
+
+
+def test_les_ligatures_ne_changent_rien():
+    for text, other in (("Le cœur du dispositif reste la main d’œuvre de la sœur aînée du patron", "Le coeur du dispositif reste la main d’oeuvre de la soeur aînée du patron"),
+                        ("Le curriculum vitæ et les ex æquo sont à joindre au dossier du candidat retenu", "Le curriculum vitae et les ex aequo sont à joindre au dossier du candidat retenu"),
+                        ("LES ŒUVRES DU MUSÉE SONT VISIBLES CHAQUE JOUR DE LA SEMAINE EN ÉTÉ", "Les oeuvres du musée sont visibles chaque jour de la semaine en été"),
+                        ("Il oﬀre un eﬃcace ﬂux de ﬁltres pour la maison de ses parents", "Il offre un efficace flux de filtres pour la maison de ses parents")):
+        for a, b in ((text, other), (other, text)):
+            assert (one(a, b)["here"]["text"], one(a, b)["changes"]) == (a, [])
+
+
+def test_un_trait_d_union_retire_n_est_pas_une_espace():
+    rest = " accueille le marché de Noël tous les jours de la semaine"
+    assert one("Saint-Denis" + rest, "Saint Denis" + rest)["here"]["text"] == rest.strip()
+
+
+def test_une_citation_dans_une_citation():
+    for opening, closing in ("«»", "‹›", "“”", "„“", '""', "‘’"):
+        quoted = f"Le renard dit {opening}bonjour{closing} puis {FILTRE}"
+        found = one(f"Il écrit : {opening}{quoted}{closing} Fin.", f"Le renard dit bonjour puis {FILTRE}")
+        assert (found["words"], found["here"]["quoted"], found["there"]["quoted"]) == (40, 40, 0)
+
+
+def test_une_citation_de_plusieurs_paragraphes():
+    for opening, closing in ("«»", "‹›", "“”", "„“", '""', "‘’"):
+        for line_break in ("\n", "\n\n", "\r\n\r\n", "\n\n    "):
+            text = f"{opening}{FILTRE}{line_break}{opening}{AVIS}{line_break}{opening}{HUGO}{closing}"
+            assert one(text, f"{FILTRE} {AVIS} {HUGO}")["here"]["quoted"] == 71
+    # Sans guillemet rouvert, tout compte aussi ; un oubli suivi d'un paragraphe libre ne compte pas.
+    assert one(f"«{FILTRE}\n\n{AVIS}»", f"{FILTRE} {AVIS}")["here"]["quoted"] == 51
+    assert one(f"« Oubli.\n\n{FILTRE}\n\n« Bonjour »", FILTRE)["here"]["quoted"] == 0
+
+
+def test_les_decomptes_de_guillemets_faux_annonces_dans_la_docstring():
+    dogs = "The dogs’ bowl must be washed every single day before the food is served."
+    for text, other, quoted in ((f"'{FILTRE}'", FILTRE, 0), (f'" {FILTRE} "', FILTRE, 0), (f"‘{dogs}’", dogs, 2),
+                                (f"« {FILTRE}\n\n{AVIS}\n\n« {HUGO} »", f"{FILTRE} {AVIS} {HUGO}", 20),
+                                (f"« Oubli. {FILTRE}\n« Bonjour »", FILTRE, 35)):
+        assert one(text, other)["here"]["quoted"] == quoted
+
+
+def clauses(count, end):
+    return " ".join(f"Le prestataire s’engage à payer la facture numéro {i} sous trente jours." for i in range(count)) + " " + end
+
+
+def test_une_phrase_apres_soixante_clauses_qui_commencent_pareil():
+    phrase = "Le prestataire s’engage à former six agents avant juin."
+    for count, partly in ((40, []), (60, ["d1"])):
+        found = report(phrase, clauses(count, phrase))
+        assert [(p["words"], p["there"]["text"]) for p in found["passages"]] == [(10, phrase[:-1])]
+        assert (found["partly_searched"], found["reason"]) == (partly, "")
+
+
+def test_la_limite_de_places_atteinte_se_lit_dans_la_raison():
+    phrase = "Le prestataire s’engage à former six agents avant juin."
+    changed = phrase.replace("à former", "à bien former")
+    assert changes(changed, clauses(40, phrase)) == [("bien", "")]
+    found = report(changed, clauses(60, phrase), FILTRE)
+    assert (found["passages"], found["compared"], found["partly_searched"]) == ([], ["d1", "d2"], ["d1"])
+    assert found["reason"] == "no shared passage of min_words words, but not every place was tried"
+    assert found["longest_left_out"] == 5
+
+
+def test_une_negation_au_bord_du_passage_n_est_pas_dans_changes():
+    end = "annuler la commande sans frais dans les dix jours qui suivent"
+    found = one(f"Le client peut {end}", f"Le client ne peut pas {end}")
+    assert (found["here"]["text"], found["changes"]) == (end, [])
+    end = "cancel the order free of charge within the next ten days"
+    found = one(f"You may {end}", f"You may not {end}")
+    assert (found["here"]["text"], found["changes"]) == (end, [])
+    start = "Après examen du dossier par la commission la demande du client"
+    assert one(f"{start} est acceptée", f"{start} n’est pas acceptée")["changes"] == []
 
 
 def test_rien_trouve_n_est_pas_pas_regarde():
@@ -162,7 +237,7 @@ def test_production_grand_volume_et_entree_hostile():
     started = time.monotonic()
     table = " ".join(f"le total du mois x{i} y{i} z{i} w{i}" for i in range(12_000))
     assert report(table, table.replace("x", "a").replace("y", "b").replace("z", "c").replace("w", "d"))["longest_left_out"] == 4
-    for piece in ("«", '" ', "‘’", "-\n", "a-  ", "\xad", "1."):
+    for piece in ("«", '" ', "‘’", "\n«", "\n« a « b » ", '\n"a', "-\n", "a-  ", "\xad", "1."):
         report(piece * 100_000, (piece + "mot ") * 50_000)
     assert time.monotonic() - started < 100
 

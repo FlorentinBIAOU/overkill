@@ -58,7 +58,7 @@ rungs:
       fr: "Encodeur de phrases multilingue, auto-hébergé"
       en: "Self-hosted multilingual sentence encoder"
     cost: faible
-    latency: "~1 s"
+    latency: ">1 s"
     risks:
       data_egress: own-infra
       deterministic: true
@@ -90,8 +90,8 @@ rungs:
       en: "No general model was tried for this entry. You would have to send it both documents in full, then look up every passage it quotes, word for word, in both texts before relying on it: that is N0's job."
 
 verdict_rationale:
-  fr: "N0 montre chaque passage commun, sa place des deux côtés, les mots changés, et compte ceux qui sont entre guillemets ou présents dans d'autres documents ; décider si c'est une copie, une citation ou une formule d'usage reste à un lecteur. N2 propose des phrases à relire quand le texte a été reformulé ou traduit. Ses tests remplacent le modèle par un double ; le vrai modèle a été lancé à la main, en Python seulement, sur quelques textes courts."
-  en: "N0 shows every shared passage, where it stands on both sides, the words that changed, and counts those in quotation marks or found in other documents; deciding whether it is a copy, a quotation or a stock phrase is left to a reader. N2 offers sentences to read when the text was reworded or translated. Its tests replace the model with a stand-in; the real model was run by hand, in Python only, on a few short texts."
+  fr: "N0 montre les passages communs, leur place des deux côtés, les mots changés, et compte ceux qui sont entre guillemets ou présents dans d'autres documents ; décider si c'est une copie, une citation ou une formule d'usage reste à un lecteur. N2 propose des phrases à relire quand le texte a été reformulé ou traduit. Ses tests remplacent le modèle par un double ; le vrai modèle a été lancé à la main, en Python seulement, sur quelques textes courts."
+  en: "N0 shows the shared passages, where they stand on both sides, the words that changed, and counts those in quotation marks or found in other documents; deciding whether it is a copy, a quotation or a stock phrase is left to a reader. N2 offers sentences to read when the text was reworded or translated. Its tests replace the model with a stand-in; the real model was run by hand, in Python only, on a few short texts."
 
 further_reading:
   - label: "Schleimer, Wilkerson et Aiken, « Winnowing » (2003) : garder moins d'empreintes quand les documents sont nombreux"
@@ -108,6 +108,8 @@ sources:
     url: "https://theory.stanford.edu/~aiken/publications/papers/sigmod03.pdf"
   - label: "difflib (consultée) : les blocs communs sont rendus en ordre croissant dans les deux textes, « monotonically increasing in i and j »"
     url: "https://docs.python.org/3/library/difflib.html"
-  - label: "Fiche du modèle de N2 (consultée) : français dans la liste des langues, licence apache-2.0, 128 jetons lus par texte"
+  - label: "Fiche du modèle d'origine de N2 (consultée) : français dans la liste des langues, licence apache-2.0, 128 jetons lus par texte"
     url: "https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/raw/main/README.md"
+  - label: "Fiche de la conversion que charge le JavaScript de N2 (consultée) : elle nomme le modèle d'origine, sans langues ni licence"
+    url: "https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2/raw/main/README.md"
 ---

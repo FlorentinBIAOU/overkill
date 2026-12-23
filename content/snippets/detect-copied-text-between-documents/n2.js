@@ -14,9 +14,13 @@
  * Sentences under five words are skipped. The model reads a limited number of tokens
  * per text, so long sentences are cut into pieces of sixty words. Every call encodes
  * everything again: store the vectors if you compare the same documents often.
+ *
+ * The JavaScript file loads a conversion of the model: languages and licence are on
+ * the card of the original model, and the card of the conversion gives neither.
  */
 
-// Its card lists French among its languages; licence Apache-2.0.
+// Converted from sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2, whose card
+// lists French and gives licence Apache-2.0. The card of this conversion gives neither.
 export const MODEL_NAME = 'Xenova/paraphrase-multilingual-MiniLM-L12-v2';
 export const MAX_SENTENCES = 2_000; // per document: every sentence is compared with every other
 const BATCH = 32; // memory grows with the number of sentences encoded together

@@ -124,8 +124,88 @@ test('deux formulaires remplis se ressemblent par leurs intitulés', () => {
   assert.equal(one(form('Diallo', 'Lyon', 'lundi'), form('Martin', 'Lille', 'mardi')).words, 15);
 });
 
-test('un passage présent deux fois dans l’autre document est montré une fois', () => {
-  assert.equal(one(FILTRE, `${FILTRE} Entre les deux. ${FILTRE}`).there.start, 0);
+test('un passage répété : montré une fois dans l’autre document, à chaque fois dans le vôtre', () => {
+  const twice = `${FILTRE} Entre les deux. ${FILTRE}`;
+  assert.equal(one(FILTRE, twice).there.start, 0);
+  assert.deepEqual(report(twice, FILTRE).passages.map((p) => [p.words, p.here.start, p.there.start]), [[35, 0, 0], [35, FILTRE.length + 17, 0]]);
+});
+
+test('les ligatures ne changent rien', () => {
+  for (const [text, other] of [
+    ['Le cœur du dispositif reste la main d’œuvre de la sœur aînée du patron', 'Le coeur du dispositif reste la main d’oeuvre de la soeur aînée du patron'],
+    ['Le curriculum vitæ et les ex æquo sont à joindre au dossier du candidat retenu', 'Le curriculum vitae et les ex aequo sont à joindre au dossier du candidat retenu'],
+    ['LES ŒUVRES DU MUSÉE SONT VISIBLES CHAQUE JOUR DE LA SEMAINE EN ÉTÉ', 'Les oeuvres du musée sont visibles chaque jour de la semaine en été'],
+    ['Il oﬀre un eﬃcace ﬂux de ﬁltres pour la maison de ses parents', 'Il offre un efficace flux de filtres pour la maison de ses parents'],
+  ]) {
+    for (const [a, b] of [[text, other], [other, text]]) assert.deepEqual([one(a, b).here.text, one(a, b).changes], [a, []]);
+  }
+});
+
+test('un trait d’union retiré n’est pas une espace', () => {
+  const rest = ' accueille le marché de Noël tous les jours de la semaine';
+  assert.equal(one(`Saint-Denis${rest}`, `Saint Denis${rest}`).here.text, rest.trim());
+});
+
+const MARKS = ['«»', '‹›', '“”', '„“', '""', '‘’'];
+
+test('une citation dans une citation', () => {
+  for (const [opening, closing] of MARKS) {
+    const quoted = `Le renard dit ${opening}bonjour${closing} puis ${FILTRE}`;
+    const found = one(`Il écrit : ${opening}${quoted}${closing} Fin.`, `Le renard dit bonjour puis ${FILTRE}`);
+    assert.deepEqual([found.words, found.here.quoted, found.there.quoted], [40, 40, 0], opening);
+  }
+});
+
+test('une citation de plusieurs paragraphes', () => {
+  for (const [opening, closing] of MARKS) {
+    for (const lineBreak of ['\n', '\n\n', '\r\n\r\n', '\n\n    ']) {
+      const text = `${opening}${FILTRE}${lineBreak}${opening}${AVIS}${lineBreak}${opening}${HUGO}${closing}`;
+      assert.equal(one(text, `${FILTRE} ${AVIS} ${HUGO}`).here.quoted, 71, opening);
+    }
+  }
+  assert.equal(one(`«${FILTRE}\n\n${AVIS}»`, `${FILTRE} ${AVIS}`).here.quoted, 51);
+  assert.equal(one(`« Oubli.\n\n${FILTRE}\n\n« Bonjour »`, FILTRE).here.quoted, 0);
+});
+
+test('les décomptes de guillemets faux annoncés dans la docstring', () => {
+  const dogs = 'The dogs’ bowl must be washed every single day before the food is served.';
+  for (const [text, other, quoted] of [
+    [`'${FILTRE}'`, FILTRE, 0], [`" ${FILTRE} "`, FILTRE, 0], [`‘${dogs}’`, dogs, 2],
+    [`« ${FILTRE}\n\n${AVIS}\n\n« ${HUGO} »`, `${FILTRE} ${AVIS} ${HUGO}`, 20],
+    [`« Oubli. ${FILTRE}\n« Bonjour »`, FILTRE, 35],
+  ]) assert.equal(one(text, other).here.quoted, quoted, text);
+});
+
+const clauses = (count, end) => `${Array.from({ length: count }, (_, i) => `Le prestataire s’engage à payer la facture numéro ${i} sous trente jours.`).join(' ')} ${end}`;
+
+test('une phrase après soixante clauses qui commencent pareil', () => {
+  const phrase = 'Le prestataire s’engage à former six agents avant juin.';
+  for (const [count, partly] of [[40, []], [60, ['d1']]]) {
+    const found = report(phrase, clauses(count, phrase));
+    assert.deepEqual(found.passages.map((p) => [p.words, p.there.text]), [[10, phrase.slice(0, -1)]]);
+    assert.deepEqual([found.partly_searched, found.reason], [partly, '']);
+  }
+});
+
+test('la limite de places atteinte se lit dans la raison', () => {
+  const phrase = 'Le prestataire s’engage à former six agents avant juin.';
+  const changed = phrase.replace('à former', 'à bien former');
+  assert.deepEqual(changes(changed, clauses(40, phrase)), [['bien', '']]);
+  const found = report(changed, clauses(60, phrase), FILTRE);
+  assert.deepEqual([found.passages, found.compared, found.partly_searched], [[], ['d1', 'd2'], ['d1']]);
+  assert.equal(found.reason, 'no shared passage of min_words words, but not every place was tried');
+  assert.equal(found.longest_left_out, 5);
+});
+
+test('une négation au bord du passage n’est pas dans changes', () => {
+  let end = 'annuler la commande sans frais dans les dix jours qui suivent';
+  let found = one(`Le client peut ${end}`, `Le client ne peut pas ${end}`);
+  assert.deepEqual([found.here.text, found.changes], [end, []]);
+  end = 'cancel the order free of charge within the next ten days';
+  found = one(`You may ${end}`, `You may not ${end}`);
+  assert.deepEqual([found.here.text, found.changes], [end, []]);
+  const start = 'Après examen du dossier par la commission la demande du client';
+  assert.deepEqual(one(`${start} est acceptée`, `${start} n’est pas acceptée`).changes, []);
 });
 
 test('rien trouvé n’est pas « pas regardé »', () => {
@@ -149,6 +229,6 @@ test('production : grand volume et entrée hostile', () => {
   const started = Date.now();
   const table = Array.from({ length: 12_000 }, (_, i) => `le total du mois x${i} y${i} z${i} w${i}`).join(' ');
   assert.equal(report(table, table.replaceAll('x', 'a').replaceAll('y', 'b').replaceAll('z', 'c').replaceAll('w', 'd')).longest_left_out, 4);
-  for (const piece of ['«', '" ', '‘’', '-\n', 'a-  ', '\xad', '1.']) report(piece.repeat(100_000), `${piece}mot `.repeat(50_000));
+  for (const piece of ['«', '" ', '‘’', '\n«', '\n« a « b » ', '\n"a', '-\n', 'a-  ', '\xad', '1.']) report(piece.repeat(100_000), `${piece}mot `.repeat(50_000));
   assert.ok(Date.now() - started < 100_000);
 });

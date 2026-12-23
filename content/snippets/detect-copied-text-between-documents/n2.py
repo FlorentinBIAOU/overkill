@@ -14,6 +14,9 @@ threshold and every pair is marked "candidate".
 Sentences under five words are skipped. The model reads a limited number of tokens
 per text, so long sentences are cut into pieces of sixty words. Every call encodes
 everything again: store the vectors if you compare the same documents often.
+
+The JavaScript file loads a conversion of the model: languages and licence are on
+the card of the original model, and the card of the conversion gives neither.
 """
 
 import functools
