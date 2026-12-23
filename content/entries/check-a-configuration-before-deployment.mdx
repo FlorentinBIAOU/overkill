@@ -1,0 +1,96 @@
+---
+id: check-a-configuration-before-deployment
+family: decide-validate
+status: published
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Contrôler une configuration avant mise en production"
+  en: "Check a configuration before deployment"
+
+need:
+  fr: "Repérer une valeur manquante, incohérente ou dangereuse dans un fichier de configuration avant qu'il parte en production."
+  en: "Spot a missing, inconsistent or dangerous value in a configuration file before it reaches production."
+
+scenario:
+  fr: "Le fichier de réglages qui marchait sur le poste du développeur part tel quel : le mode de mise au point (« debug ») reste allumé, le mot de passe d’exemple n’a jamais été remplacé, le site accepte les requêtes de n’importe quelle origine (CORS ouvert). Confier la relecture à un assistant revient à lui envoyer un fichier rempli de mots de passe."
+  en: "The settings file that worked on the developer’s machine ships as it is: debug mode is still on, the example password was never replaced, and the site accepts requests from any origin (open CORS). Asking an assistant to review it means sending it a file full of passwords."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Des règles sur les noms et les valeurs, sur .env, YAML et JSON"
+      en: "Rules on names and values, over .env, YAML and JSON"
+    cost: nul
+    latency: "~100 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: library
+      footprint: negligible
+      regulatory:
+        fr: ["Aucun périmètre spécifique ajouté : le fichier ne quitte pas la machine qui le lit"]
+        en: ["No specific scope added: the file never leaves the machine that reads it"]
+    code:
+      python: snippets/check-a-configuration-before-deployment/n0.py
+      javascript: snippets/check-a-configuration-before-deployment/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Une valeur fausse qui a l’air ordinaire passe : « DATABASE_URL » pointe encore vers le serveur de l’ancienne base de données, et rien n’est signalé. Le témoin : la même adresse sur « localhost » est signalée."
+      en: "A wrong value that looks ordinary goes through: “DATABASE_URL” still points to the server of the old database, and nothing is reported. The witness: the same address on “localhost” is reported."
+    escalate_when:
+      fr: "Un incident vient d’un réglage qu’aucune règle ne nommait. Ajoutez son nom à la liste attendue ou aux règles ; pour les types et les valeurs permises, écrivez un schéma que l’application vérifie à son démarrage."
+      en: "An incident comes from a setting no rule named. Add its name to the expected list or to the rules; for types and allowed values, write a schema the application checks when it starts."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Un classifieur apprendrait à reconnaître les valeurs qui ressemblent à des erreurs. Or l’ancienne base n’est fausse que par ce que vous savez de vos serveurs, absent du fichier, et un score ne dit pas quelle ligne corriger ni pourquoi."
+      en: "A classifier would learn to spot values that look like mistakes. But the old database is wrong only because of what you know about your servers, which is not in the file, and a score does not say which line to fix or why."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Un petit modèle hébergé chez vous garde les mots de passe à l’intérieur, mais il lit le même fichier que la règle et ignore tout autant où tournent vos serveurs. Il ajoute un service à tenir et une réponse qui peut varier d’un déploiement à l’autre."
+      en: "A small self-hosted model keeps the passwords in house, but it reads the same file the rules read and knows just as little about where your servers are. It adds a service to run and an answer that may vary from one deployment to the next."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Un modèle généraliste relèverait sans doute des réglages dangereux au nom inattendu, comme « SHOW_ERRORS ». Mais il faudrait lui envoyer le fichier qui contient les mots de passe, ou les masquer avant, avec des règles qui auraient les mêmes trous que celles-ci ; et il ne sait pas non plus quelle base est l’ancienne."
+      en: "A general-purpose model would likely flag dangerous settings with unexpected names, such as “SHOW_ERRORS”. But you would have to send it the file that holds the passwords, or mask them first with rules that have the same gaps as these; and it does not know which database is the old one either."
+
+verdict_rationale:
+  fr: "Des règles : locales, identiques à chaque déploiement, et le rapport donne la ligne sans rien recopier du fichier. Utilisez aussi le contrôle de votre cadre quand il existe, mais lisez ce qu’il couvre : à notre essai, « check --deploy » de Django signalait le mode debug, pas l’origine CORS ouverte ni la liste d’hôtes « * ». Sur un fichier d’exemple, attendez aussi des signalements sur des valeurs vides ou locales voulues. Les vraies clés oubliées dans le code relèvent d’une autre fiche."
+  en: "Rules: local, the same on every deployment, and the report gives the line without copying anything from the file. Also use your framework’s own check when there is one, but read what it covers: in our trial, Django’s “check --deploy” reported debug mode, not the open CORS origin or the “*” host list. On an example file, also expect reports on empty or local values that are intended. Real keys left in source code belong to another entry."
+
+further_reading:
+  - label: "Django — la liste de contrôle avant mise en production"
+    url: "https://docs.djangoproject.com/en/stable/howto/deployment/checklist/"
+  - label: "Ajv — valider des réglages contre un schéma JSON (JavaScript)"
+    url: "https://github.com/ajv-validator/ajv"
+  - label: "pydantic-settings — des réglages typés, vérifiés au démarrage (Python)"
+    url: "https://github.com/pydantic/pydantic-settings"
+  - label: "Checkov — pour les fichiers d’infrastructure (Terraform, Kubernetes), non essayé ici"
+    url: "https://github.com/bridgecrewio/checkov"
+
+sources:
+  - label: "Essai du 22 décembre 2026, Django 6.1.4 et django-cors-headers 4.9.0, projet neuf modifié (docs/lot19/releves) : « security.W018 » sur DEBUG ; rien sur CORS_ALLOW_ALL_ORIGINS ni sur ALLOWED_HOSTS = [\"*\"]"
+    url: "https://docs.djangoproject.com/en/stable/ref/checks/"
+  - label: "Django, checks (consultée) : « ALLOWED_HOSTS must not be empty in deployment »"
+    url: "https://docs.djangoproject.com/en/stable/ref/checks/"
+  - label: "expressjs/cors (consultée) : « set origin to true to reflect the request origin » ; « \"*\" for all domains to be allowed »"
+    url: "https://github.com/expressjs/cors"
+  - label: "django-cors-headers (consultée) : « If True, all origins will be allowed »"
+    url: "https://github.com/adamchainz/django-cors-headers"
+  - label: "Node.js (consultée) : avec NODE_TLS_REJECT_UNAUTHORIZED à '0', « certificate validation is disabled »"
+    url: "https://nodejs.org/api/cli.html"
+  - label: "Docker Compose (consultée) : la forme « VAR:-default » et sa valeur par défaut"
+    url: "https://docs.docker.com/reference/compose-file/interpolation/"
+  - label: "Supabase, fichier d’exemple .env (lu le 22 décembre 2026) : MINIO_ROOT_PASSWORD=secret1234, mot de passe d’exemple que la règle signale"
+    url: "https://github.com/supabase/supabase/blob/master/docker/.env.example"
+---

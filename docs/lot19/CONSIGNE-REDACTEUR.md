@@ -93,3 +93,17 @@ n'a pas tourné reste en `status: draft`.
 - **« Rien trouvé » se confond avec « pas regardé »** : le rapport doit les distinguer.
 - **La source citée dit le contraire d'un détail du code** : relis-la ligne à ligne.
 - **Un essai qui contredit la fiche est tu** : publie les deux résultats.
+- **La latence annoncée ne tient que sur une entrée courte** : mesure-la aussi sur une
+  entrée longue mais plausible, dans les deux langages, et annonce ce que tu as mesuré.
+- **Les fins de ligne Windows (`\r\n`)** changent le résultat, dans un seul langage ou
+  dans les deux : essaie chaque lecture de texte avec.
+- **Python et JavaScript divergent en silence** : date locale contre date UTC, chiffres
+  et lettres hors ASCII, valeurs que JSON perd. Rejoue les mêmes entrées des deux côtés.
+- **Un secret ou une donnée personnelle ressort dans le rapport** par une forme non
+  prévue (liste, clé, valeur coupée).
+- **Un défaut réparable est présenté comme le point de rupture.**
+- **Une limite est écrite dans le corps du `.mdx`**, sous le second `---` : le site ne
+  l'affiche nulle part. Tout ce que le lecteur doit savoir va dans les champs de
+  l'en-tête, en deux langues, ou dans la docstring et `doc.fr.yaml`. Laisse le corps vide.
+- **Un chevron nu dans le texte (`List<String>`)** casse la construction du site :
+  écris-le comme du code.

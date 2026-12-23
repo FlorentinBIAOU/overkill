@@ -1,0 +1,98 @@
+---
+id: blur-faces-in-photos
+family: detect-filter
+status: published
+verdict: N2
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Flouter les visages sur des photos"
+  en: "Blur faces in photos"
+
+need:
+  fr: "Masquer le visage des personnes présentes sur une image avant de la publier ou de la transmettre."
+  en: "Hide the faces of the people caught in an image before publishing or sharing it."
+
+scenario:
+  fr: "On envoie les photos à un service en ligne pour en cacher les visages, ce qui lui confie justement les visages à cacher. Ou l'on applique un flou léger, qu'un logiciel de reconnaissance peut encore percer. Un petit détecteur tourne sur votre propre machine, et un aplat noir remplace les pixels au lieu de les mélanger."
+  en: "People send photos to an online service to have the faces hidden, which hands over the very faces they want to hide. Or they apply a light blur that recognition software can still see through. A small detector runs on your own machine, and a solid black block replaces the pixels instead of mixing them."
+
+rungs:
+  - level: N0
+    available: false
+    unavailable_reason:
+      fr: "Aucune règle écrite à la main ne dit où est un visage : chercher la couleur de la peau ne donne rien sur une photo en noir et blanc. Pour quelques photos, tracer soi-même un rectangle plein dans un éditeur d'images reste le plus sûr, sans code."
+      en: "No hand-written rule says where a face is: looking for skin colour gives nothing on a black-and-white photo. For a handful of photos, drawing a solid rectangle yourself in an image editor remains the safest way, with no code."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Le détecteur classique, la cascade de Haar d'OpenCV, a été essayé sur les mêmes photos que YuNet : il a manqué deux visages levés vers un hublot que YuNet a trouvés. Il manque aussi au paquet Python d'OpenCV 5 que nous avons installé."
+      en: "The classic detector, OpenCV's Haar cascade, was tried on the same photos as YuNet: it missed two faces looking up at a window that YuNet found. It is also missing from the OpenCV 5 Python package we installed."
+
+  - level: N2
+    available: true
+    name:
+      fr: "Détecteur YuNet sur votre machine, puis aplat noir"
+      en: "YuNet detector on your machine, then a solid black block"
+    cost: modéré
+    latency: ">1 s"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: statistical
+      vendor_lock: library
+      footprint: low
+      regulatory:
+        fr:
+          - "Traitement de données personnelles sur votre infrastructure : la photo d'origine montre des personnes"
+          - "Masquer le visage ne rend pas la photo anonyme : une personne peut rester reconnaissable à ses vêtements, à un badge ou au lieu"
+        en:
+          - "Personal data processed on your own infrastructure: the original photo shows people"
+          - "Covering the face does not make the photo anonymous: a person may still be recognised by clothes, a badge or the place"
+    code:
+      python: snippets/blur-faces-in-photos/n2.py
+      javascript: snippets/blur-faces-in-photos/n2.js
+      verification: stubbed
+    breaking_point:
+      fr: "Un visage que le détecteur manque, comme un profil au bout d'une rangée, reste visible, et le résultat ne le signale pas. Témoin : le visage trouvé sur la même photo est couvert d'un aplat noir."
+      en: "A face the detector misses, such as a profile at the end of a row, stays visible, and the result does not say so. Witness: the face found in the same photo is covered by a solid black block."
+    escalate_when:
+      fr: "Monter d'un niveau n'apporte rien ici. Si la personne qui relit trouve encore des visages découverts, c'est à elle d'ajouter les rectangles manquants, ou à vous d'essayer un détecteur plus lourd sur vos propres photos."
+      en: "Moving up a level brings nothing here. If the person checking still finds uncovered faces, they should add the missing rectangles, or you should try a heavier detector on your own photos."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Envoyer la photo à l'API d'un modèle généraliste, c'est transmettre à un tiers les visages que l'on veut cacher. Il faut aussi des coordonnées au pixel près, et nous n'avons évalué aucun modèle sur ce point."
+      en: "Sending the photo to a general-purpose model's API hands a third party the faces you want to hide. The job also needs pixel-accurate coordinates, and we have not evaluated any model on that."
+
+verdict_rationale:
+  fr: "N2, parce qu'il faut un modèle pour trouver un visage, et qu'un petit modèle spécialisé suffit pour proposer les rectangles sans que la photo quitte votre machine. La détection elle-même n'a pas été mesurée : nos tests utilisent un double, et l'essai sur quelques photos de la NASA a laissé des profils découverts. Ce code prépare donc le travail d'une personne qui regarde chaque photo avant publication, il ne la remplace pas ; une étude citée plus bas a mesuré, sur d'autres détecteurs et des photos dégradées exprès, davantage d'erreurs pour les peaux foncées et les scènes sombres."
+  en: "N2, because finding a face takes a model, and a small specialised one is enough to propose the rectangles without the photo leaving your machine. Detection itself has not been measured: our tests use a double, and a trial on a few NASA photos left profiles uncovered. So this code prepares the work of someone who looks at every photo before it is published, it does not replace them; a study cited below measured, on other detectors and deliberately degraded photos, more errors for darker skin and dim scenes."
+
+further_reading:
+  - label: "OpenCV Zoo — YuNet, le modèle, sa licence et ses limites"
+    url: "https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet"
+  - label: "MediaPipe — détecteur de visages, l'alternative de Google, non essayée ici"
+    url: "https://ai.google.dev/edge/mediapipe/solutions/vision/face_detector"
+  - label: "McPherson, Shokri et Shmatikov — Defeating Image Obfuscation with Deep Learning"
+    url: "https://arxiv.org/abs/1609.00408"
+
+sources:
+  - label: "OpenCV Zoo, page de YuNet (consultée) : « All files in this directory are licensed under MIT License » ; le modèle détecte des visages « between around 10x10 to 300x300 » pixels, d'où la petite copie ; sa précision publiée est plus basse sur la catégorie difficile de WIDER FACE"
+    url: "https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet"
+  - label: "WIDER FACE (consulté), les photos qui ont servi à entraîner YuNet : la page indique une licence Creative Commons BY-NC-ND, sans usage commercial ; les poids, eux, sont publiés sous MIT"
+    url: "http://shuoyang1213.me/WIDERFACE/"
+  - label: "McPherson, Shokri et Shmatikov (résumé consulté) : des réseaux de neurones identifient des visages « even if the images are protected » par pixelisation ou par flou"
+    url: "https://arxiv.org/abs/1609.00408"
+  - label: "Dooley et al., Robustness Disparities in Face Detection (résumé consulté) : sur les détecteurs étudiés et des photos dégradées exprès, celles de personnes « of darker skin type », plus âgées, d'apparence masculine ou mal éclairées sont plus sujettes aux erreurs"
+    url: "https://arxiv.org/abs/2211.15937"
+  - label: "opencv-python-headless sur PyPI (consulté et exécuté), licence Apache 2.0"
+    url: "https://pypi.org/project/opencv-python-headless/"
+  - label: "@techstark/opencv-js sur npm (consulté et exécuté), OpenCV compilé en WebAssembly, licence Apache-2.0"
+    url: "https://www.npmjs.com/package/@techstark/opencv-js"
+  - label: "NASA, règles d'usage des images (consultées), origine de nos photos d'essai : elles « generally are not subject to copyright in the United States » ; aucune n'est reproduite ici"
+    url: "https://www.nasa.gov/nasa-brand-center/images-and-media/"
+---

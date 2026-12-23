@@ -12,9 +12,9 @@
 | 8 | N1 | environ quatre erreurs sur dix sur de vraies questions | mesurée hors dépôt, voir plus bas | — |
 | 9 | N2 | deux requêtes justes sur trois, pas de production sans validation | lue sur la fiche du modèle, modèle non essayé | — |
 | 10 | N3 breaking_point | 350 au lieu de 230 | démontrée | point de rupture : une requête valide compte deux fois… |
-| 11 | N3 docstring | le compte est la seule vraie frontière ; colonne cachée qui échappe à `check` | démontrée | la vraie barrière est le compte |
+| 11 | N3 docstring | le compte est la seule vraie frontière ; colonne cachée qui échappe à `check` | démontrée | la vraie barrière est le compte ; un mot repris comme alias échappe au contrôle |
 | 12 | N3 docstring | limite signalée, sauf si le modèle écrit la sienne ; valeur mal écrite = résultat vide | démontrée | la limite de lignes… ; une valeur mal écrite… |
-| 13 | N3 docstring, regulatory | ni ligne ni erreur de la base envoyées au modèle | démontrée | la demande porte le schéma… ; l’erreur de la base… |
+| 13 | N3 docstring, regulatory | aucune ligne envoyée au modèle ; un seul appel par question, pannes rendues telles quelles | démontrée | la demande porte le schéma… ; une question fait un seul appel… ; l’erreur de la base… ; une panne du modèle… |
 | 14 | verdict | N0 : 230 là où une requête acceptée en N3 donne 350 ; la question refusée par N0 passe en N3 | démontrée | verdict : … dans les deux suites |
 | 15 | verdict | meilleurs modèles près de neuf sur dix, d’autres à peine un sur cinq | lue dans BIRD Mini-Dev 2026, non rejouée | — |
 
@@ -23,7 +23,8 @@ chose que N3 et renvoie aux droits de la connexion. sqlglot (MIT) analyserait mi
 dépendance par langage pour une barrière qui reste secondaire : non retenu, non essayé. `node:sqlite` n’a pas
 `setAuthorizer` dans le Node 22 installé : le contrôle lit donc les mots, de la même façon dans les deux langages.
 
-Latence N0, catalogue de deux cents villes, par question : 0.215 ms en JavaScript, 0.545 ms en Python. N3 : classe
+Latence N0, médiane par question, catalogue préparé une fois : 0,02 ms en Python et 0,03 ms en JavaScript avec 36 000
+valeurs, 0,3 ms sur une question de près de trois cents caractères. `prepare` : 2 ms pour 200 valeurs, 0,3 s au plus pour 36 000. N3 : classe
 déclarée d’après les autres fiches du catalogue, non mesurée.
 
 ## Dix entrées ordinaires
@@ -53,11 +54,28 @@ Essayé sur les 500 requêtes de référence SQLite de BIRD Mini-Dev 2026, avec 
 | Version de `check` | Requêtes telles quelles | Colonnes renommées sans espace |
 |---|---|---|
 | première (ni WITH, ni alias sans AS) | 187 acceptées | 221 acceptées |
-| publiée | 422 acceptées | 482 acceptées |
+| première relecture | 422 acceptées | 482 acceptées |
+| publiée (fonctions contrôlées à part, mots SQL ajoutés) | 426 acceptées | 487 acceptées |
 
-La première version refusait donc plus de la moitié des requêtes ordinaires. Les 18 refus restants : surtout WITH
-RECURSIVE, puis quelques fonctions rares et trois `SELECT *`. Sur les 246 requêtes de Geography, la version publiée
+La première version refusait donc plus de la moitié des requêtes ordinaires. Les 13 refus restants : surtout WITH
+RECURSIVE, et trois `SELECT *`. Sur les 246 requêtes de Geography, la version publiée
 les accepte toutes. Ce sont des requêtes de référence, pas des réponses de modèle.
+
+Vingt-deux requêtes ordinaires écrites pour l'essai (classements, WITH, CASE, fenêtres, EXTRACT, DATE_TRUNC, sous-requêtes) :
+toutes acceptées par la version publiée.
+
+## Corrections après la relecture du 22 décembre 2026
+
+| Motif | Correction |
+|---|---|
+| 1. latence N0 | `prepare(catalogue)` séparé de `translate` ; docstring : une fois, et quand les valeurs changent |
+| 2. angle mort de `check` | une fonction hors liste est refusée même reprise comme alias ; docstring : tout autre mot repris comme alias passe, colonne et table cachées comprises |
+| 3. date du jour | `today` est demandé à l'appelant dans les deux langages, sans valeur par défaut |
+| 4. clôture de code | toute étiquette de langage et les fins de ligne Windows acceptées |
+
+Remarques traitées : raison de N1, alias sans AS et division entière dits dans la demande, LAG, CONCAT, TRUE et julianday
+acceptés, guillemets courbes et tirets longs lus par N0, division par 100.0 dans les tests et la zone d'essai. `1e3` reste refusé.
+Le corps de la fiche, que le site n'affiche pas, est remonté dans le verdict et la docstring de N3.
 
 ## Essai de N1 sur des données publiques
 
@@ -86,6 +104,7 @@ Rien dans les phrases publiées.
 
 ## Défauts de production
 
-Rien de marqué. Corrigé en cours de route : en JavaScript, un catalogue sans `ignore` levait une exception. Limites
+Rien de marqué. Raccourci après une remarque de longueur : N3 ne retente plus, et le modèle rend du SQL nu au lieu de JSON.
+Corrigé en cours de route : en JavaScript, un catalogue sans `ignore` levait une exception. Limites
 connues : PostgreSQL n’a pas été essayé, seulement SQLite ; le temps maximal d’une requête dépend du compte, l’extrait
 n’en pose pas.

@@ -1,0 +1,109 @@
+---
+id: find-where-a-quoted-passage-comes-from
+family: search
+status: published
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Retrouver l'origine d'un passage cité"
+  en: "Find where a quoted passage comes from"
+
+need:
+  fr: "Identifier le document source d'un extrait recopié, même s'il a été légèrement reformulé ou tronqué."
+  en: "Identify the source document of a copied extract, even when it was slightly reworded or cut short."
+
+scenario:
+  fr: "Une réponse d'IA, un article ou un courriel cite une phrase entre guillemets, et l'on veut savoir si elle figure dans les documents qu'on détient. La tentation est de poser la question à un modèle de langage, qui peut répondre oui sans que la phrase y soit. Chercher des mots dans un texte se vérifie : le passage est là, ou il n'y est pas."
+  en: "An AI answer, an article or an email quotes a sentence, and you want to know whether it is in the documents you hold. The reflex is to ask a language model, which can say yes without the sentence being there. Looking for words in a text can be checked: the passage is there, or it is not."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Recherche exacte et approchée, mots différents listés"
+      en: "Exact and approximate search, differing words listed"
+    cost: nul
+    latency: "~100 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr: ["Aucun périmètre spécifique ajouté"]
+        en: ["No specific scope added"]
+    code:
+      python: snippets/find-where-a-quoted-passage-comes-from/n0.py
+      javascript: snippets/find-where-a-quoted-passage-comes-from/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Un fragment tiré d'une phrase qui dit le contraire est rendu comme trouvé, sans aucun écart : « le produit est sans danger » figure dans « Rien ne montre que le produit est sans danger ». Seul le texte autour, rendu avec le résultat, le montre."
+      en: "A fragment lifted from a sentence saying the opposite comes back as found, with no difference at all: “the product is safe” sits in “Nothing shows that the product is safe”. Only the surrounding text, returned with the result, shows it."
+    escalate_when:
+      fr: "La citation redit l'idée avec d'autres mots, et aucun passage n'entre dans la tolérance."
+      en: "The quote says the idea again in other words, and no passage falls within the tolerance."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Un modèle léger sur sacs de mots ne voit pas l'ordre : en TF-IDF, « Le client paie le fournisseur » et son inverse ont une similarité maximale. Il rend aussi un score, là où la vérification d'une citation demande les mots qui ont changé."
+      en: "A light bag-of-words model does not see order: under TF-IDF, “The customer pays the supplier” and its reverse have the highest possible similarity. It also returns a score, where checking a quote calls for the words that changed."
+
+  - level: N2
+    available: true
+    name:
+      fr: "Encodeur de phrases multilingue, auto-hébergé"
+      en: "Self-hosted multilingual sentence encoder"
+    cost: faible
+    latency: "~1 s"
+    risks:
+      data_egress: own-infra
+      deterministic: true
+      testability: statistical
+      vendor_lock: library
+      footprint: high
+      regulatory:
+        fr:
+          - "Traitement sur votre infrastructure : les documents ne partent pas chez un tiers"
+          - "Les poids du modèle viennent d'un tiers, avec la licence et la provenance que cela suppose de vérifier"
+        en:
+          - "Processing on your own infrastructure: the documents go to no third party"
+          - "The model weights come from a third party, with the licence and provenance that implies checking"
+    code:
+      python: snippets/find-where-a-quoted-passage-comes-from/n2.py
+      javascript: snippets/find-where-a-quoted-passage-comes-from/n2.js
+      verification: stubbed
+    breaking_point:
+      fr: "Il y a toujours une phrase la plus proche : une citation venue de nulle part, « les girafes dorment debout », reçoit trois candidats. Ils sont marqués comme tels, et aucun ne prouve une origine."
+      en: "There is always a closest sentence: a quote from nowhere, “giraffes sleep standing up”, gets three candidates. They are marked as such, and none proves an origin."
+    escalate_when:
+      fr: "Il n'y a pas de niveau au-dessus pour cette tâche."
+      en: "There is no level above this one for this task."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Il faut ici un passage que l'on puisse montrer dans un document. La réponse d'un modèle généraliste sur l'origine d'une phrase n'en est pas un : il resterait à la chercher mot pour mot, ce que les niveaux du dessous font déjà."
+      en: "What is needed is a passage you can point to in a document. A general model's answer about where a sentence comes from is not one: you would still have to search for it word for word, which the levels below already do."
+
+verdict_rationale:
+  fr: "N0 retrouve une citation, même retouchée, et dit quels mots, quels nombres et quels signes de calcul ont changé, par un calcul reproductible, sans modèle ni dépendance. N2 sert à la reformulation franche, mais il propose des phrases à relire au lieu de vérifier une citation."
+  en: "N0 finds a quote, even a touched-up one, and says which words, numbers and arithmetic signs changed, through a reproducible computation with no model and no dependency. N2 serves for a real rewording, but it offers sentences to read instead of checking a quote."
+
+further_reading:
+  - label: "Sellers, The theory and computation of evolutionary distances: pattern recognition (1980)"
+    url: "https://doi.org/10.1016/0196-6774(80)90016-4"
+  - label: "RapidFuzz — bibliothèque de comparaison approchée (licence MIT)"
+    url: "https://github.com/rapidfuzz/RapidFuzz"
+  - label: "paraphrase-multilingual-MiniLM-L12-v2 — fiche du modèle (N2)"
+    url: "https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+
+sources:
+  - label: "Fiche du modèle : français dans la liste des langues, licence apache-2.0"
+    url: "https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/raw/main/README.md"
+  - label: "RapidFuzz, fichier de licence : MIT"
+    url: "https://raw.githubusercontent.com/rapidfuzz/RapidFuzz/main/LICENSE"
+---

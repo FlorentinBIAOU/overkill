@@ -1,0 +1,42 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+
+n0: |
+  Chercher ce qu'un assistant IA laisse derrière lui dans un texte collé, et
+  calculer ce que vaut l'alarme d'un détecteur.
+
+  Niveau N0. find_traces() cherche trois sortes de traces. « markup » : une partie
+  des codes de référence que ChatGPT, Gemini, Grok, DeepSeek et Perplexity ont
+  laissé fuir dans des textes copiés. « self-reference » : une phrase qui s'ouvre
+  sur l'assistant se disant IA ou modèle de langage, en anglais ou en français, et
+  se poursuit par un refus pris dans une courte liste, comme « En tant que modèle
+  de langage, je n'ai pas d'opinions personnelles ». « link » : une adresse marquée
+  par un assistant, ce qui montre qu'il a trouvé la page, pas qu'il a écrit le
+  texte.
+
+  La liste est courte exprès. Le code préfère manquer une trace que signaler une
+  personne qui écrit sur l'IA : beaucoup de vrais refus rendent donc « none », dont
+  ceux d'un « assistant virtuel » ou d'un « assistant IA », qui sont aussi des
+  métiers, et la plupart de ceux qui commencent par « En tant qu'IA », car IA
+  désigne aussi un inspecteur d'académie. « none » veut dire aucune trace connue,
+  jamais qu'une personne a écrit le texte : une copie propre ou une retouche légère
+  ne laisse rien à trouver.
+
+  « trace » ne dit pas non plus qui a écrit le texte. Une personne qui cite un
+  assistant sans aucune marque, plaisante, écrit une fiction, emploie une telle
+  phrase à propos d'un outil ou explique un de ces codes est relevée aussi, et peut
+  l'être une personne dont « IA » ou « AI » employé seul est le titre, comme une
+  inspectrice qui écrit « Je suis une IA et je ne peux pas venir ». Les
+  traces autres que les liens sont marquées « quoted » sur une ligne qui commence
+  par « > », ou quand un guillemet ou un accent grave est resté ouvert dans les
+  2 000 caractères qui précèdent ; un guillemet droit isolé, comme dans 24", a le
+  même effet. Lisez le passage, puis demandez. N'accusez personne avec ce résultat.
+
+  Les tirets, « delve », les listes bien rangées et le ton soigné sont laissés de
+  côté : des gens écrivent ainsi, et parmi eux ceux qui ont appris la langue à
+  l'école. De même pour « Certainly! Here is... » et les blancs « [Your name] » non
+  remplis, que des personnes envoient aussi.
+
+  people_among_flagged() sert aux détecteurs qui rendent un score. Donnez-lui la
+  part de textes de machine que vous attendez, la part que le détecteur reconnaît
+  et la part de textes humains qu'il signale à tort, mesurée sur des textes
+  comme les vôtres. Il rend la part des textes signalés qu'une personne a écrits.

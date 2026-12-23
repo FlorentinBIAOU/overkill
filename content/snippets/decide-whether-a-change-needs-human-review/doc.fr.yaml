@@ -1,0 +1,36 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+
+n0: |
+  Décider si une modification peut se passer de relecture : relire est la règle.
+
+  Niveau N0. Le code lit ce qu'affiche `git diff --raw --numstat -z --no-renames
+  --no-relative --ignore-submodules=none base...head`. Une modification ne peut
+  passer que si chaque fichier est un document texte (.md, .markdown, .rst, .adoc,
+  .txt), correspond à un motif écrit par votre équipe, est un fichier simple (ni
+  lien symbolique, ni sous-module, ni bit d'exécution), et que les lignes ajoutées
+  et retirées ne dépassent pas la limite, 200 par défaut. La taille ne laisse
+  jamais rien passer, elle ne fait que retenir : une ligne dans un contrôle d'accès
+  part en relecture. Avoir touché un test ne compte pas non plus comme une preuve.
+
+  Certains noms restent à relire quels que soient vos motifs, parce que de tels
+  fichiers texte peuvent commander une construction, un robot ou un assistant : tout
+  dossier dont le nom commence par un point (.github, .cursor), les dossiers nommés
+  requirements ou prompts, CODEOWNERS, CLAUDE.md, AGENTS.md, les fichiers
+  requirements, runtime.txt, packages.txt, CMakeLists.txt, robots.txt, les fichiers
+  de licence. Cette liste n'est pas complète : listez donc des dossiers (docs/**)
+  plutôt qu'une extension entière. *.txt laisse aussi passer tout fichier texte
+  qu'un de vos outils lit et qui n'est pas nommé ici.
+
+  Dans un motif, * reste dans un dossier, ** les traverse, et un motif sans / vise
+  le nom du fichier à toute profondeur. Les exclusions ne sont pas gérées : un motif
+  qui commence par !, ^, - ou :! envoie toute la modification en relecture. Pour
+  garder un fichier en relecture, écrivez des motifs plus étroits, qui ne le
+  couvrent pas.
+
+  Seuls les noms, les types de fichiers et les nombres de lignes sont lus, jamais
+  le texte : une commande d'installation, un numéro de compte ou un lien remplacé
+  dans un document listé passe sans être vu, tout comme un document que vos tests
+  ou votre construction exécutent. « nothing-checked » veut dire que git n'a rien
+  affiché, ce que fait aussi une commande qui échoue : ne sautez la relecture que
+  sur « can-skip ». Lancez ce script et ses motifs depuis la branche de base,
+  jamais depuis la modification examinée. Il n'approuve ni ne fusionne rien.
