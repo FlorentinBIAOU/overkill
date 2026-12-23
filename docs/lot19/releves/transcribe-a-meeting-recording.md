@@ -57,8 +57,8 @@ son sur la même machine rendent la même sortie.
 
 FLEURS, français, jeu de test (CC BY 4.0) : les quatre-vingts premiers clips dont ni la référence ni
 la sortie de Whisper ne contiennent de chiffre. Vosk : 378 mots faux sur 2 208. L'extrait N2 : 281 sur 2 208.
-Clips avec au moins un doute : 201 mots faux sur 1 168 ; sans doute : 80 sur 1 040. Ce sont des
-phrases lues, pas une réunion.
+Clips avec au moins une ligne portant un doute : 201 mots faux sur 1 168 ; clips dont aucune ligne n'en porte : 80 sur
+1 040. Le compte est par enregistrement ; rien n'a été mesuré par ligne. Ce sont des phrases lues, pas une réunion.
 
 Le corpus African Accented French (OpenSLR 57, Apache 2.0) a été envisagé : la partie téléchargée ne
 portait pas les textes de référence, aucune mesure. Sur ces accents, la fiche ne cite que l'étude
@@ -75,20 +75,36 @@ d'AfricaNLP 2026.
 L'heure est la même réunion répétée 110 fois : en Python, avec `names`, 54 lignes sur 253 portent
 « same text as the line before », ce qui est exact ici ; en JavaScript, 683 lignes, aucun doute.
 
+Le temps de Vosk et celui du modèle large-v3-turbo n'ont pas été relevés : la fiche ne dit plus « plus vite » pour l'un ni
+« plus lentement » pour l'autre. Les outils de ces essais ne sont plus sur la machine, rien n'a été remesuré.
+
+## Correction du 23 décembre 2026
+
+- N1 : « plus vite » retiré ; le modèle est dit plus petit, d'après la page de Vosk (41 Mo, contre plus de cent pour le fichier Whisper employé). Verdict : « les lignes sans
+  doute » devient « les enregistrements dont aucune ligne ne portait de doute ».
+- N2 : une ligne datée après la fin du son faisait lever Python et rendait « sans son » en JavaScript. Le trou s'arrête
+  maintenant à la fin du son, dans les deux langages.
+- N0 : couleur, position, `&quot;` et `&#39;` d'un SRT retirés ou lus. Nom dans le numéro de réplique et mots après une ligne
+  vide : dits dans la docstring.
+- Zoom : aucun exemple officiel trouvé ; trois sites tiers montrent le nom dans le texte (hellonod.app, meetwave.io,
+  laxis.com, consultés ce jour). La docstring parle des « exemples que nous avons trouvés ».
+- Dix-sept textes pour N0, et huit essais de N2 avec le vrai ffmpeg et un double de whisper-cli (m4a, mp3 muet) : sorties
+  identiques dans les deux langages.
+
 ## Affirmations
 
 | # | Où | Affirmation (citée) | Statut | Test |
 |---|---|---|---|---|
 | 1 | N0 breaking_point | « le code répond qu'il ne contient aucune ligne datée » | démontrée, avec témoin | test_point_de_rupture_sans_transcription…, test_point_de_rupture_temoin_lexport… |
-| 2 | N0 docstring | un nom écrit dans le texte reste dans le texte ; SRT ; mots mal entendus ; répétitions | démontrée | tests du même nom |
+| 2 | N0 docstring | un nom écrit dans le texte reste dans le texte ; SRT ; mots mal entendus ; répétitions ; nom dans le numéro ; mots après une ligne vide | démontrée | tests du même nom |
 | 3 | N0 production | vide, `\r\n`, `\r`, BOM, NFD, emoji, 30 000 répliques, balises jamais fermées | démontrée | test_production_* |
 | 4 | N2 breaking_point | la phrase disparaît, sans doute ni passage signalé | la sortie rejouée est celle relevée ; le code ne signale rien : démontré. Que le moteur la perde : relevé ci-dessus | test_point_de_rupture_deux_personnes… |
 | 5 | N2 breaking_point | témoin : des noms mal entendus portent un doute | démontrée, sûreté relevée | test_point_de_rupture_temoin_des_mots… |
 | 6 | N2 docstring | trois doutes, seuils ; trous avec ou sans son ; trous courts tus | démontrée, de part et d'autre de chaque seuil | tests du même nom |
 | 7 | N2 commentaire | whisper-cli peut échouer et sortir avec zéro | relevé (fichier de détection de voix absent) ; traitement démontré | test_production_reponse_absente_ou_illisible |
-| 8 | N2 production | muet, vide, fichier absent, commande absente ou en échec, octets mal encodés, deux heures | démontrée | test_production_* |
+| 8 | N2 production | muet, vide, fichier absent, commande absente ou en échec, octets mal encodés, ligne datée après la fin, deux heures | démontrée | test_production_* |
 | 9 | verdict | sans export N0 ne rend rien et N2 un texte ; avec export seul N0 rend les noms | démontrée | test_verdict_* |
-| 10 | verdict | Amara.org sur un silence, quart d'heure par heure, comparaison avec Vosk | relevé ci-dessus, hors tests | — |
+| 10 | verdict | Amara.org sur un silence, quart d'heure par heure, mots faux comparés à ceux de Vosk, enregistrements sans doute | relevé ci-dessus, hors tests | — |
 | 11 | N2 commentaire | une liste de lecture ne va chercher aucune adresse | option transmise : démontrée ; refus constaté avec ffmpeg | test_lance_ffmpeg_puis_whisper… |
 
 ## Non testable, et pourquoi

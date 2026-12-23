@@ -15,7 +15,8 @@
  *
  * "names" is a sentence holding the people, places and acronyms you expect. The
  * engine leans on it to spell them. It still gets some wrong, and may then be surer
- * of a wrong line. A larger model file can replace MODEL: it spells better, slower.
+ * of a wrong line. A larger model file can replace MODEL: the one we tried
+ * spelled names a little better, and we did not time it.
  *
  * Speech can also be skipped. "gaps" lists the long stretches with no line, and
  * says whether there was sound in them. Sound can be music or a fan: only
@@ -80,10 +81,11 @@ function check(said, samples) {
   let heard = 0;
   for (const piece of [...said, null]) { // null stands for the end of the recording
     const start = piece ? piece.offsets.from / 1000 : seconds;
-    if (start - heard >= LONG_GAP) {
+    const until = Math.min(start, seconds); // the engine can date a line after the end of the sound
+    if (until - heard >= LONG_GAP) {
       // Times are approximate: a second on each side may hold the lines around.
-      const part = samples.subarray(Math.trunc((heard + 1) * RATE), Math.trunc((start - 1) * RATE));
-      gaps.push({ start: heard, end: start, sound: part.some((sample) => Math.abs(sample) >= QUIET) });
+      const part = samples.subarray(Math.trunc((heard + 1) * RATE), Math.trunc((until - 1) * RATE));
+      gaps.push({ start: heard, end: until, sound: part.some((sample) => Math.abs(sample) >= QUIET) });
     }
     const text = piece?.text.trim();
     if (!text) continue;

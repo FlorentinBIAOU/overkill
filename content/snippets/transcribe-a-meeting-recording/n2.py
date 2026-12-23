@@ -15,7 +15,8 @@ A doubt of None does not mean the line is right, only that none of these showed.
 
 "names" is a sentence holding the people, places and acronyms you expect. The
 engine leans on it to spell them. It still gets some wrong, and may then be surer
-of a wrong line. A larger model file can replace MODEL: it spells better, slower.
+of a wrong line. A larger model file can replace MODEL: the one we tried
+spelled names a little better, and we did not time it.
 
 Speech can also be skipped. "gaps" lists the long stretches with no line, and
 says whether there was sound in them. Sound can be music or a fan: only
@@ -84,10 +85,11 @@ def _check(said, samples):
     lines, gaps, heard, seconds = [], [], 0.0, len(samples) / RATE
     for piece in [*said, None]:  # None stands for the end of the recording
         start = piece["offsets"]["from"] / 1000 if piece else seconds
-        if start - heard >= LONG_GAP:
+        until = min(start, seconds)  # the engine can date a line after the end of the sound
+        if until - heard >= LONG_GAP:
             # Times are approximate: a second on each side may hold the lines around.
-            part = samples[int((heard + 1) * RATE) : int((start - 1) * RATE)]
-            gaps.append({"start": heard, "end": start, "sound": max(max(part), -min(part)) >= QUIET})
+            part = samples[int((heard + 1) * RATE) : int((until - 1) * RATE)]
+            gaps.append({"start": heard, "end": until, "sound": max(max(part), -min(part)) >= QUIET})
         if piece and (text := piece["text"].strip()):
             heard = piece["offsets"]["to"] / 1000
             doubt = _doubt(piece, text, heard - start, lines[-1]["text"] if lines else None)

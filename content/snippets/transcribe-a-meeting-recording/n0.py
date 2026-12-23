@@ -11,20 +11,22 @@ text. Cues that follow each other under the same name are joined. SRT files,
 which write the same thing with a comma in the timings, are read too.
 
 A name is only taken from a voice tag, <v Awa Diop>. A tool that writes
-« Awa Diop: hello » in the text keeps it in the text, and speaker is None:
-« Reminder: the budget » has the same shape, and guessing would invent a person.
+« Awa Diop: hello » in the text, as Zoom does in the samples we found, keeps it in
+the text, and speaker is None: « Reminder: the budget » has the same shape, and
+guessing would invent a person. A name written in the cue number is not read.
 
 This reads what the tool wrote, it does not check it: a word the tool misheard
 comes out as it is. Subtitles that repeat each line while they scroll, as some
-video platforms make them, come out with the repeats.
+video platforms make them, come out with the repeats. A blank line ends a cue, as
+the format says: words a tool wrote after one are dropped, without a warning.
 """
 
 import re
 
 TIMING = re.compile(r"\s*(?:(\d+):)?(\d{1,2}):(\d{1,2})[.,](\d{1,3})\s*-->", re.ASCII)
 VOICE = re.compile(r"<v(?:\.[^\s<>]*)?[ \t]+([^<>]*)>")
-TAG = re.compile(r"</?(?:v|c|i|b|u|ruby|rt|lang)(?:[.\s][^<>]*)?>|<\d[\d:.]*>", re.ASCII)
-ENTITIES = {"&lt;": "<", "&gt;": ">", "&nbsp;": " ", "&lrm;": "", "&rlm;": "", "&amp;": "&"}
+TAG = re.compile(r"</?(?:v|c|i|b|u|ruby|rt|lang|font)(?:[.\s][^<>]*)?>|<\d[\d:.]*>|\{\\[^{}]*\}", re.ASCII)
+ENTITIES = {"&lt;": "<", "&gt;": ">", "&nbsp;": " ", "&lrm;": "", "&rlm;": "", "&amp;": "&", "&quot;": '"', "&#39;": "'"}
 
 
 class NotATranscript(ValueError):
@@ -68,6 +70,6 @@ def _add(turns, start, speaker, said):
 
 
 def _clean(text):
-    """Tags out, the six WebVTT escapes read, spaces squeezed."""
-    text = re.sub(r"&(?:lt|gt|nbsp|lrm|rlm|amp);", lambda m: ENTITIES[m[0]], TAG.sub("", text))
+    """Tags out, the usual escapes read, spaces squeezed."""
+    text = re.sub(r"&(?:lt|gt|nbsp|lrm|rlm|amp|quot|#39);", lambda m: ENTITIES[m[0]], TAG.sub("", text))
     return " ".join(text.split())

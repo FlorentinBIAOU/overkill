@@ -73,6 +73,23 @@ test('des sous-titres défilants gardent leurs répétitions', () => {
   assert.deepEqual(readTranscript(text).map((t) => t.text), ['bonjour', 'bonjour à tous']);
 });
 
+test('couleur, position et guillemets d’un SRT', () => {
+  const text = '1\n00:00:01,000 --> 00:00:02,000\n{\\an8}<font color="#ffffff">Bonjour</font>, c&#39;est &quot;Awa&quot; {rires}\n';
+  assert.equal(readTranscript(text)[0].text, 'Bonjour, c\'est "Awa" {rires}');
+});
+
+test('un nom dans le numéro n’est pas lu', () => {
+  // « A name written in the cue number is not read ».
+  const text = 'WEBVTT\n\n1 "Awa Diop" (1234567)\n00:01.000 --> 00:02.000\nBonjour.\n';
+  assert.deepEqual(readTranscript(text), [{ start: 1, speaker: null, text: 'Bonjour.' }]);
+});
+
+test('les mots après une ligne vide sont perdus', () => {
+  // « words a tool wrote after one are dropped, without a warning ».
+  const text = 'WEBVTT\n\n00:01.000 --> 00:02.000\n<v Awa>Le budget\n\nest tenu.</v>\n';
+  assert.deepEqual(readTranscript(text), [{ start: 1, speaker: 'Awa', text: 'Le budget' }]);
+});
+
 test('production : entrées vides', () => {
   assert.deepEqual(readTranscript('WEBVTT\n'), []);
   assert.deepEqual(readTranscript('WEBVTT\n\n00:01.000 --> 00:02.000\n<v Awa> </v>\n'), []);

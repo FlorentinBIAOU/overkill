@@ -197,6 +197,14 @@ test('production : octets mal encodés, accents et emoji', async () => {
   assert.equal(result.lines[0].text, "D'accord, à Thiès 👍 \u{FFFD}");
 });
 
+test('production : une ligne datée après la fin du son', async () => {
+  const run = fakeCommands([line(5, 39.5, 'a'), line(50.5, 52, 'b')], [[40, 9000]]);
+  const result = await transcribe(recording, 'fr', { run });
+  assert.deepEqual([result.lines.map((item) => item.text), result.gaps], [['a', 'b'], []]);
+  const late = fakeCommands([line(0, 20, 'a'), line(50.5, 52, 'b')], [[40, 9000]]);
+  assert.deepEqual((await transcribe(recording, 'fr', { run: late })).gaps, [{ start: 20, end: 40, sound: true }]);
+});
+
 test('production : deux heures de réunion', async () => {
   const said = Array.from({ length: 3_600 }, (_, i) => line(i * 2, i * 2 + 2, 'Phrase ' + i + '.'));
   const begin = performance.now();

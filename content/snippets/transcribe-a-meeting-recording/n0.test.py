@@ -75,6 +75,23 @@ def test_des_sous_titres_defilants_gardent_leurs_repetitions():
     assert [t["text"] for t in read_transcript(text)] == ["bonjour", "bonjour à tous"]
 
 
+def test_couleur_position_et_guillemets_dun_srt():
+    text = '1\n00:00:01,000 --> 00:00:02,000\n{\\an8}<font color="#ffffff">Bonjour</font>, c&#39;est &quot;Awa&quot; {rires}\n'
+    assert read_transcript(text)[0]["text"] == "Bonjour, c'est \"Awa\" {rires}"
+
+
+def test_un_nom_dans_le_numero_nest_pas_lu():
+    """« A name written in the cue number is not read »."""
+    text = 'WEBVTT\n\n1 "Awa Diop" (1234567)\n00:01.000 --> 00:02.000\nBonjour.\n'
+    assert read_transcript(text) == [{"start": 1.0, "speaker": None, "text": "Bonjour."}]
+
+
+def test_les_mots_apres_une_ligne_vide_sont_perdus():
+    """« words a tool wrote after one are dropped, without a warning »."""
+    text = "WEBVTT\n\n00:01.000 --> 00:02.000\n<v Awa>Le budget\n\nest tenu.</v>\n"
+    assert read_transcript(text) == [{"start": 1.0, "speaker": "Awa", "text": "Le budget"}]
+
+
 def test_production_entrees_vides():
     assert read_transcript("WEBVTT\n") == []
     assert read_transcript("WEBVTT\n\n00:01.000 --> 00:02.000\n<v Awa> </v>\n") == []

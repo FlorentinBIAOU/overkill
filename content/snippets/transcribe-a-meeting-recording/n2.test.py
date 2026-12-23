@@ -210,6 +210,14 @@ def test_production_octets_mal_encodes_accents_et_emoji(recording):
     assert result["lines"][0]["text"] == "D'accord, à Thiès 👍 \N{REPLACEMENT CHARACTER}"
 
 
+def test_production_une_ligne_datee_apres_la_fin_du_son(recording):
+    heard = [line(5, 39.5, "a"), line(50.5, 52, "b")]
+    result = transcribe(recording, "fr", run=FakeCommands(heard, [(40, 9000)]))
+    assert ([item["text"] for item in result["lines"]], result["gaps"]) == (["a", "b"], [])
+    late = transcribe(recording, "fr", run=FakeCommands([line(0, 20, "a"), line(50.5, 52, "b")], [(40, 9000)]))
+    assert late["gaps"] == [{"start": 20.0, "end": 40.0, "sound": True}]
+
+
 def test_production_deux_heures_de_reunion(recording):
     said = [line(i * 2, i * 2 + 2, f"Phrase {i}.") for i in range(3_600)]
     begin = time.perf_counter()

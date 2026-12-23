@@ -11,18 +11,20 @@
  * which write the same thing with a comma in the timings, are read too.
  *
  * A name is only taken from a voice tag, <v Awa Diop>. A tool that writes
- * « Awa Diop: hello » in the text keeps it in the text, and speaker is null:
- * « Reminder: the budget » has the same shape, and guessing would invent a person.
+ * « Awa Diop: hello » in the text, as Zoom does in the samples we found, keeps it
+ * in the text, and speaker is null: « Reminder: the budget » has the same shape, and
+ * guessing would invent a person. A name written in the cue number is not read.
  *
  * This reads what the tool wrote, it does not check it: a word the tool misheard
  * comes out as it is. Subtitles that repeat each line while they scroll, as some
- * video platforms make them, come out with the repeats.
+ * video platforms make them, come out with the repeats. A blank line ends a cue, as
+ * the format says: words a tool wrote after one are dropped, without a warning.
  */
 
 const TIMING = /^\s*(?:(\d+):)?(\d{1,2}):(\d{1,2})[.,](\d{1,3})\s*-->/;
 const VOICE = /<v(?:\.[^\s<>]*)?[ \t]+([^<>]*)>/;
-const TAG = /<\/?(?:v|c|i|b|u|ruby|rt|lang)(?:[.\s][^<>]*)?>|<\d[\d:.]*>/g;
-const ENTITIES = { '&lt;': '<', '&gt;': '>', '&nbsp;': ' ', '&lrm;': '', '&rlm;': '', '&amp;': '&' };
+const TAG = /<\/?(?:v|c|i|b|u|ruby|rt|lang|font)(?:[.\s][^<>]*)?>|<\d[\d:.]*>|\{\\[^{}]*\}/g;
+const ENTITIES = { '&lt;': '<', '&gt;': '>', '&nbsp;': ' ', '&lrm;': '', '&rlm;': '', '&amp;': '&', '&quot;': '"', '&#39;': "'" };
 
 /** The text holds no timed line: a recording, a page, an empty export. */
 export class NotATranscript extends Error {}
@@ -61,8 +63,8 @@ function add(turns, start, speaker, said) {
   else if (said) turns.push({ start, speaker, text: said });
 }
 
-/** Tags out, the six WebVTT escapes read, spaces squeezed. */
+/** Tags out, the usual escapes read, spaces squeezed. */
 function clean(text) {
-  const plain = text.replace(TAG, '').replace(/&(?:lt|gt|nbsp|lrm|rlm|amp);/g, (entity) => ENTITIES[entity]);
+  const plain = text.replace(TAG, '').replace(/&(?:lt|gt|nbsp|lrm|rlm|amp|quot|#39);/g, (entity) => ENTITIES[entity]);
   return plain.split(/\s+/).filter(Boolean).join(' ');
 }
