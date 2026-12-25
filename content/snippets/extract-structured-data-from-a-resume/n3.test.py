@@ -137,6 +137,7 @@ def test_production_l_adaptateur_appelle_la_surface_du_vrai_kit():
     assert split_entries(LIGNES, ProviderClient(sdk=sdk))["entries"] == [ANGLAIS]
     requete = sdk.last_request
     assert (requete["endpoint"], requete["model"], requete["temperature"]) == ("chat.completions", MODEL, 0)
+    assert requete["reasoning_effort"] == "none"  # sinon le modèle refuse la température
     assert [m["role"] for m in requete["messages"]] == ["user"] and LIGNES[0] in requete["messages"][0]["content"]
     vide = FakeSDK(content=None)
     with pytest.raises(ExtractionUnavailable):

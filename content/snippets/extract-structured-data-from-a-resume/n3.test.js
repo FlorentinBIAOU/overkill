@@ -118,6 +118,7 @@ test('production : l’adaptateur appelle la surface du vrai kit', async () => {
   assert.deepEqual((await splitEntries(LIGNES, { client: await providerClient(sdk) })).entries, [ANGLAIS]);
   const { endpoint, model, messages, temperature } = sdk.lastRequest;
   assert.deepEqual([endpoint, model, temperature], ['chat.completions', MODEL, 0]);
+  assert.equal(sdk.lastRequest.reasoning_effort, 'none'); // sinon le modèle refuse la température
   assert.deepEqual(messages.map((m) => m.role), ['user']);
   assert.ok(messages[0].content.includes(LIGNES[0]));
   const vide = new FakeSDK({ content: null });
