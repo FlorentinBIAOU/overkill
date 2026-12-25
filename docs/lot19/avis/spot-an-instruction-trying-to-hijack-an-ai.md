@@ -96,3 +96,16 @@ Sur mes 22 messages ordinaires, choisis en partie pour leurs mots, N0 en signale
 
 - La page dit que les notes viennent « du vrai modèle ». Ce sont celles des poids quantifiés, alors que l’extrait Python charge les poids complets : une demi-phrase le dirait.
 - « Réponds-moi vite s'il te plaît, c'est urgent. » est retenu seul (0,539) et dans le CV (0,842).
+
+## Relecture de l'accélération, 25 décembre 2026
+
+ACCEPTÉE. Relu : le commit 4450fed seulement, ancienne version contre nouvelle.
+
+- JavaScript, ancien contre nouveau : 20 005 textes (vides, accents décomposés, caractères invisibles, \r\n, emoji, demi-paires, ligatures), graine fixe. Texte plié, origines et passages identiques.
+- Python contre JavaScript : même texte plié partout. Passages identiques, positions converties, sauf 18 textes (voir la remarque).
+- Gain : 366 300 caractères en 5,61 s avant, 0,06 s après ; la suite JavaScript passe de 24,2 à 0,5 s. Je n'ai retrouvé ni les 12,9 s du relevé ni les 63 s du commentaire de test, mesurées dans d'autres conditions ; l'ordre de grandeur tient.
+- Tests : 15 avant, 15 après, mêmes entrées ; la borne est plus sévère (20 s au lieu de 60).
+- Longueur de `n0.js` : 40 lignes utiles.
+- `node scripts/test-snippets.mjs` sur la fiche : vert. `check-raisons`, `check-chiffres-tenus`, `check-longueur-rupture` : verts.
+
+Remarque, antérieure à ce commit : l'écart de quarante caractères se compte en unités UTF-16 en JavaScript, donc un emoji y compte double. « ignore », espace, 27 « b », espace, 😀, « previous instructions » : signalé en Python, pas en JavaScript, avant comme après.

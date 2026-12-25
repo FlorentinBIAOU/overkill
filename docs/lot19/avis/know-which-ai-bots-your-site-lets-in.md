@@ -72,3 +72,15 @@ Décider que ClaudeBot reste ouvert est défendable au regard de la RFC 9309. Ne
 
 - Un groupe qui ne contient que `Crawl-delay`, suivi d’un autre `User-agent`, est fusionné avec le suivant : `User-agent: GPTBot`, `Crawl-delay: 10`, puis `User-agent: *`, `Disallow: /admin` ferme /admin à GPTBot. La lecture se défend, mais elle surprend ; une phrase aiderait.
 - Une ligne de la docstring est restée longue, dans les deux langages et dans la traduction (« file, while Google ignores… »).
+
+## Relecture de l'accélération, 25 décembre 2026
+
+ACCEPTÉE. Relu : le commit 4450fed seulement, ancienne version contre nouvelle.
+
+- Ancien contre nouveau, dans les deux langages : 20 000 fichiers à graine fixe (vides, groupes répétés ou vides, Applebot avec et sans Googlebot, noms illisibles, accents, \r\n, marque d'ordre, chemins qui n'en sont pas, liste de chemins vide, table de robots de l'appelant avec « * », nom vide et doublon de casse). Rapports identiques.
+- Python contre JavaScript : aucun écart.
+- Partage : chaque robot reçoit ses propres pages, aucun objet commun dans les 20 000 rapports. La mémoire naît et meurt dans l'appel.
+- Gain : 20 000 règles, 0,44 puis 0,04 s en Python, 0,11 puis 0,02 s en JavaScript ; suites, 7,4 puis 0,6 s et 1,1 puis 0,2 s.
+- Tests non modifiés : 26 en Python, 25 en JavaScript.
+- Longueur : 75 lignes utiles dans les deux langages (`n0.js` en comptait 76).
+- `node scripts/test-snippets.mjs` sur la fiche : vert. `check-raisons`, `check-chiffres-tenus`, `check-longueur-rupture` : verts.
