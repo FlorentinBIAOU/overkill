@@ -1,0 +1,36 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+
+n0: |
+  Produits achetés ensemble, comptés sur vos propres commandes.
+
+  Niveau N0. Sans dépendance, déterministe, construit hors ligne pour tout le
+  catalogue : consulter un produit est alors une lecture, pas un calcul.
+
+  Pour un produit consulté A et un compagnon B :
+    together    commandes qui portent les deux
+    support     together / toutes les commandes
+    confidence  together / commandes qui portent A
+    lift        confidence / part de toutes les commandes qui portent B ;
+                1 vaut le hasard
+  Un compagnon exige min_together commandes (minTogether en JavaScript) et un
+  lift d'au moins min_lift, et il est classé sur together. La première règle
+  écarte les paires trop peu vues, la seconde le sac en caisse présent dans
+  tous les paniers. Les deux valeurs par défaut sont des points de départ :
+  lisez les raisons rendues sur votre propre catalogue.
+
+  Passez toutes les commandes, celles d'un seul produit comprises : elles
+  prouvent qu'un produit s'achète souvent seul. Un produit répété dans une
+  commande compte une fois. Les commandes de plus de max_products produits
+  distincts sont écartées et listées.
+
+  Le catalogue associe à chaque identifiant {group: produit parent,
+  available: booléen}, tous deux facultatifs. Rien n'est proposé hors du
+  catalogue, ni indisponible, ni une autre référence du groupe du produit
+  consulté ; une seule suggestion par groupe. Les identifiants sont comparés
+  après normalisation NFC et retrait des blancs, casse conservée. Les
+  variantes sont comptées séparément : leurs commandes ne sont pas réunies
+  sous le produit parent.
+
+  Ce que le code ne voit pas : un achat fait dans une commande ultérieure, une
+  saison (le lift se mesure sur toute la période fournie), et le fait que deux
+  objets fonctionnent ou non ensemble.

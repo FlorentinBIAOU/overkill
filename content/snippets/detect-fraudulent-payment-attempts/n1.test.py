@@ -78,10 +78,23 @@ def loss(order):
     return round(6000 * order["amount_ratio"]) + 1500
 
 
+class Remembered:
+    """Le modèle entraîné, qui garde ses réponses : `decide` tourne à chaque appel, scikit-learn une fois par commande."""
+
+    def __init__(self, model):
+        self.model, self.known = model, {}
+
+    def predict_proba(self, rows):
+        key = tuple(map(tuple, rows))
+        if key not in self.known:
+            self.known[key] = self.model.predict_proba(rows)
+        return self.known[key]
+
+
 COST = 500
 LEARNT = shop(1)
 LATER = shop(2)
-MODEL = train(LEARNT[0], LEARNT[1])
+MODEL = Remembered(train(LEARNT[0], LEARNT[1]))
 
 
 def order(cards=1, accounts=1, declines=0, on_ip=0, ratio=1.0, new=0):

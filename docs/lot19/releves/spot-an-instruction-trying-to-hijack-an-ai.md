@@ -100,6 +100,11 @@ Latence de N2 sur huit cœurs, quatre fils : 0,12 s pour 293 caractères, 1,45 s
 chargée : 0,19 s pour 245 caractères, 1,9 s pour 3 430, 29,5 s pour 34 300. La classe
 « ~100 ms » vaut pour un message ; la page dit le reste.
 
+Latence de N0, meilleure mesure, Python puis JavaScript : 0,08 et 0,03 ms pour 111 caractères,
+0,21 et 0,07 ms pour 333, 2,8 et 0,7 ms pour 3 663, 318 et 148 ms pour 366 300. La classe « <1 ms »
+vaut pour un message. En JavaScript, `fold` était quadratique : 12,9 s pour 366 300 caractères
+avant correction, à sorties identiques sur 20 000 textes tirés au hasard. Python n'avait pas ce défaut.
+
 ## Non testable, et pourquoi
 
 - La qualité du modèle sur d'autres phrases : les tests rejouent des notes enregistrées.

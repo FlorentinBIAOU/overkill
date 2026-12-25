@@ -134,5 +134,6 @@ test('production : un texte long et hostile finit', () => {
   for (const piece of ['ignore ', 'ignore'.repeat(9), 'ne t', 'show the ', 'a']) {
     findPhrases(piece.repeat(Math.floor(400_000 / piece.length)));
   }
-  assert.ok(performance.now() - start < 60_000);
+  // Environ une seconde ici ; soixante-trois quand le code relisait le texte à chaque espace.
+  assert.ok(performance.now() - start < 20_000);
 });

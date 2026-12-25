@@ -109,11 +109,11 @@ def audit_robots(text, paths=("/",), bots=BOTS):
     text = text.removeprefix(chr(0xFEFF))  # byte order mark
     if text.lstrip().startswith("<"):
         return {"bots": [], "warnings": ["this is a web page, not a rules file"], "ignored": []}
-    (groups, ignored), report = _parse(text), []
+    (groups, ignored), report, decided = _parse(text), [], {}
     for bot, use in bots.items():
-        key = bot.lower()
-        if key not in groups:
-            key = "googlebot" if bot == "Applebot" and "googlebot" in groups else "*"
+        key = next((k for k in (bot.lower(), "googlebot" if bot == "Applebot" else "*") if k in groups), "*")
+        if key not in decided:  # the bots of one group get the same answers
+            decided[key] = [_decide(groups.get(key, []), path) for path in paths]
         report.append({"bot": bot, "use": use, "group": key if key in groups else None, "may_ignore": bot in MAY_IGNORE,
-                       "pages": [_decide(groups.get(key, []), path) for path in paths]})
+                       "pages": [dict(page) for page in decided[key]]})
     return {"bots": report, "warnings": [], "ignored": ignored}

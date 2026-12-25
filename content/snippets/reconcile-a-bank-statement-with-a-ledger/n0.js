@@ -82,10 +82,9 @@ const groups = (pool, k) => (k ? pool.flatMap((e, i) => groups(pool.slice(i + 1)
 
 /** Pair `statement` operations with `ledger` entries; see the header. */
 export function reconcile(statement, ledger, { windowDays = 5 } = {}) {
-  const rejected = [];
+  const [rejected, refs, byDay, known] = [[], new Map(), new Map(), new Map()];
   const operations = read(statement, 'statement', rejected);
   const entries = read(ledger, 'ledger', rejected);
-  const [refs, byDay] = [new Map(), new Map()];
   for (const e of entries) {
     if (words(e.ref).join('').length >= 4) push(refs, words(e.ref).join(' '), e.id);
     push(byDay, e.day, e);
@@ -99,12 +98,14 @@ export function reconcile(statement, ledger, { windowDays = 5 } = {}) {
   const quoted = new Set(operations.flatMap((op) => op.cited));
   let budget = 2_000_000;
   const tried = operations.map((op) => {
+    const key = JSON.stringify([op.day, op.amount, op.currency, op.cited]);
+    if (known.has(key)) return [op, known.get(key), true]; // identical operations share one search
     const near = Array.from({ length: 2 * windowDays + 1 }, (_, i) => byDay.get(op.day - windowDays + i) ?? []).flat();
     const usable = near.filter((e) => e.currency === op.currency && (op.cited.includes(e.id) || !quoted.has(e.id)));
     const quotesAll = (ids) => op.cited.every((id) => ids.includes(id));
     const same = usable.filter((e) => e.amount === op.amount).map((e) => e.id).sort();
     const found = same.filter((id) => !op.cited.length || (op.cited.includes(id) && quotesAll(same))).map((id) => [id]);
-    if (found.length) return [op, found, true];
+    if (found.length) return known.set(key, found) && [op, found, true];
     const pool = usable.filter((e) => e.amount * op.amount > 0 && Math.abs(e.amount) < Math.abs(op.amount));
     const [n, two] = [pool.length, (pool.length * (pool.length - 1)) / 2];
     const tries = Math.round(two + (two * (n - 2)) / 3 + (two * (n - 2) * (n - 3)) / 12); // groups of 2, 3 and 4
@@ -116,9 +117,8 @@ export function reconcile(statement, ledger, { windowDays = 5 } = {}) {
     }
     return [op, found, true];
   });
-  const claims = new Map(); // the operations that could use each entry
+  const [claims, taken] = [new Map(), new Set()]; // claims: the operations that could use each entry
   for (const [op, found] of tried) for (const id of new Set(found.flat())) push(claims, id, op);
-  const taken = new Set();
   const done = tried.map(([op, found, searched]) => {
     const others = found.slice(0, 20).flat().flatMap((id) => claims.get(id).slice(0, 21)).filter((o) => o !== op);
     const rivals = [...new Set(others.map((o) => o.id))].slice(0, 20);
@@ -129,7 +129,7 @@ export function reconcile(statement, ledger, { windowDays = 5 } = {}) {
       status = op.cited.length ? 'matched_by_reference' : 'matched_by_amount';
       taken.add(found[0][0]);
     }
-    return { id: op.id, status, entries: found.slice(0, 20), rivals };
+    return { id: op.id, status, entries: found.slice(0, 20).map((group) => [...group]), rivals };
   });
 
   return { operations: done, open_entries: entries.filter((e) => !taken.has(e.id)).map((e) => e.id), rejected };

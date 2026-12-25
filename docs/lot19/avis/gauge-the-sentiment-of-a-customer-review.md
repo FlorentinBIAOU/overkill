@@ -1,6 +1,31 @@
-REFUSÉE
+ACCEPTÉE
 
-# Premier avis, 23 décembre 2026
+# Seconde lecture, 23 décembre 2026, sur la correction non encore commitée
+
+ACCEPTÉE
+
+Je n’ai revu que les quatre motifs et leurs effets.
+
+- **Motif 1, levé.** Sept de mes huit reproches ressortent « negative » ; « A fonctionné deux jours » ressort « unknown », ce que j’acceptais. Sans note, aucun « positive » sur 5 101 textes.
+- **« Arrived without any problem » et « Cher vendeur, merci pour votre sérieux » : une prudence annoncée, pas un refus.** Le code lit bien ces mots comme des compliments, puis ne conclut pas et demande une relecture. Le point de rupture, la docstring et le verdict le disent.
+- **Motif 2, levé.** La phrase dit maintenant que seuls les mots de la liste comptent et que l’absence de signalement ne confirme rien. Mes quatre exemples à cinq étoiles sont signalés.
+- **Motif 3, levé.** Une réponse dans une clôture de code est lue en un appel, dans les deux langages ; prose autour, deux blocs et clôture ouverte sont refusés.
+- **Motif 4, levé.** Python annonce une erreur, JavaScript une coupe silencieuse, chacun dans sa docstring. La source est citée comme lue, non exécutée.
+- **Voisines ordinaires.** 101 avis à moi, dont une quarantaine de nouveaux. Sur 49 reproches, 35 sont rendus négatifs, et 35 signalés sous cinq étoiles. Ma série vise des mots proches de la liste : elle est plus favorable que les 32 avis du rédacteur.
+- **Parité.** 5 101 textes, chacun sans note, à une et à cinq étoiles : aucun écart.
+- **La fiche reste-t-elle utile ?** Oui. Lire la note règle le cas courant, et le verdict commence par « si vos avis portent une note ». Sans note, elle dit que N0 ne suffit pas et renvoie à N1 ou N2, à essayer chez soi. Elle ne promet plus de mesurer l’humeur sans note.
+- Tests verts ; « 29 sur 32 » est tenu par un test. Le français et l’anglais concordent. L’essai lit « 4,5/5 » et « 8/10 ».
+
+## Remarques, sans refus
+
+- Six avis contents sur 47 ressortent négatifs sans alerte : « Zéro défaut, zéro problème », « Fini les problèmes de dos », « Le mal de dos a disparu grâce à ce coussin », « J'ai perdu cinq kilos, merci », « Ne manque pas de charme », « I can't recommend it enough ». La fiche prévient que « negative » se trompe aussi ; ajouter « zéro » et « zero » aux négations réglerait le premier.
+- Au plafond de 20 000 caractères, N0 prend 13 ms en Python. La classe « <1 ms » vaut pour un avis courant.
+
+---
+
+# Premier avis, 23 décembre 2026 (refus, levé ci-dessus)
+
+REFUSÉE
 
 « La note d’abord » est une bonne réponse, et la fiche dit qu’aucun modèle n’a été appelé. Mais le repli rend positifs, sans alerte, des reproches très courants que la fiche n’annonce pas, et trois autres affirmations sont fausses.
 

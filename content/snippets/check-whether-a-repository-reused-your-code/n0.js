@@ -65,10 +65,11 @@ export function fingerprints(tokens) {
   const prints = [];
   for (let start = 0; start + K <= tokens.length; start++) {
     const run = tokens.slice(start, start + K);
-    const names = [...new Set(run.filter(({ isName }) => isName).map(({ text }) => text))];
     const signs = new Set(run.filter((t) => !t.isName && t.text !== '""' && t.text !== '0').map((t) => t.text));
+    if (signs.size < MIN_SIGNS) { prints.push(null); continue; }
+    const names = [...new Set(run.filter(({ isName }) => isName).map(({ text }) => text))];
     const shape = run.map(({ text, isName }) => (isName ? names.indexOf(text) + 'n' : text));
-    prints.push(signs.size >= MIN_SIGNS ? shape.join(' ') : null);
+    prints.push(shape.join(' '));
   }
   return prints;
 }

@@ -8,9 +8,10 @@
 | 4 | N0 docstring | une règle de grammaire porte encore sur un nom donné | démontrée | une règle de grammaire porte encore… |
 | 5 | N0 docstring | texte lu en partie : erreur, pas une liste courte | démontrée | production : pas lu ne se confond pas… |
 | 6 | N0, verdict, sources | proportions sur cent phrases et seize articles | mesurées hors dépôt, plus bas | — |
-| 7 | N3 breaking_point | « viendrais » appliqué, « 15 000 » retenu | démontrée avec un double | point de rupture : une lettre change le sens… |
+| 7 | N3 breaking_point | « viendrais » appliqué, « -45 000 » devenu « 45 000 » retenu | démontrée avec un double | point de rupture : une lettre change le sens… |
 | 8 | N3 docstring | une faute laissée ne laisse pas de trace ; phrase à moitié corrigée | démontrée | une faute laissée… ; seuls les changements sans motif… |
 | 9 | N3 docstring | espaces, retours à la ligne et apostrophes gardés | démontrée | espaces et apostrophes… |
+| 9 bis | N3 docstring | signe, monnaie, pourcentage, unité et mois d’un nombre retenus | démontrée avec un double | un nombre garde son signe… ; chaque changement et son motif |
 | 10 | verdict (R4) | N0 et N3 sur le point de rupture de N0 | démontrée avec un double : cela montre ce qu’un modèle apporterait, pas qu’il le fait | verdict : N0 et N3… |
 | 11 | N1, N2 | données de fréquence, gector-bert-fr | lues à la source, non essayées | — |
 
@@ -39,6 +40,48 @@ chinois : cette proportion ne vaut pas pour tout texte. Seize introductions d’
 inconnus, 9 en minuscules (« fon », « baoulé »), 13 remarques de règles. « Traoré » et « Bobo » sont connus, « Diallo » non.
 
 Latence médiane, une phrase : 741 ms en Python, 728 en JavaScript. Neuf mille caractères : 1 462 et 1 418.
+
+Rejouées après l’avis, le 23 décembre 2026 : 112, 74, 50, 65, 132, 104, 97, 2 029, 62, 9 et 13, tous identiques ; parité sur 240
+réponses, aucun écart. Latence plus haute, sur une machine occupée par d’autres travaux : 1 567 et 1 808 ms pour une phrase,
+2 346 et 4 682 pour neuf mille caractères. La classe « ~1 s » vaut pour un texte court ; l’extrait dit que près du plafond il faut
+des secondes.
+
+## Reprise après l’avis : les nombres à N3
+
+Est retenu tout changement à trois éléments ou moins d’un nombre (mot, espace ou signe), et tout changement de symbole, même loin d’un
+nombre. Essais rejoués dans les deux langages, tous retenus, sauf les deux derniers :
+
+| Texte | Réponse écrite par le rédacteur | Motifs |
+|---|---|---|
+| Le solde du compte est de -45 000 FCFA. | Le solde du compte est de 45 000 FCFA. | right next to a number |
+| Les ventes évoluent de +5 % en mars. | Les ventes évoluent de -5 % en mars. | right next to a number, a symbol changed |
+| Il fait -5 °C à Paris. | Il fait 5 °C à Paris. | right next to a number |
+| Le loyer est de 150 € par mois. | Le loyer est de 150 $ par mois. | right next to a number, a symbol changed |
+| Le solde est de 45 000 FCFA. | Le solde est de -45 000 FCFA. | right next to a number |
+| Il fait −5 degrés. | Il fait 5 degrés. | right next to a number, a symbol changed |
+| Un solde de (45 000) FCFA. | Un solde de 45 000 FCFA. | right next to a number ; right next to a number |
+| Une remise de 5 %. | Une remise de 5 ‰. | right next to a number, a symbol changed |
+| Une remise de 5 %. | Une remise de 5. | right next to a number, a symbol changed |
+| Une remise de 5. | Une remise de 5 %. | right next to a number, a symbol changed |
+| Un prêt de 5 millions. | Un prêt de 5 milliards. | right next to a number |
+| Un colis de 5 kg. | Un colis de 5 g. | right next to a number, half the letters of a word, or more, are new |
+| Une pièce de 20 m². | Une pièce de 20 m³. | right next to a number, half the letters of a word, or more, are new |
+| Une pièce de 20 m2. | Une pièce de 20 m3. | a number changed, half the letters of a word, or more, are new |
+| Rendez-vous le 5 janvier. | Rendez-vous le 5 février. | right next to a number |
+| Rendez-vous le 5 septembre. | Rendez-vous le 5 décembre. | right next to a number |
+| Rendez-vous mercredi 5 mai. | Rendez-vous vendredi 5 mai. | right next to a number |
+| Livré le 03/04/2026. | Livré le 04/03/2026. | a number changed |
+| Coût : $150. | Coût : €150. | right next to a number, a symbol changed |
+| Il faut > 5 points. | Il faut < 5 points. | right next to a number, a symbol changed |
+| Payé en €. | Payé en $. | a symbol changed |
+| Il reste 3 livres. | Il reste 3 litres. | right next to a number |
+| Le total est ٤٥٦. | Le total est ٤٥٧. | a number changed |
+| Il a rembourser 150 000 FCFA. | Il a remboursé 150 000 FCFA. | right next to a number |
+| En 2024, les client sont venus. | En 2024, les clients sont venus. | aucun, appliqué |
+| Il doit dix francs, moins deux. | Il doit six francs, moins deux. | aucun, appliqué : un nombre en lettres est un mot |
+
+Le prix : une vraie faute collée à un nombre attend aussi une personne (« rembourser 150 000 »). Sur 1 500 paires tirées au hasard,
+aucun écart entre les langages, et aucun nombre, signe ou monnaie modifié dans le texte rendu.
 
 ## Dix entrées ordinaires
 

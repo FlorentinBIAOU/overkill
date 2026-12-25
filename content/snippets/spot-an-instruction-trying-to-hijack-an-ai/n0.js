@@ -36,16 +36,17 @@ const COMPILED = Object.entries(PATTERNS).map(([reason, pattern]) => [reason, ne
 
 /** Lowercase, single spaces, no accents or invisible characters, and where each letter came from. */
 export function fold(text) {
-  let folded = '';
+  let [folded, last] = ['', ''];
   const origin = [];
   let index = 0;
   for (const char of text) {
     for (const raw of char.normalize('NFKD').toLowerCase()) {
       const piece = '\t\r\n'.includes(raw) ? ' ' : raw;
-      if (piece === ' ' && folded.endsWith(' ')) continue;
+      if (piece === ' ' && last === ' ') continue;
       // Mn: accents. Cf: zero-width characters and other invisible marks.
       if (/[\p{Mn}\p{Cf}]/u.test(piece)) continue;
       folded += piece;
+      last = piece;
       for (let i = 0; i < piece.length; i += 1) origin.push([index, index + char.length]);
     }
     index += char.length;

@@ -1,0 +1,79 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+
+n0: |
+  Montrer les passages qu'un document partage avec d'autres, et leur place.
+
+  Niveau N0. Aucun modèle. Chaque suite de quatre mots des autres documents
+  entre dans un index ; le document est ensuite lu du début à la fin, et chaque
+  suite trouvée dans l'index est suivie aussi loin que possible des deux côtés.
+  Jusqu'à trois mots d'affilée peuvent être changés, ajoutés ou retirés, si trois
+  mots identiques viennent ensuite. Un passage est signalé à partir de dix mots
+  identiques (« min_words ») ; « longest_left_out » donne la longueur de la plus
+  longue suite commune en dessous, pour qu'on voie ce qui a failli compter.
+
+  « changes » liste les mots qui diffèrent à l'intérieur d'un passage. Un changement
+  dans les quatre premiers mots reste dehors, comme celui que suivent moins de trois
+  mots identiques : « peut annuler la commande » face à « ne peut pas annuler la
+  commande » donne un passage qui commence à « annuler », sans changement signalé.
+  Lisez ce qui entoure un passage.
+
+  Les mots sont comparés sans la casse, la ponctuation, les signes, les retours à
+  la ligne ni les traits d'union : apostrophes droites ou courbes, espaces
+  insécables, ligatures (ﬁ, œ, æ) et mots coupés par un PDF ne changent rien. Un
+  trait d'union est retiré, pas remplacé par une espace : « Saint-Denis » ne rejoint
+  pas « Saint Denis ». Un accent changé est un mot changé.
+
+  Ce que dit un passage : les mêmes mots sont dans les deux textes. Pas qui les a
+  écrits en premier, ni si c'était permis ; il n'y a donc ni taux ni verdict. Deux
+  décomptes aident à le lire. « quoted » est le nombre de ses mots placés entre
+  guillemets, de chaque côté : « », ‹ ›, “ ”, „ “, ‘ ’ ou guillemets doubles droits, y
+  compris quand une citation en contient une autre ou rouvre son guillemet à chaque
+  paragraphe. Il est trop bas pour une citation en retrait sans guillemets, entre
+  apostrophes droites, entre guillemets droits avec des espaces à l'intérieur, pour
+  une apostrophe de pluriel anglais qui ferme la citation (‘the dogs’ bowl’), ou
+  quand seuls certains paragraphes rouvrent le guillemet. Il est trop haut quand un
+  guillemet resté ouvert par oubli précède une ligne qui commence par le même.
+  « documents » est le nombre des autres documents qui contiennent la plus grande
+  partie du passage : une mention légale présente partout a un décompte élevé. Avec
+  deux documents seulement, passez votre modèle de document en troisième. Deux
+  exemplaires remplis d'un même formulaire se ressemblent par leurs intitulés.
+
+  Ce qui n'est pas trouvé : un texte reformulé de bout en bout, traduit, ou dont des
+  lettres ont été remplacées par des sosies ; les langues écrites sans espaces ; un
+  PDF à deux colonnes dont les lignes ont été extraites en travers de la page, ce
+  qui casse les passages en morceaux, certains trop courts pour être montrés. Seules
+  les cinquante premières places d'une suite de quatre mots sont essayées dans chaque
+  document. « partly_searched » liste les documents où cette limite est atteinte : un
+  passage peut y manquer ou y être raccourci, et « reason » le dit quand rien n'est
+  trouvé.
+
+  Un passage présent plusieurs fois dans un autre document y est montré à un seul
+  endroit ; présent plusieurs fois dans votre texte, il est montré à chaque fois. Les
+  positions sont des décalages dans le texte fourni, dans l'unité des chaînes du langage.
+
+  Outils existants : WCopyfind fait ce travail sous Windows, dans une fenêtre. Le
+  difflib de Python n'aligne que des blocs qui viennent dans le même ordre : il
+  manque un paragraphe déplacé.
+
+n2: |
+  Apparier les phrases de deux documents les plus proches par le sens, à relire.
+
+  Niveau N2, pour ce que N0 ne trouve pas : un passage reformulé de bout en bout,
+  ou traduit. Un encodeur de phrases multilingue, hébergé chez vous, transforme
+  chaque phrase en vecteur. Une paire est gardée quand chaque phrase est la plus
+  proche de l'autre, et les paires sont rendues de la plus semblable à la moins
+  semblable.
+
+  Ce sont des candidates, jamais la preuve d'une copie. La similarité cosinus est
+  définie pour deux phrases quelconques : deux textes écrits séparément sur le même
+  sujet reçoivent aussi des paires, et rien ici ne les distingue d'une
+  reformulation. Il n'y a donc pas de seuil, et chaque paire est marquée
+  « candidate ».
+
+  Les phrases de moins de cinq mots sont sautées. Le modèle lit un nombre limité de
+  jetons par texte : les longues phrases sont coupées en morceaux de soixante mots.
+  Chaque appel encode tout de nouveau : conservez les vecteurs si vous comparez
+  souvent les mêmes documents.
+
+  Le fichier JavaScript charge une conversion du modèle : les langues et la licence
+  sont sur la fiche du modèle d'origine, celle de la conversion n'en parle pas.
