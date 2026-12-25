@@ -43,7 +43,7 @@
 
 // An example, not a recommendation: pass any object with a
 // `complete({ prompt, temperature })` method.
-export const MODEL = 'gpt-4.1-mini'; // an example id, retired by its provider on 14 January 2027: put yours
+export const MODEL = 'gpt-6-luna'; // an example id: check the parameters your model accepts
 export const [MAX_PASSAGES, MAX_CHARACTERS, MAX_QUESTION] = [5, 2000, 1000]; // characters per passage, per question
 export const MIN_QUOTE = 10; // characters: "the" is in every passage
 const ATTEMPTS = 2;
@@ -62,7 +62,9 @@ export async function providerClient(sdk, model = MODEL) {
   return {
     async complete({ prompt, temperature }) {
       const messages = [{ role: 'user', content: prompt }];
-      const response = await kit.chat.completions.create({ model, messages, temperature });
+      // While it reasons, this model refuses a temperature.
+      const request = { model, messages, temperature, reasoning_effort: 'none' };
+      const response = await kit.chat.completions.create(request);
       return response.choices[0].message.content;
     },
   };

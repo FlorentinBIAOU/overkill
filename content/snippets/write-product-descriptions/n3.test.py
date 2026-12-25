@@ -236,11 +236,12 @@ def test_production_l_adaptateur_appelle_la_surface_du_vrai_kit():
     assert describe(PRODUCT, ProviderClient(sdk=sdk), temperature=0.4) == COPY
     request = sdk.last_request
     assert request["endpoint"] == "chat.completions"
-    assert request["model"] == MODEL == "gpt-4.1-mini"
+    assert request["model"] == MODEL == "gpt-6-luna"
     assert request["messages"][0]["role"] == "user"
     assert PRODUCT["name"] in request["messages"][0]["content"]
     # La température demandée est celle qui arrive au kit, pas une valeur par défaut.
     assert request["temperature"] == 0.4
+    assert request["reasoning_effort"] == "none"  # sinon le modèle refuse la température
     assert len(sdk.requests) == 1
     tiede = FakeSDK(content=answer(COPY))
     describe(PRODUCT, ProviderClient(sdk=tiede))

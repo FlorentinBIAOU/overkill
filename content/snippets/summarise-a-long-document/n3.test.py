@@ -171,11 +171,11 @@ def test_un_rapport_de_cinquante_pages_part_en_un_seul_appel():
 
 def test_le_plafond_par_defaut_est_celui_de_la_fenetre_du_modele_d_exemple():
     """
-    commentaire de MAX_CHARACTERS : « that window is 1,047,576 tokens, and a
-    token never stands for less than one character, so a million characters
-    cannot overflow it ».
+    commentaire de MAX_CHARACTERS : « 922,000 input tokens, and a token of prose
+    usually covers several characters » : même à un jeton par caractère, la
+    consigne tient encore.
     """
-    assert MAX_CHARACTERS == 1_000_000
+    assert MAX_CHARACTERS == 900_000
     client = llm(ANSWER)
     with pytest.raises(ValueError):
         summarise("x" * (MAX_CHARACTERS + 1), client=client)
@@ -237,7 +237,7 @@ def test_le_client_par_defaut_envoie_la_requete_que_le_kit_attend(openai_kit):
     summarise(REPORT)
     assert len(openai_kit.calls) == 1
     requete = openai_kit.calls[0]
-    assert requete["model"] == MODEL == "gpt-4.1-mini"
+    assert requete["model"] == MODEL == "gpt-6-luna"
     assert requete["temperature"] == 0
     assert requete["messages"] == [{"role": "user", "content": PROMPT.format(sentences=3, document=REPORT)}]
 
@@ -254,11 +254,12 @@ def test_production_l_adaptateur_appelle_la_surface_du_vrai_kit():
     assert summarise(REPORT, client=ProviderClient(sdk=sdk))["summary"] == json.loads(ANSWER)["summary"]
     request = sdk.last_request
     assert request["endpoint"] == "chat.completions"
-    assert request["model"] == MODEL == "gpt-4.1-mini"
+    assert request["model"] == MODEL == "gpt-6-luna"
     assert request["messages"] == [
         {"role": "user", "content": PROMPT.format(sentences=3, document=REPORT)}
     ]
     assert request["temperature"] == 0
+    assert request["reasoning_effort"] == "none"  # sinon le modèle refuse la température
     assert len(sdk.requests) == 1
 
 

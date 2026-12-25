@@ -335,6 +335,7 @@ test('l’adaptateur appelle le kit et lit sa réponse', async () => {
   const sdk = new FakeSDK({ content: JSON.stringify(GOOD) });
   assert.equal((await answer(QUESTION, CONGES, ['tous'], await providerClient(sdk))).status, 'answered');
   const { endpoint, model, temperature, messages } = sdk.lastRequest;
+  assert.equal(sdk.lastRequest.reasoning_effort, 'none'); // sinon le modèle refuse la température
   assert.deepEqual([endpoint, model, temperature], ['chat.completions', MODEL, 0]);
   assert.deepEqual(messages.map((m) => m.role), ['user']);
   assert.ok(messages[0].content.includes(SENTENCE));

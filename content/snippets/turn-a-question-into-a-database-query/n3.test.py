@@ -286,7 +286,7 @@ def test_production_l_adaptateur_appelle_la_surface_du_vrai_kit(run):
     sdk = FakeSDK(content=JUSTE)
     assert ask(QUESTION, SCHEMA, run, today="2026-12-22", client=ProviderClient(sdk=sdk))["rows"] == [(230, 8)]
     assert sdk.last_request == {
-        "endpoint": "chat.completions", "model": MODEL, "temperature": 0,
+        "endpoint": "chat.completions", "model": MODEL, "temperature": 0, "reasoning_effort": "none",
         "messages": [{"role": "user", "content": build_prompt(QUESTION, SCHEMA, "SQLite", "2026-12-22")}]}
 
 

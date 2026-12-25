@@ -47,7 +47,7 @@ MAX_CONTEXT = 2_000  # characters kept of each field, the rest is cut
 LONG = 150  # characters: past that, a text read out in one go is hard to follow
 OPENING = re.compile(r"^(une |an? |the |l.)?(image|photo|photographie|picture|photograph) (de |d.|du |des |of )", re.I)
 
-MODEL = "gpt-4.1-mini"  # an example id: check that your model reads images
+MODEL = "gpt-6-luna"  # an example id: check that your model reads images
 
 
 class DraftUnavailable(Exception):
@@ -67,7 +67,8 @@ class ProviderClient:
     def complete(self, *, prompt: str, image: str, temperature: float) -> str:
         content = [{"type": "text", "text": prompt}, {"type": "image_url", "image_url": {"url": image}}]
         response = self.sdk.chat.completions.create(
-            model=self.model, messages=[{"role": "user", "content": content}], temperature=temperature)
+            model=self.model, messages=[{"role": "user", "content": content}], temperature=temperature,
+            reasoning_effort="none")  # while it reasons, this model refuses a temperature
         return response.choices[0].message.content
 
 
