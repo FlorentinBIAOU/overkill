@@ -7,7 +7,7 @@
 | 1 | `check-a-package-suggested-by-an-ai` | O | en ligne | e9bfb53 | N0, lecture du registre : âge, versions, nom proche |
 | 2 | `find-hidden-text-in-a-document` | O | en ligne | 008262e | N0, page dessinée puis comparée à son texte |
 | 3 | `stop-an-ai-agent-running-a-destructive-command` | O | en ligne | 7ba42bf | N0, liste d'autorisés, options comprises, sans shell |
-| 4 | `replace-personal-data-before-a-model-call` | O | brouillon | 84fc1a8 | N2, jetons stables, noms repérés par un petit modèle hébergé ; reprise relue par un relecteur neuf et refusée deux fois : téléphones à huit chiffres en clair, puis fuite après « Note : ». Dernier motif corrigé et testé, mais cette correction n'a pas été relue |
+| 4 | `replace-personal-data-before-a-model-call` | O | acceptée | 84fc1a8 | N2, jetons stables, noms repérés par un petit modèle hébergé ; reprise après deux refus, dernière correction acceptée par un relecteur neuf |
 | 5 | `cap-what-a-user-can-cost-in-ai-calls` | S | en ligne | 6aebffa | N0, réservation conditionnelle dans SQLite |
 | 6 | `detect-secrets-in-source-code` | S | en ligne | df8e9d6 | N0, formats publiés et noms de variables, tout l'historique |
 | 7 | `check-a-release-does-not-expose-source-code` | S | en ligne | 2900038 | N0, lecture de ce qui part vraiment, cartes de source ouvertes |
@@ -103,6 +103,7 @@
 - Fiche 45 : le mode de permission a refusé à l'agent la mesure de `gector-bert-fr` (N2). Rien n'a été contourné : le niveau est fermé sans mesure, et la fiche le dit. Verdict N0 faute de preuve pour recommander un modèle.
 - Fiche 48 : second refus, donc brouillon. Les trois premiers motifs sont levés ; la correction retient des valeurs normales qui commencent par « # ». L'avis en donne le remède, court.
 - La remplaçante (51) est écrite et acceptée. Elle compense la fiche 4 ; les fiches 42 et 48 restent en brouillon sans remplaçante, le document de mission n'en prévoyant qu'une.
+- 25 décembre 2026 : OpenAI confirme sur sa page « Deprecations » l'arrêt de `gpt-4.1-mini` le 14 janvier 2027 (annonce du 14 octobre 2026, remplaçant conseillé `gpt-6-luna`). Liste des fiches concernées dans le rapport ; rien n'est modifié.
 
 ## Pause du 23 décembre 2026, à la demande de Florentin
 

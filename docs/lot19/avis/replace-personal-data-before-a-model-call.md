@@ -1,4 +1,4 @@
-REFUSÉE
+ACCEPTÉE
 
 Seconde lecture, 22 décembre 2026, limitée aux points refusés et à leurs effets. Les quatre motifs de la première lecture sont levés. Un seul point reste. Il existait déjà avant la correction et je l’avais manqué ; mais la phrase nouvelle de la docstring le contredit, et il laisse partir une donnée personnelle.
 
@@ -201,3 +201,35 @@ Limitée au motif de la troisième lecture et à ses effets. Ce motif est levé 
 
 - Une lettre ou un sigle qui ressemble à une monnaie écarte aussi un numéro : `90 12 34 56 F. Mensah`, `EDF 20 123 456`, `de 12,50 € 54 635 624` restent en clair, comme `90 12 34 56 h24`. Rare ; une limite de mot avant la monnaie réglerait le deuxième.
 - `12 345 678 CHF`, `MAD` ou `kr` deviennent un jeton : retour exact, prix assumé.
+
+---
+
+## Relecture de la dernière correction, 25 décembre 2026
+
+**ACCEPTÉE.** Relecteur neuf. Portée : la correction `84fc1a8`, qui retire « note(s) » et « marks » des mots annonçant une liste, et ses effets. Le motif de la quatrième lecture est levé, sans fuite nouvelle. Personnes et numéros inventés.
+
+### Le motif restant
+
+| Entrée (N0 et N2, deux langages) | Avant | Maintenant |
+|---|---|---|
+| `Note : 90 12 34 56 est mon nouveau numéro` | inchangé | `Note : [PHONE_1] est mon nouveau numéro` |
+| `Nom : Koffi. Note : 90 12 34 56, rappeler le soir` | inchangé | `Nom : Koffi. Note : [PHONE_1], rappeler le soir` |
+| `Notes: 20 12 34 56, call after 6pm` | inchangé | `Notes: [PHONE_1], call after 6pm` |
+
+### Exécuté
+
+- **Variantes** : 5 060 textes, soit 46 intitulés français et anglais (majuscules, accents, accents décomposés), onze numéros et dix gabarits (\r\n, plusieurs lignes, espace insécable, nom au début ou à la fin). Aucun numéro ne reste en clair ; l’ancienne version en laissait dans 195. N2, avec un modèle muet, rend les mêmes sorties que N0.
+- **Ancienne et nouvelle version** : sur 130 messages ordinaires, cinq sorties changent, toutes voulues : un téléphone maintenant couvert, et quatre listes après « Notes », « Marks » ou « Keynote » qui deviennent un jeton. Dates, montants, scores, tailles et références restent en place.
+- **Avis précédents et relevé** : 271 chaînes rejouées ; seules quatre changent, les trois du tableau et `Notes : 12 14 09 17`. Les anciens motifs restent levés.
+- **Tirage** : 20 000 textes autour d’un numéro de huit chiffres. Un seul reste, `20-27-2042`, lu comme une date : limite dite. L’ancienne version en laissait 248 ; aucun reste nouveau.
+- **Langages et retour** : aucun écart entre Python et JavaScript, ni sur le texte ni sur le coffre ; texte remis exact partout.
+- **Tests de la fiche** : verts, dont le décompte du verdict (dix sur quatorze, aucun), sur réponses enregistrées. Essai : cinq cas en deux langues, conformes aux libellés. N0 en Python : 0,14 ms pour 118 caractères, la classe publiée tient.
+- **Non exécuté** : le vrai modèle, dont les poids sont absents de la machine ; la correction ne touche pas à la reconnaissance de noms. Les sources, que la correction ne touche pas, n’ont pas été rouvertes.
+
+### Ce que lit le lecteur
+
+Les docstrings anglaise et française disent maintenant la même chose, et le code le fait : une liste devient un jeton, sauf si « scores » ou « tailles » l’annonce. Les écritures de huit chiffres qui partent en clair y sont dites, avec le remède.
+
+### Remarque, sans refus
+
+Déjà notée à la quatrième lecture, antérieure à cette correction : une lettre lue comme une monnaie ou une heure écarte encore un numéro. `90 12 34 56 F. Mensah`, `90 12 34 56 h24` et `SNCF 20 123 456` restent en clair ; avec une virgule, un tiret, un deux-points ou un retour à la ligne entre les deux, le numéro est remplacé. Rare, et voisin de la limite dite (« ceux qui se lisent comme […] un montant »), mais un exemple de plus dans la docstring aiderait.
