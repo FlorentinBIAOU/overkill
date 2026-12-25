@@ -349,6 +349,20 @@ test('un numéro étranger ordinaire est masqué', () => {
   assert.equal(mask(inchange), inchange);
 });
 
+test('une date suivie d’une heure n’est pas un numéro', () => {
+  // « 01/02/2026 14 » a dix chiffres rangés comme un numéro français : la
+  // sortie était « le [phone]:30 ».
+  for (const inchange of ['le 01/02/2026 14:30', 'le 01.02.2026  09h30', 'le 01-02-2026 14 h', 'on 05/13/2026 14:30']) {
+    assert.equal(mask(inchange), inchange);
+  }
+  assert.equal(mask('le 01/02/2026 14:30 au 06 12 34 56 78'), 'le 01/02/2026 14:30 au [phone]');
+  // Témoins : sans heure derrière, ou groupé deux par deux, c'est un numéro.
+  assert.equal(mask('06/12/2034 14'), '[phone]');
+  assert.equal(mask('06/12/2034 14 : merci'), '[phone] : merci');
+  assert.equal(mask('06/12/2034 14 heures'), '[phone] heures');
+  assert.equal(mask('06.12.20.34.14:30'), '[phone]:30');
+});
+
 test('la longueur maximale de E.164 borne le motif', () => {
   // « Fifteen is the maximum length of a number in recommendation ITU-T E.164 ».
   assert.equal(mask(`+${'1'.repeat(15)}`), '[phone]');

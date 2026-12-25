@@ -34,7 +34,10 @@ const EMAIL = /(?<![\p{L}\p{N}_.+-])[\p{L}\p{N}_.+-]+@[\p{L}\p{N}_-]+(?:\.[\p{L}
 // French numbers: 0X XX XX XX XX, +33 X XX XX XX XX, or +33 (0)X XX XX XX XX.
 // Between digits: a space, a dot, a dash or a slash, one or two of them, or nothing.
 const SEP = '[ ./-]{0,2}';
-const PHONE = new RegExp(`(?<![\\d+])(?:\\+${SEP}33${SEP}(?:\\(0\\)${SEP})?|0)[1-9](?:${SEP}\\d){8}(?!\\d)`, 'g');
+// A date followed by a time, 01/02/2026 14:30, starts with ten digits laid out
+// like a French number: the colon or the h of the time tells the two apart.
+const DATE_AND_TIME = '0[1-9][./-](?:0[1-9]|[12]\\d|3[01])[./-](?:19|20)\\d{2}[ ./-]{1,2}(?:[01]\\d|2[0-3])(?::[0-5]\\d| ?[hH](?![A-Za-z]))';
+const PHONE = new RegExp(`(?<![\\d+])(?!${DATE_AND_TIME})(?:\\+${SEP}33${SEP}(?:\\(0\\)${SEP})?|0)[1-9](?:${SEP}\\d){8}(?!\\d)`, 'g');
 
 // Any other country: a code introduced by + or 00, then eight to fifteen
 // digits in all. Fifteen is the maximum length of a number in recommendation
