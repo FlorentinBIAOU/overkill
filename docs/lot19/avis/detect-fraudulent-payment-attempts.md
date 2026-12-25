@@ -81,3 +81,14 @@ La perte se calcule commande par commande, à partir du montant : un montant abs
 - « A full card number […] is not used » vaut de 14 à 19 chiffres. Un numéro de 12 ou 13 chiffres, ou séparé par des tirets longs, sert de clé ; il n’est jamais rendu.
 - `999.999.999.999` passe pour une adresse lisible. `::ffff:5a0c:2c08`, écriture hexadécimale d’une IPv4, est dite illisible.
 - L’essai français affiche les noms anglais des champs manquants (« card »).
+
+## Relecture de l'accélération, 25 décembre 2026
+
+ACCEPTÉE. Relu : le commit 4450fed seulement, ancienne version contre nouvelle.
+
+- Seul `n1.test.py` change : `Remembered` garde les réponses de `predict_proba`, avec les six nombres exacts pour clé. `decide`, le seuil et les coûts tournent à chaque appel.
+- Le cache ne masque rien : 16 000 appels de `decide` (8 000 commandes, deux coûts), avec et sans lui, aucun écart. L'ancienne suite, sans cache, passe avec les mêmes nombres attendus.
+- Le modèle rééquilibré et ceux que les tests entraînent ne passent pas par ce cache.
+- Aucun cas, aucune assertion ni aucune borne retirés : 13 tests avant, 13 après.
+- Gain : 44,8 puis 10,5 s.
+- `node scripts/test-snippets.mjs` sur la fiche : vert. `check-raisons`, `check-chiffres-tenus`, `check-longueur-rupture` : verts.

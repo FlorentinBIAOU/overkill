@@ -104,6 +104,7 @@
 - Fiche 48 : second refus, donc brouillon. Les trois premiers motifs sont levés ; la correction retient des valeurs normales qui commencent par « # ». L'avis en donne le remède, court.
 - La remplaçante (51) est écrite et acceptée. Elle compense la fiche 4 ; les fiches 42 et 48 restent en brouillon sans remplaçante, le document de mission n'en prévoyant qu'une.
 - 25 décembre 2026 : OpenAI confirme sur sa page « Deprecations » l'arrêt de `gpt-4.1-mini` le 14 janvier 2027 (annonce du 14 octobre 2026, remplaçant conseillé `gpt-6-luna`). Liste des fiches concernées dans le rapport ; rien n'est modifié.
+- Relecture de l'accélération (`4450fed`) : six fiches acceptées, aucune sortie changée. Deux écarts anciens entre Python et JavaScript notés, sans refus et non corrigés : un emoji à la limite de quarante caractères (fiche 16), une espace insécable ou certains YAML (fiche 32).
 
 ## Pause du 23 décembre 2026, à la demande de Florentin
 

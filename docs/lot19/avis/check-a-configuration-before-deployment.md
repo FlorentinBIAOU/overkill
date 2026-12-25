@@ -89,3 +89,18 @@ Exécuté : tests verts ; contrôles sur une copie publiée sans erreur pour la 
 - Un YAML dont la racine est une liste d’alias imbriqués échappe au plafond : six étages prennent 1 à 2 s, et chaque étage multiplie par dix. À savoir si le fichier vient d’un inconnu.
 - Un YAML au-delà du plafond est analysé en entier avant d’être refusé : 0,6 s en Python pour 9 000 réglages. Le relevé le dit, pas la page.
 - `${DB_PASSWORD:admin}` (défaut à la façon de Spring) : rangé dans `skipped`, le défaut n’est pas contrôlé.
+
+## Relecture de l'accélération, 25 décembre 2026
+
+ACCEPTÉE. Relu : le commit 4450fed seulement, ancienne version contre nouvelle.
+
+- Python, ancien contre nouveau : 20 006 fichiers tirés au hasard à graine fixe (.env, INI, YAML, marque d'ordre, \r\n, \r seul, valeurs sur plusieurs lignes, guillemet ouvert, accolades imbriquées). Rapports identiques.
+- Motif `ELSEWHERE` : les 349 525 chaînes de zéro à neuf signes parmi « $ { } a » donnent le même remplacement.
+- Python contre JavaScript : 1 610 écarts, dont 766 sur des fichiers lus ligne à ligne, tous avec une espace insécable ; les autres passent par les deux lecteurs YAML. Les sorties Python étant inchangées, aucun ne vient de ce commit.
+- État : `number` et `end` sont des entiers propres à chaque appel.
+- Gain : 100 000 lignes de commentaires, 3,52 s avant, 0,07 s après ; 32 000 accolades ouvertes, 2,28 s puis 0,19 s ; suite Python, 11,0 puis 3,9 s. La remarque du premier avis sur le recomptage des lignes est levée.
+- Tests non modifiés, 103 réussis. Dans ma copie de l'ancienne version, le test de parité échoue : le module `yaml` est introuvable hors du dépôt.
+- Longueur de `n0.py` : 75 lignes utiles.
+- `node scripts/test-snippets.mjs` sur la fiche : vert. `check-raisons`, `check-chiffres-tenus`, `check-longueur-rupture` : verts.
+
+Remarque : le motif JavaScript garde l'ancienne écriture ; 32 000 accolades ouvertes y prennent 0,41 s.

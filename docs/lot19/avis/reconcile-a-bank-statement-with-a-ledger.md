@@ -58,3 +58,17 @@ ACCEPTÉE. 23 décembre 2026, limitée aux deux motifs et à leurs effets. Les d
 Exécuté : tests de la fiche, verts ; longueur de `n0.py`, 75 lignes.
 
 Remarque, sans gravité : la définition de `matched_by_amount` ne dit pas qu’une seconde opération du même montant la fait passer à `contested` ; le paragraphe suivant le dit.
+
+## Relecture de l'accélération, 25 décembre 2026
+
+ACCEPTÉE. Relu : le commit 4450fed seulement, ancienne version contre nouvelle.
+
+- Ancien contre nouveau, dans les deux langages : 6 012 rapprochements à graine fixe (opérations répétées, mêmes montants avec et sans référence citée, références doubles, devises, signes, zéro, identifiants en double, fenêtres de 0, 1, 5 et 30 jours). Statuts, propositions, rivales, écritures ouvertes, rejets et ordre identiques.
+- Python contre JavaScript : aucun écart.
+- Clé de la mémoire : jour, montant, devise et références citées, soit tout ce dont dépend la recherche exacte. En JavaScript, des références citées dans un autre ordre font seulement recommencer la recherche.
+- Budget : seules les réponses exactes, qui ne coûtent rien, sont gardées. Les groupes sont recherchés et décomptés à chaque fois, comme avant. Essayé autour de l'épuisement, avec 61, 62, 63, 70, 90, 120 et 200 opérations : mêmes « not_searched », aux mêmes places.
+- Partage : chaque opération reçoit ses propres listes. Résultat modifié puis fonction relancée : même réponse, entrées intactes.
+- Gain : 2 000 opérations contre 2 000 écritures identiques, 2,16 puis 0,43 s en Python, 0,86 puis 0,31 s en JavaScript ; suites, 18,3 puis 4,7 s et 7,0 puis 3,6 s.
+- Tests non modifiés : 47 en Python, 23 en JavaScript. Docstring et classe « ~1 s » toujours vraies.
+- Longueur : 75 lignes utiles dans les deux langages.
+- `node scripts/test-snippets.mjs` sur la fiche : vert. `check-raisons`, `check-chiffres-tenus`, `check-longueur-rupture` : verts.
