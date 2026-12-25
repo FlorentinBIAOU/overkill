@@ -1,0 +1,88 @@
+---
+id: read-a-barcode-from-a-photo
+family: recognize-transcribe
+status: published
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Lire un code-barres sur une photo"
+  en: "Read a barcode from a photo"
+
+need:
+  fr: "Retrouver la référence inscrite dans un code-barres photographié au téléphone, même de travers ou mal éclairé."
+  en: "Get the reference encoded in a barcode photographed with a phone, even skewed or badly lit."
+
+scenario:
+  fr: "Envoyer la photo d'une étiquette à un modèle et lui demander le numéro est tentant. Or un code-barres est fait pour être lu par une règle : des largeurs de barres, et un chiffre de contrôle. Une bibliothèque de décodage comme ZXing-C++ est ce qu'on branche en premier ; le code de cette fiche montre la règle sur l'EAN-13, le format des articles en magasin, et ses limites."
+  en: "Sending a picture of a label to a model and asking for the number is tempting. Yet a barcode is made to be read by a rule: bar widths and a check digit. A decoding library such as ZXing-C++ is what you would plug in first; the code on this page shows the rule on EAN-13, the format on shop items, and where it stops."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Lignes de balayage, largeurs des barres et chiffre de contrôle"
+      en: "Scan lines, bar widths and the check digit"
+    cost: nul
+    latency: "~1 s"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: library
+      footprint: negligible
+      regulatory:
+        fr: ["Aucun périmètre spécifique ajouté : la photo est traitée dans votre processus"]
+        en: ["No specific scope added: the photo is processed inside your own process"]
+    code:
+      python: snippets/read-a-barcode-from-a-photo/n0.py
+      javascript: snippets/read-a-barcode-from-a-photo/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Le flou : avec des barres fines de 3 pixels, une image moyennée par carrés de 6 pixels n'est plus lue. Témoin : par carrés de 5, ou nette et penchée de 30 degrés, « 2001234567893 » est lu, mais seules des images dessinées ont été essayées, aucune photo réelle."
+      en: "Blur: with narrow bars 3 pixels wide, a picture averaged over squares of 6 pixels returns “no line read a code”. Witness: over squares of 5, or sharp and tilted by 30 degrees, “2001234567893” is read, but only drawn images were tried, no real photograph."
+    escalate_when:
+      fr: "Restez à ce niveau et passez à une bibliothèque éprouvée, ZXing-C++ par exemple, dès que vos vraies photos reviennent « non lu » : flou, forte perspective, code petit dans le cadre, reflet en travers des barres. De même pour un EAN-8, un UPC-E, un Code128 ou un QR code, que ce code ne lit pas."
+      en: "Stay on this level and move to a proven library, ZXing-C++ for instance, as soon as your real photos come back unread: blur, strong perspective, a code that is small in the frame, glare across the bars. The same goes for EAN-8, UPC-E, Code128 or QR codes, which this code does not read."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Il n'y a pas de règle à apprendre : les largeurs et le chiffre de contrôle sont fixés par le format. Un classifieur entraîné à lire les chiffres ajouterait des réponses plausibles à la place d'un « non lu »."
+      en: "There is no rule to learn: the format fixes the widths and the check digit. A classifier trained to read the digits would add plausible answers where “unread” belongs."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Un modèle de détection auto-hébergé pourrait repérer où se trouve le code dans une grande photo, avant de le décoder par la règle. Cette fiche n'en a évalué aucun ; recadrer à la prise de vue répond au même besoin."
+      en: "A self-hosted detection model could find where the code sits in a large photo before the rule decodes it. This page has evaluated none; framing the shot closely answers the same need."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Un modèle généraliste envoie la photo à un tiers et peut rendre des chiffres vraisemblables pour des barres illisibles. Le chiffre de contrôle n'écarte pas toutes les inventions, et cette fiche n'en a essayé aucun."
+      en: "A general-purpose model sends the photo to a third party and may return likely-looking digits for unreadable bars. The check digit does not rule out every invention, and this page has tried no such model."
+
+verdict_rationale:
+  fr: "N0, parce que la lecture est une règle exacte qui sait répondre « non lu ». En production, une bibliothèque éprouvée reste le premier choix ; ZXing-C++ est décrit d'après sa documentation et n'a pas été exécuté ici, donc rien n'est affirmé sur ce qu'il lit mieux. Dans tous les cas, un numéro dont la clé est juste peut être celui de l'étiquette voisine : comparez l'article trouvé avec celui que vous avez en main."
+  en: "N0, because reading is an exact rule that can answer “unread”. In production a proven library remains the first choice; ZXing-C++ is described from its documentation and was not run here, so nothing is claimed about what it reads better. Either way, a number with a right check digit may be the neighbouring label's: compare the item it names with the one in your hand."
+
+further_reading:
+  - label: "ZXing-C++ — la bibliothèque de décodage à brancher en premier"
+    url: "https://github.com/zxing-cpp/zxing-cpp"
+  - label: "zxing-wasm — la même bibliothèque pour JavaScript"
+    url: "https://github.com/Sec-ant/zxing-wasm"
+  - label: "MDN — l'API Barcode Detection des navigateurs"
+    url: "https://developer.mozilla.org/en-US/docs/Web/API/Barcode_Detection_API"
+
+sources:
+  - label: "ZXing-C++, README (consulté, bibliothèque non exécutée ici) : « open-source, multi-format linear/matrix barcode image processing library implemented in C++ » ; EAN-13, EAN-8, UPC-A et UPC-E figurent aux formats"
+    url: "https://github.com/zxing-cpp/zxing-cpp"
+  - label: "zxing-cpp sur PyPI (consulté) : version 3.2.2 du 10 décembre 2026, licence Apache-2.0"
+    url: "https://pypi.org/project/zxing-cpp/"
+  - label: "zxing-wasm (README et registre npm consultés) : version 3.1.9, licence MIT ; « By default, the package loads the matching .wasm file from jsDelivr », à remplacer si rien ne doit venir d'un tiers"
+    url: "https://github.com/Sec-ant/zxing-wasm"
+  - label: "MDN, source de la page (consultée) : l'API Barcode Detection est marquée « experimental »"
+    url: "https://developer.mozilla.org/en-US/docs/Web/API/Barcode_Detection_API"
+---

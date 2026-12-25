@@ -103,12 +103,11 @@ function decide(rules, path) {
 export function auditRobots(input, paths = ['/'], bots = BOTS) {
   const text = input.startsWith(String.fromCharCode(0xfeff)) ? input.slice(1) : input;
   if (text.trimStart().startsWith('<')) return { bots: [], warnings: ['this is a web page, not a rules file'], ignored: [] };
-  const { groups, ignored } = parse(text);
+  const [{ groups, ignored }, decided] = [parse(text), new Map()]; // the bots of one group get the same answers
   const report = Object.entries(bots).map(([bot, use]) => {
-    let key = bot.toLowerCase();
-    if (!groups.has(key)) key = bot === 'Applebot' && groups.has('googlebot') ? 'googlebot' : '*';
-    const pages = paths.map((path) => decide(groups.get(key) ?? [], path));
-    return { bot, use, group: groups.has(key) ? key : null, may_ignore: MAY_IGNORE.includes(bot), pages };
+    const key = [bot.toLowerCase(), bot === 'Applebot' ? 'googlebot' : '*'].find((k) => groups.has(k)) ?? '*';
+    if (!decided.has(key)) decided.set(key, paths.map((path) => decide(groups.get(key) ?? [], path)));
+    return { bot, use, group: groups.has(key) ? key : null, may_ignore: MAY_IGNORE.includes(bot), pages: decided.get(key).map((page) => ({ ...page })) };
   });
   return { bots: report, warnings: [], ignored };
 }

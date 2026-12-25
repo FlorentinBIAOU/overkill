@@ -1,0 +1,49 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+
+n0: |
+  Décider s'il faut arrêter un agent qui enchaîne les appels d'outils.
+
+  Niveau N0. Appelez check() après chaque appel d'outil avec les étapes déjà
+  faites : le nom de l'outil, ses arguments et ce qui est revenu. Deux règles
+  arrêtent le travail. Le même bloc d'étapes, long d'une à MAX_PERIOD, termine
+  l'historique REPEATS fois de suite, avec les mêmes arguments et les mêmes
+  résultats : une boucle. Ou bien le travail atteint max_steps, quoi qu'il
+  fasse : le plafond que votre cadriciel propose déjà, gardé ici comme filet
+  sous la première règle. Vérifiez d'abord celui-là : les sources de cette fiche
+  le montrent à dix tours, à des milliers d'étapes, ou absent par défaut.
+
+  Un nouvel essai passe parce que le résultat fait partie de la comparaison :
+  deux échecs identiques suivis d'une réussite ne font pas trois étapes
+  identiques. L'attente d'un travail est différente, la réponse reste « pending »
+  un moment : nommez ces outils dans « patience » avec le nombre de réponses
+  identiques que vous acceptez. De même pour un outil qui répond « ok » à une
+  action répétée, comme faire défiler une page.
+
+  Avant comparaison, les résultats perdent ce que VOLATILE énumère : les durées
+  que les outils qui y sont nommés affichent dans leur bilan habituel, une heure
+  comme 22:04:03 en tête d'une ligne de journal portant un niveau ou un échec,
+  l'adresse d'un objet Python. Ainsi
+  « 3 failed in 0.42s » égale « 3 failed in 0.39s ». Les couleurs du terminal et les
+  fins de ligne, Windows ou Unix, ne comptent pas non plus. Deux erreurs sont possibles.
+  Toute autre valeur qui change à chaque appel, comme un numéro de requête ou une
+  date au milieu du texte, cache la boucle : seul le plafond l'arrête, tant que
+  vous n'ajoutez pas son motif à « volatile ». Et quand une valeur de la liste est
+  le seul signe d'un progrès, comme dans « 10:00:00 INFO row imported », le travail
+  est arrêté à tort : retirez le motif, ou nommez l'outil dans « patience ».
+
+  Un résultat peut être un texte, un objet, ou du JSON écrit en texte, comme certains
+  cadriciels le rendent : chaque chaîne y est lue avec ses vraies fins de ligne. Du
+  JSON au milieu d'un texte, ou un dictionnaire Python passé en texte par str(), n'est
+  pas décodé : ses durées peuvent rester et cacher la boucle. Décodez-le avant l'appel.
+
+  Un agent qui reformule ses arguments à chaque essai, ou qui glisse une étape
+  différente entre deux répétitions, n'est pas vu non plus. « Aucune boucle
+  trouvée » ne veut jamais dire « le travail avance ».
+
+  Les résultats ne sont nettoyés que si le même appel revient avec une autre réponse,
+  et le temps que cela prend suit leur longueur. La latence annoncée ici vaut pour des
+  résultats de quelques centaines de lignes, différents à chaque appel ; de plus courts
+  prennent moins de temps, et du JSON en prend plus que le même texte.
+
+  Passez des valeurs de type JSON : ce qui arrive d'un modèle ou d'un appel
+  d'outil en JSON.

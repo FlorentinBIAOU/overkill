@@ -1,3 +1,24 @@
+ACCEPTÉE
+
+# Seconde lecture, 23 décembre 2026, sur la correction 625d9c3
+
+ACCEPTÉE. Je n’ai revu que les points refusés et leurs effets.
+
+- **Motif 1, levé.** Mes quatre lignes de 23:50 à 00:05 donnent « À vérifier, 4 cartes différentes sur ce compte », en français et en anglais, avec ou sans fins de ligne Windows.
+- **Entrées voisines de l’essai.** Minuit pile et lignes en désordre : signalées. Une tentative à 22:50, ou à 23:05 exactement, sort de l’heure, comme prévu. Une tentative datée d’une heure après la commande est écartée, et le message le dit. Une adresse privée est nommée « adresse IP » dans le texte français. « 24:01 » est refusé avec le format attendu.
+- **Motif 2, levé.** Montant absent, en texte, booléen ou infini, commande absente, en texte ou en liste : `not-scored` dans les deux langages, sans exception. Montants entiers ou à virgule : notés. La docstring dit que `not-scored` ne veut pas dire « honnête ».
+- **Verdict.** La limite d’adresse à 7 est publiée avec les chiffres que j’avais obtenus (54, 34, 1 649 323), tenus par un test, et la fiche avertit que ce 7 ne vaut que pour cette boutique. `rules` permet de la changer, et la docstring dit ce que cela coûte.
+- Le point de rupture précise « sur ce compte ». Le français et l’anglais concordent.
+- Tests de la fiche verts. `check-figures` n’est rouge que pour une autre fiche ; `check-longueur-rupture`, `check-raisons`, `check-chiffres-tenus`, `check-marquages` et `check-egress` sont verts.
+
+## Remarque
+
+- En Python, un montant `Decimal` rend `not-scored`. C’est sans danger, mais fréquent quand le montant sort d’une base : la docstring pourrait demander un entier ou un nombre à virgule.
+
+---
+
+# Premier avis, 22 décembre 2026 (refus, levé ci-dessus)
+
 REFUSÉE
 
 Le verdict, les chiffres et les sources tiennent. Le refus porte sur deux défauts courts : l’essai de la page affirme quelque chose de faux, et N1 lève en Python là où il promet une réponse.
@@ -60,3 +81,14 @@ La perte se calcule commande par commande, à partir du montant : un montant abs
 - « A full card number […] is not used » vaut de 14 à 19 chiffres. Un numéro de 12 ou 13 chiffres, ou séparé par des tirets longs, sert de clé ; il n’est jamais rendu.
 - `999.999.999.999` passe pour une adresse lisible. `::ffff:5a0c:2c08`, écriture hexadécimale d’une IPv4, est dite illisible.
 - L’essai français affiche les noms anglais des champs manquants (« card »).
+
+## Relecture de l'accélération, 25 décembre 2026
+
+ACCEPTÉE. Relu : le commit 4450fed seulement, ancienne version contre nouvelle.
+
+- Seul `n1.test.py` change : `Remembered` garde les réponses de `predict_proba`, avec les six nombres exacts pour clé. `decide`, le seuil et les coûts tournent à chaque appel.
+- Le cache ne masque rien : 16 000 appels de `decide` (8 000 commandes, deux coûts), avec et sans lui, aucun écart. L'ancienne suite, sans cache, passe avec les mêmes nombres attendus.
+- Le modèle rééquilibré et ceux que les tests entraînent ne passent pas par ce cache.
+- Aucun cas, aucune assertion ni aucune borne retirés : 13 tests avant, 13 après.
+- Gain : 44,8 puis 10,5 s.
+- `node scripts/test-snippets.mjs` sur la fiche : vert. `check-raisons`, `check-chiffres-tenus`, `check-longueur-rupture` : verts.

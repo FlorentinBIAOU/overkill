@@ -1,0 +1,108 @@
+# Traduction de la docstring d'en-tête, servie sur les pages françaises.
+n0.py: |
+  Rapprocher des opérations bancaires et des écritures, et dire ce qu'on ne peut pas trancher.
+
+  Niveau N0. Les montants sont lus dans du texte en centimes entiers, jamais en
+  nombre à virgule flottante. L'argent qui entre est positif des DEUX côtés :
+  convertissez les colonnes débit et crédit du journal avant l'appel.
+
+  Les lignes sont des dictionnaires de chaînes : `id`, `date` (AAAA-MM-JJ),
+  `amount` ("1234.56", "-1 234,56", "1.234,56"), et au besoin `label` (relevé),
+  `ref` (journal) et `currency` (des deux côtés ou d'aucun). Une ligne illisible
+  est listée dans `rejected` (côté et rang) et les autres continuent.
+
+  Chaque opération reçoit un statut, les écritures qui lui conviennent (`entries`)
+  et ses `rivals` : les autres opérations qui pourraient prendre une de ces
+  écritures. Vingt de chaque au plus.
+    matched_by_reference  son libellé cite la `ref` de la seule écriture qui
+                          convient ;
+    matched_by_amount     une seule écriture libre a ce montant dans la fenêtre. Rien
+                          ne dit qu'il s'agit de la même affaire ;
+    proposed              un groupe de 2 à 4 écritures fait la somme : à confirmer ;
+    contested             une seule réponse convient, mais une rivale pourrait en
+                          prendre une partie ;
+    ambiguous             plusieurs réponses conviennent : elles sont listées ;
+    review                le libellé cite une référence, et rien de ce qui convient
+                          ne contient toutes les écritures citées ;
+    unmatched             aucune écriture libre de la fenêtre n'a ce montant, et aucun
+                          groupe de 2 à 4 de son signe n'en fait la somme. Libre : de
+                          la même devise, et citée par aucune autre opération ;
+    not_searched          plus de 30 écritures à combiner, ou 2 000 000 de groupes
+                          déjà essayés : PAS cherché.
+
+  Un montant exact passe avant un groupe. Une opération appariée peut donc avoir
+  des rivales : elles tiennent la même écriture dans un groupe, et sortent
+  contested ou ambiguous. Relisez ces paires en premier. Deux opérations du même
+  montant ne passent jamais l'une avant l'autre.
+
+  Ce que le code ne fait pas :
+    - un montant et une date ne disent pas qui a payé : une écriture absente du
+      journal laisse une autre du même montant prendre sa place ;
+    - la fenêtre est de 5 jours de part et d'autre, sauf si vous en passez une
+      autre : une facture payée à 30 jours en sort, un chèque encaissé tard aussi.
+      Signalés, pas appariés ;
+    - un groupe ne mélange jamais les signes : un virement net d'un avoir (1000.00
+      et -100.00 payés 900.00) ou d'une commission de carte n'est pas cherché, et
+      sort `unmatched`, ou `review` quand il les cite ;
+    - les groupes ne sont pas essayés quand une écriture seule a déjà le montant ;
+    - plusieurs opérations payant une écriture (acomptes) ne sont pas cherchées ;
+    - des frais bancaires ou un écart de change laissent la paire séparée : au
+      centime près seulement ;
+    - une `ref` citée réserve son écriture : aucune autre opération ne la prend ;
+    - un journal aux signes inversés n'apparie rien, sans le diagnostiquer ;
+    - une `ref` de moins de quatre lettres ou chiffres est ignorée, comme celle
+      que le libellé écrit autrement (F20260142 pour F-2026-0142).
+
+n0.js: |
+  Rapprocher des opérations bancaires et des écritures, et dire ce qu'on ne peut pas trancher.
+
+  Niveau N0. Les montants sont lus dans du texte en centimes entiers, jamais en
+  nombre à virgule flottante. L'argent qui entre est positif des DEUX côtés :
+  convertissez les colonnes débit et crédit du journal avant l'appel.
+
+  Les lignes sont des dictionnaires de chaînes : `id`, `date` (AAAA-MM-JJ),
+  `amount` ("1234.56", "-1 234,56", "1.234,56"), et au besoin `label` (relevé),
+  `ref` (journal) et `currency` (des deux côtés ou d'aucun). Une ligne illisible
+  est listée dans `rejected` (côté et rang) et les autres continuent.
+
+  Chaque opération reçoit un statut, les écritures qui lui conviennent (`entries`)
+  et ses `rivals` : les autres opérations qui pourraient prendre une de ces
+  écritures. Vingt de chaque au plus.
+    matched_by_reference  son libellé cite la `ref` de la seule écriture qui
+                          convient ;
+    matched_by_amount     une seule écriture libre a ce montant dans la fenêtre. Rien
+                          ne dit qu'il s'agit de la même affaire ;
+    proposed              un groupe de 2 à 4 écritures fait la somme : à confirmer ;
+    contested             une seule réponse convient, mais une rivale pourrait en
+                          prendre une partie ;
+    ambiguous             plusieurs réponses conviennent : elles sont listées ;
+    review                le libellé cite une référence, et rien de ce qui convient
+                          ne contient toutes les écritures citées ;
+    unmatched             aucune écriture libre de la fenêtre n'a ce montant, et aucun
+                          groupe de 2 à 4 de son signe n'en fait la somme. Libre : de
+                          la même devise, et citée par aucune autre opération ;
+    not_searched          plus de 30 écritures à combiner, ou 2 000 000 de groupes
+                          déjà essayés : PAS cherché.
+
+  Un montant exact passe avant un groupe. Une opération appariée peut donc avoir
+  des rivales : elles tiennent la même écriture dans un groupe, et sortent
+  contested ou ambiguous. Relisez ces paires en premier. Deux opérations du même
+  montant ne passent jamais l'une avant l'autre.
+
+  Ce que le code ne fait pas :
+    - un montant et une date ne disent pas qui a payé : une écriture absente du
+      journal laisse une autre du même montant prendre sa place ;
+    - la fenêtre est de 5 jours de part et d'autre, sauf si vous en passez une
+      autre : une facture payée à 30 jours en sort, un chèque encaissé tard aussi.
+      Signalés, pas appariés ;
+    - un groupe ne mélange jamais les signes : un virement net d'un avoir (1000.00
+      et -100.00 payés 900.00) ou d'une commission de carte n'est pas cherché, et
+      sort `unmatched`, ou `review` quand il les cite ;
+    - les groupes ne sont pas essayés quand une écriture seule a déjà le montant ;
+    - plusieurs opérations payant une écriture (acomptes) ne sont pas cherchées ;
+    - des frais bancaires ou un écart de change laissent la paire séparée : au
+      centime près seulement ;
+    - une `ref` citée réserve son écriture : aucune autre opération ne la prend ;
+    - un journal aux signes inversés n'apparie rien, sans le diagnostiquer ;
+    - une `ref` de moins de quatre lettres ou chiffres est ignorée, comme celle
+      que le libellé écrit autrement (F20260142 pour F-2026-0142).

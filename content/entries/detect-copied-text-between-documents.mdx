@@ -1,0 +1,115 @@
+---
+id: detect-copied-text-between-documents
+family: detect-filter
+status: published
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Repérer un texte copié d'un document à l'autre"
+  en: "Detect text copied between documents"
+
+need:
+  fr: "Retrouver les passages repris d'un document dans un autre, y compris quand quelques mots ont été changés."
+  en: "Find passages reused from one document in another, even when a few words were changed."
+
+scenario:
+  fr: "La tentation est de confier les deux documents à un modèle de langage, ou de s'en remettre à un pourcentage de ressemblance. Un pourcentage ne dit ni quels passages sont communs, ni si ce sont des citations ou des mentions légales. Des suites de mots communes se cherchent et se montrent, à leur place, des deux côtés. Cette fiche compare des documents entiers : retrouver l'origine d'une citation, ou du code repris, relève de deux autres fiches."
+  en: "The reflex is to hand both documents to a language model, or to settle for a similarity percentage. A percentage says neither which passages are shared, nor whether they are quotations or legal notices. Shared runs of words can be searched for and shown, in place, on both sides. This entry compares whole documents: finding where a quote comes from, or spotting reused code, are two other entries."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Suites de mots communes, prolongées par-dessus les petits changements"
+      en: "Shared runs of words, extended over small changes"
+    cost: nul
+    latency: "~100 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr: ["Aucun périmètre spécifique ajouté"]
+        en: ["No specific scope added"]
+    code:
+      python: snippets/detect-copied-text-between-documents/n0.py
+      javascript: snippets/detect-copied-text-between-documents/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Un passage reformulé de bout en bout, ou traduit, n'est pas trouvé : « Rincez le filtre à l'eau claire une fois par semaine » devenu « Chaque semaine, passez le filtre sous le robinet ». Avec un seul mot changé, « tiède » pour « claire », la phrase ressort."
+      en: "A passage reworded throughout, or translated, is not found: “Rinse the filter under clear water once a week and let it dry” turned into “Every week, hold the filter under the tap and wait until it is dry”. With one word changed, “warm” for “clear”, the sentence shows up."
+    escalate_when:
+      fr: "Vous lisez la même idée, dans le même ordre, dans les deux documents, et le rapport ne montre aucun passage."
+      en: "You read the same idea, in the same order, in both documents, and the report shows no passage."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Un modèle sur sacs de mots rend un score par document, pas un passage. Dans nos tests, en TF-IDF, un texte sur le même sujet, sans passage repris, passe devant un long compte rendu qui contient le paragraphe copié mot pour mot."
+      en: "A bag-of-words model returns one score per document, not a passage. In our tests, under TF-IDF, a text on the same subject with nothing copied ranks above long minutes that contain the copied paragraph word for word."
+
+  - level: N2
+    available: true
+    name:
+      fr: "Encodeur de phrases multilingue, auto-hébergé"
+      en: "Self-hosted multilingual sentence encoder"
+    cost: faible
+    latency: ">1 s"
+    risks:
+      data_egress: own-infra
+      deterministic: true
+      testability: statistical
+      vendor_lock: library
+      footprint: high
+      regulatory:
+        fr:
+          - "Traitement sur votre infrastructure : les documents ne partent pas chez un tiers"
+          - "Les poids du modèle viennent d'un tiers, avec la licence et la provenance que cela suppose de vérifier"
+        en:
+          - "Processing on your own infrastructure: the documents go to no third party"
+          - "The model weights come from a third party, with the licence and provenance that implies checking"
+    code:
+      python: snippets/detect-copied-text-between-documents/n2.py
+      javascript: snippets/detect-copied-text-between-documents/n2.js
+      verification: stubbed
+    breaking_point:
+      fr: "Deux textes écrits séparément sur le même sujet reçoivent aussi des paires : « La viande attire les rats » et « Évitez la viande, qui fait venir les rongeurs ». L'une d'elles sort plus proche qu'une phrase réellement reformulée, donc aucun seuil ne sépare les deux cas."
+      en: "Two texts written separately on the same subject get pairs too: “Meat attracts rats” and “Avoid meat, which brings in rodents”. One of them comes out closer than a sentence that really was reworded, so no threshold separates the two cases."
+    escalate_when:
+      fr: "Il n'y a pas de niveau au-dessus pour cette tâche."
+      en: "There is no level above this one for this task."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Aucun modèle généraliste n'a été essayé pour cette fiche. Il faudrait lui envoyer les documents entiers, puis rechercher mot pour mot dans les deux textes chaque passage qu'il cite avant de s'y fier : c'est le travail de N0."
+      en: "No general model was tried for this entry. You would have to send it both documents in full, then look up every passage it quotes, word for word, in both texts before relying on it: that is N0's job."
+
+verdict_rationale:
+  fr: "N0 montre les passages communs, leur place des deux côtés, les mots changés, et compte ceux qui sont entre guillemets ou présents dans d'autres documents ; décider si c'est une copie, une citation ou une formule d'usage reste à un lecteur. N2 propose des phrases à relire quand le texte a été reformulé ou traduit. Ses tests remplacent le modèle par un double ; le vrai modèle a été lancé à la main, en Python seulement, sur quelques textes courts."
+  en: "N0 shows the shared passages, where they stand on both sides, the words that changed, and counts those in quotation marks or found in other documents; deciding whether it is a copy, a quotation or a stock phrase is left to a reader. N2 offers sentences to read when the text was reworded or translated. Its tests replace the model with a stand-in; the real model was run by hand, in Python only, on a few short texts."
+
+further_reading:
+  - label: "Schleimer, Wilkerson et Aiken, « Winnowing » (2003) : garder moins d'empreintes quand les documents sont nombreux"
+    url: "https://theory.stanford.edu/~aiken/publications/papers/sigmod03.pdf"
+  - label: "WCopyfind — comparaison de documents sous Windows, licence GPL"
+    url: "https://plagiarism.bloomfieldmedia.com/software/wcopyfind/"
+  - label: "difflib — comparaison de séquences de la bibliothèque standard de Python"
+    url: "https://docs.python.org/3/library/difflib.html"
+
+sources:
+  - label: "WCopyfind, mode d'emploi (consulté) : l'auteur recommande des suites d'au moins 6 mots et, contre les petites retouches, 2 mots différents au plus entre deux parties identiques ; l'extrait prend dix mots et trois"
+    url: "https://plagiarism.bloomfieldmedia.com/software/wcopyfind-instructions/"
+  - label: "« Winnowing » (consulté) : « The larger k is, the more confident we can be that matches between documents are not coincidental »"
+    url: "https://theory.stanford.edu/~aiken/publications/papers/sigmod03.pdf"
+  - label: "difflib (consultée) : les blocs communs sont rendus en ordre croissant dans les deux textes, « monotonically increasing in i and j »"
+    url: "https://docs.python.org/3/library/difflib.html"
+  - label: "Fiche du modèle d'origine de N2 (consultée) : français dans la liste des langues, licence apache-2.0, 128 jetons lus par texte"
+    url: "https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/raw/main/README.md"
+  - label: "Fiche de la conversion que charge le JavaScript de N2 (consultée) : elle nomme le modèle d'origine, sans langues ni licence"
+    url: "https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2/raw/main/README.md"
+---

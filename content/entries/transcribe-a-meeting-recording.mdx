@@ -1,0 +1,135 @@
+---
+id: transcribe-a-meeting-recording
+family: recognize-transcribe
+status: published
+verdict: N2
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Transcrire l'enregistrement d'une réunion"
+  en: "Transcribe a meeting recording"
+
+need:
+  fr: "Obtenir le texte de ce qui a été dit pendant une réunion enregistrée, pour le relire ou le rechercher."
+  en: "Get the text of what was said in a recorded meeting, to read back or search."
+
+scenario:
+  fr: "On envoie l'enregistrement à un service en ligne, avec la voix et les propos de tous les participants, puis on colle le texte rendu dans le compte rendu sans le réécouter. Souvent, l'outil de réunion avait déjà écrit la transcription, avec les noms. Et quand il faut vraiment écouter, un modèle ouvert le fait sur votre propre machine : le vrai travail est de savoir quelles lignes réécouter."
+  en: "People send the recording to an online service, with everyone's voice and words in it, then paste the returned text into the minutes without listening again. Often the meeting tool had already written the transcript, names included. And when something really has to listen, an open model does it on your own machine: the real work is knowing which lines to play back."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Lire la transcription déjà écrite par l'outil de réunion"
+      en: "Read the transcript the meeting tool already wrote"
+    cost: nul
+    latency: "~10 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr:
+          - "Traitement de données personnelles sur votre infrastructure : des noms et des propos attribués à des personnes"
+          - "La transcription elle-même a été produite par l'éditeur de l'outil de réunion, selon les réglages de votre organisation"
+        en:
+          - "Personal data processed on your own infrastructure: names, and words attributed to people"
+          - "The transcript itself was produced by the meeting tool's vendor, under your organisation's settings"
+    code:
+      python: snippets/transcribe-a-meeting-recording/n0.py
+      javascript: snippets/transcribe-a-meeting-recording/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Personne n'avait activé la transcription : il ne reste que l'enregistrement, et le code répond qu'il ne contient aucune ligne datée. Témoin : l'export du même échange est lu, avec le nom d'Awa Diop et celui de Marc Petit."
+      en: "Nobody had turned transcription on: only the recording is left, and the code answers that it holds no timed line. Witness: the export of the same exchange is read, with Awa Diop's name and Marc Petit's."
+    escalate_when:
+      fr: "Vous avez l'enregistrement, et l'outil de réunion n'a pas de transcription à exporter."
+      en: "You have the recording, and the meeting tool has no transcript to export."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Vosk, un moteur plus ancien, avec un modèle plus petit, a été essayé : sur nos réunions de synthèse il fait aussi bien que Whisper, et n'écrit rien sur les silences. Nous n'avons pas comparé leurs temps de calcul. Sur quatre-vingts phrases lues par de vraies personnes, il a laissé environ un tiers de mots faux en plus. Il ne rend ni ponctuation ni majuscules, et son paquet JavaScript n'a pas bougé depuis 2022. Sur une petite machine, il reste un choix à essayer."
+      en: "Vosk, an older engine with a smaller model, was tried: on our synthetic meetings it does as well as Whisper, and writes nothing over silences. We did not compare their computing times. On eighty sentences read by real people, it left about a third more wrong words. It returns neither punctuation nor capitals, and its JavaScript package has not moved since 2022. On a small machine, it remains worth trying."
+
+  - level: N2
+    available: true
+    name:
+      fr: "Whisper sur votre machine, avec les lignes à réécouter"
+      en: "Whisper on your machine, with the lines to play back"
+    cost: élevé
+    latency: ">1 s"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: statistical
+      vendor_lock: library
+      footprint: high
+      regulatory:
+        fr:
+          - "Traitement de données personnelles sur votre infrastructure : la voix et les propos des participants"
+          - "Transcrire chez soi ne dispense pas d'informer les personnes enregistrées"
+        en:
+          - "Personal data processed on your own infrastructure: the participants' voices and words"
+          - "Transcribing in-house does not exempt you from telling people they are recorded"
+    code:
+      python: snippets/transcribe-a-meeting-recording/n2.py
+      javascript: snippets/transcribe-a-meeting-recording/n2.js
+      verification: stubbed
+    breaking_point:
+      fr: "Deux personnes parlent en même temps : la phrase de Marc sur les douze mille euros disparaît, sans doute affiché ni passage signalé. Témoin : des noms mal entendus, « Aisa Tudi al-Oadi » pour Aïssatou Diallo, portent bien un doute."
+      en: "Two people talk at once: Marc's sentence about the twelve thousand euros disappears, with no doubt shown and no stretch flagged. Witness: misheard names, « Aisa Tudi al-Oadi » for Aïssatou Diallo, do carry a doubt."
+    escalate_when:
+      fr: "Monter d'un niveau n'apporte rien ici. Si des phrases manquent parce que les voix se couvrent, enregistrez un micro par personne et transcrivez chaque piste à part ; si les noms sont mal écrits, donnez-les au moteur ou prenez un modèle Whisper plus gros."
+      en: "Moving up a level brings nothing here. If sentences go missing because voices overlap, record one microphone per person and transcribe each track separately; if names come out wrong, give them to the engine or take a larger Whisper model."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Envoyer la réunion à une API, c'est confier à un tiers la voix et les propos de tous les participants, pour un travail qu'un modèle ouvert fait sur votre machine. Nous n'avons essayé aucune de ces API. OpenAI limite aussi la taille des fichiers envoyés, et son modèle qui distinguait les voix est annoncé pour arrêt en février 2027."
+      en: "Sending the meeting to an API hands a third party everyone's voice and words, for work an open model does on your machine. We have not tried any of these APIs. OpenAI also caps the size of uploaded files, and its model that told voices apart is due to shut down in February 2027."
+
+verdict_rationale:
+  fr: "N2, parce que sans export il faut écouter, et qu'un modèle spécialisé le fait sans que la réunion quitte votre machine ; mais demandez d'abord l'export, le seul des deux à rendre les noms. Lancé sans détection de voix sur une minute de silence, Whisper a écrit « Sous-titres réalisés par la communauté d'Amara.org » dans nos essais ; avec elle, plus rien, ce qui n'est pas une garantie. Sur les phrases lues, les enregistrements dont aucune ligne ne portait de doute gardaient encore des mots faux, en proportion environ deux fois moins que les autres. Une heure de son a demandé près d'un quart d'heure de calcul sur un ordinateur de bureau. Nos essais emploient des voix de synthèse et des phrases lues : ils ne disent rien d'une vraie réunion, et une étude de 2026 rapporte environ la moitié de mots faux sur du français parlé au Togo avec Whisper small, la taille employée ici, avant réentraînement. Tapez dix minutes d'une vraie réunion et comparez avant de vous y fier."
+  en: "N2, because without an export something has to listen, and a specialised model does it without the meeting leaving your machine; but ask for the export first, the only one of the two that gives names. Run without voice detection over a minute of silence, Whisper wrote « Sous-titres réalisés par la communauté d'Amara.org », a subtitling credit, in our trials; with it, nothing any more, which is not a guarantee. On the sentences read aloud, the recordings where no line carried a doubt still held wrong words, at about half the rate of the others. An hour of sound took close to a quarter of an hour of computing on a desktop machine. Our trials use synthetic voices and sentences read aloud: they say nothing about a real meeting, and a 2026 study reports about half the words wrong on French as spoken in Togo with Whisper small, the size used here, before retraining. Type out ten minutes of a real meeting and compare before you rely on it."
+
+further_reading:
+  - label: "whisper.cpp — installation, modèles et détection de voix"
+    url: "https://github.com/ggml-org/whisper.cpp"
+  - label: "Koenecke et al. — Careless Whisper, sur les phrases inventées et leurs conséquences"
+    url: "https://arxiv.org/abs/2402.08021"
+  - label: "W3C — WebVTT, le format des transcriptions exportées"
+    url: "https://www.w3.org/TR/webvtt1/"
+
+sources:
+  - label: "Microsoft, transcription des réunions Teams (consultée) : « If recording is turned on, but transcription is turned off, the recording doesn't have a transcript file stored next to it »"
+    url: "https://learn.microsoft.com/en-us/microsoftteams/meeting-transcription-captions"
+  - label: "Microsoft Graph, callTranscript (consultée) : la forme de l'export WebVTT, avec le nom de la personne dans une balise de voix"
+    url: "https://learn.microsoft.com/en-us/graph/api/calltranscript-get?view=graph-rest-1.0"
+  - label: "Zoom, transcription des enregistrements (consultée) : « the transcript is saved as a separate VTT file with the cloud recording »"
+    url: "https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0065911"
+  - label: "whisper.cpp 1.9.6 (compilé et exécuté), licence MIT ; l'aide de whisper-cli donne l'anglais comme langue par défaut"
+    url: "https://github.com/ggml-org/whisper.cpp/releases/tag/v1.9.6"
+  - label: "Fiche des modèles Whisper (consultée) : « the predictions may include texts that are not actually spoken in the audio input », et des résultats inégaux selon les langues et les accents"
+    url: "https://github.com/openai/whisper/blob/main/model-card.md"
+  - label: "Barański et al., Investigation of Whisper ASR Hallucinations Induced by Non-Speech Audio (article lu) : la détection de voix Silero réduit fortement les textes inventés, mais « none of these approaches can be considered a complete solution »"
+    url: "https://arxiv.org/abs/2501.11378"
+  - label: "Koenecke et al., Careless Whisper (résumé consulté) : environ une transcription sur cent contenait des phrases entières inventées, plus souvent quand la personne marque de longues pauses"
+    url: "https://arxiv.org/abs/2402.08021"
+  - label: "Bakoubolo et al., AfricaNLP 2026 (article lu) : Whisper small évalué sur du français à l'accent togolais, « Fine-tuning Whisper reduces WER from 50% to 10% on French » ; l'article ne décrit pas la taille du jeu de test"
+    url: "https://aclanthology.org/2026.africanlp-main.28.pdf"
+  - label: "Vosk, liste des modèles (consultée) : modèle français léger, licence Apache 2.0, « Lightweight wideband model for Android/iOS and RPi », « 23.95 (cv test) 19.30 (mtedx) 27.25 (podcast) » pour cent de mots faux"
+    url: "https://alphacephei.com/vosk/models"
+  - label: "vosk sur npm (consulté) : version 0.3.39, publiée le 24 mai 2022"
+    url: "https://registry.npmjs.org/vosk"
+  - label: "FLEURS, jeu de test français, licence CC BY 4.0 : les quatre-vingts phrases lues de notre comparaison, non reproduites ici"
+    url: "https://huggingface.co/datasets/google/fleurs"
+  - label: "OpenAI, Speech to text (consultée) : la taille des fichiers envoyés est plafonnée ; gpt-4o-transcribe-diarize déprécié, arrêt annoncé le 26 février 2027"
+    url: "https://developers.openai.com/api/docs/guides/speech-to-text"
+  - label: "Piper, voix françaises siwis et upmc (utilisées pour nos sons d'essai, non reproduits ici) : CC BY 4.0 et CC BY-SA 4.0"
+    url: "https://huggingface.co/rhasspy/piper-voices"
+---

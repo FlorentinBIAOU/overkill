@@ -1,0 +1,84 @@
+# Traductions de la docstring d'en-tête, servies sur les pages françaises.
+# Une clé par niveau quand les deux langages disent la même chose, une clé par
+# fichier quand ils diffèrent. Le code, lui, n'est pas traduit.
+
+n0: |
+  Lire le ton d'un avis client dans sa note en étoiles. Sans note, une courte
+  liste de mots repère quelques plaintes, et le reste revient à une personne.
+
+  Niveau N0. Une note est la réponse de l'auteur lui-même, elle passe donc avant
+  le texte. Quand les mots de la liste trouvés disent tous le contraire de la
+  note, l'avis est signalé pour qu'une personne le lise. La plupart des
+  contradictions n'emploient aucun mot de la liste : l'absence de signalement ne
+  veut pas dire que le texte confirme la note.
+
+  Sans note, ce code ne mesure pas l'humeur, et la plupart des avis reviennent
+  « unknown ». La réponse est « negative » quand tous les mots trouvés sont des
+  reproches, « mixed » quand un compliment les accompagne. Elle n'est jamais
+  « positive » : un compliment de la liste peut être ironique (« Bravo pour le
+  carton vide ») ou voisiner avec un reproche dit en d'autres mots. Une négation
+  juste avant un mot le renverse ; un ou deux mots plus loin, le mot n'est pas
+  compté.
+
+  « negative » se trompe aussi : un problème qui a été réglé compte encore comme
+  un reproche. La liste est un échantillon : ajoutez les mots de votre métier.
+
+n1: |
+
+  Lire le ton d'un avis sans note avec un classifieur bayésien naïf entraîné sur
+  vos propres avis notés.
+
+  Niveau N1. Les notes que vous détenez déjà servent d'étiquettes : personne n'a
+  rien à annoter. Le modèle compte les mots et les paires de mots des avis
+  positifs, mitigés et négatifs ; il apprend ainsi le vocabulaire de votre
+  métier, et « pas terrible » y est une paire à part.
+
+  Il ne connaît que ce sur quoi il a été entraîné. Un avis sans aucun mot connu
+  revient « unknown ». Une étiquette dont vous n'avez aucun exemple n'est jamais
+  prédite.
+
+n2.py: |
+  Lire le ton d'un avis avec un petit modèle qui prédit une note en étoiles,
+  hébergé par vous.
+
+  Niveau N2. nlptown/bert-base-multilingual-uncased-sentiment a été ajusté sur
+  des avis de produits en six langues, dont le français et l'anglais, et répond
+  de « 1 star » à « 5 stars ». Il ne demande aucune donnée d'entraînement de
+  votre part. Les poids sont téléchargés une fois ; les avis restent sur votre
+  machine.
+
+  Il répond à tous les textes, y compris ceux qui n'expriment aucun avis. Un
+  texte au-delà du plafond de caractères n'est pas lu. Le modèle prend 512 jetons
+  (des morceaux de mots), et cet outil ne coupe un texte plus long que si on le
+  lui demande : attendez-vous à une erreur, pas à un avis raccourci. Le plafond
+  compte des caractères, et certains alphabets emploient plus de jetons pour la
+  même longueur : cette erreur peut encore survenir en dessous.
+
+n2.js: |
+  Lire le ton d'un avis avec un petit modèle qui prédit une note en étoiles,
+  hébergé par vous.
+
+  Niveau N2. nlptown/bert-base-multilingual-uncased-sentiment a été ajusté sur
+  des avis de produits en six langues, dont le français et l'anglais, et répond
+  de « 1 star » à « 5 stars ». Il ne demande aucune donnée d'entraînement de
+  votre part. Les poids sont téléchargés une fois ; les avis restent sur votre
+  machine. Il s'agit ici de la copie ONNX de ces poids, pour
+  @huggingface/transformers.
+
+  Il répond à tous les textes, y compris ceux qui n'expriment aucun avis. Un
+  texte au-delà du plafond de caractères n'est pas lu. Le modèle prend 512 jetons
+  (des morceaux de mots), et cet outil coupe un texte plus long sans le dire. Le
+  plafond compte des caractères, et certains alphabets emploient plus de jetons
+  pour la même longueur : une coupe silencieuse peut encore survenir en dessous.
+
+n3: |
+  Lire le ton d'un avis en interrogeant un modèle généraliste.
+
+  Niveau N3. L'ironie et les tournures détournées font partie de la question
+  qu'on lui pose, ce qu'une liste de mots ne sait pas faire. Aucun modèle n'a été
+  appelé pour écrire cette fiche : les tests emploient un double local, rien ici
+  ne dit donc si un modèle répond bien.
+
+  L'avis part chez un tiers, avec les noms et les numéros qu'il contient. C'est
+  un texte écrit par un inconnu : il peut s'adresser au modèle, et la seule
+  protection de ce code est que la réponse doit être l'une de quatre étiquettes.

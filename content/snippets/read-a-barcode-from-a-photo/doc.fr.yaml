@@ -1,0 +1,20 @@
+# Traduction de la docstring d'en-tête, servie sur les pages françaises.
+
+n0: |
+  Lire un code-barres EAN-13 sur une photo, ou dire qu'il n'a pas été lu.
+
+  Niveau N0. Des droites sont tracées à travers l'image sous douze angles. Sur
+  chacune, la luminosité est découpée en plages sombres et claires, dont les
+  largeurs sont comparées aux motifs des chiffres EAN, dans les deux sens. Un
+  code n'est rendu que si trois lignes au moins le lisent et qu'aucun autre code
+  n'est lu par deux lignes.
+
+  Un code UPC-A sort en treize chiffres avec un 0 en tête. Non lus : EAN-8,
+  UPC-E, Code 128, QR et tous les autres formats, ni le petit complément placé à
+  côté d'un code.
+
+  Ce que la réponse ne prouve pas : que c'est le code que vous visiez. Le chiffre
+  de contrôle lie les chiffres entre eux, pas à l'objet que vous tenez :
+  l'étiquette voisine dans le cadre en a un juste aussi. Cherchez le numéro et
+  comparez ce qu'il désigne. Le chiffre de contrôle manque aussi l'échange de
+  deux chiffres voisins qui diffèrent de cinq.

@@ -1,0 +1,92 @@
+---
+id: detect-scam-links-in-messages
+family: detect-filter
+status: published
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Repérer les liens frauduleux dans les messages"
+  en: "Spot scam links in messages"
+
+need:
+  fr: "Détecter les liens de hameçonnage ou de redirection douteuse postés par les utilisateurs avant qu'un lecteur ne clique."
+  en: "Catch phishing or shady redirect links posted by users before a reader clicks one."
+
+scenario:
+  fr: "Un membre publie un message : « votre colis attend, confirmez ici », suivi d’une adresse, ou un lien dont le texte affiche un site et qui mène à un autre. On peut envoyer chaque message à un modèle généraliste en lui demandant s’il est frauduleux. Or savoir où mène un lien, et si cet hôte figure sur une liste de blocage, se lit sans modèle."
+  en: "A member posts a message: “your parcel is waiting, confirm here”, followed by an address, or a link whose text shows one site while it leads to another. You can send every message to a general model and ask whether it is a scam. Yet where a link goes, and whether that host is on a blocklist, can be read without any model."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "Liste de blocage et signaux lus dans le lien"
+      en: "Blocklist and signals read in the link"
+    cost: nul
+    latency: "<1 ms"
+    risks:
+      data_egress: none
+      deterministic: true
+      testability: unit
+      vendor_lock: none
+      footprint: negligible
+      regulatory:
+        fr:
+          - "Lecture de messages d’utilisateurs sur votre infrastructure : aucun lien n’est ouvert ni envoyé à un tiers"
+        en:
+          - "User messages are read on your own infrastructure: no link is opened or sent to a third party"
+    code:
+      python: snippets/detect-scam-links-in-messages/n0.py
+      javascript: snippets/detect-scam-links-in-messages/n0.js
+      verification: executed
+    breaking_point:
+      fr: "Une page frauduleuse absente de votre liste, sous un lien sans particularité, passe : « confirmez ici : https://espace-client-verification.test/connexion » ne donne aucun signal. Le témoin, la même adresse sous le texte « www.banque.example », est signalé."
+      en: "A scam page missing from your list, behind an unremarkable link, gets through: “confirm here: https://espace-client-verification.test/connexion” raises no signal. The witness, the same address under the text “www.banque.example”, is reported."
+    escalate_when:
+      fr: "Vos lecteurs vous signalent des liens frauduleux que ni la liste ni les signaux n’ont vus."
+      en: "Your readers report scam links that neither the list nor the signals saw."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Un classifieur d’adresses s’entraîne sur des adresses étiquetées, à collecter et à renouveler, et rend un score là où la liste et les signaux disent ce qu’ils ont vu. Une page frauduleuse hébergée sur un site légitime compromis peut avoir une adresse comme les autres."
+      en: "A URL classifier is trained on labelled addresses, which have to be collected and renewed, and returns a score where the list and the signals say what they saw. A scam page hosted on a compromised legitimate site can have an address like any other."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Un petit modèle spécialisé lirait la même chaîne de caractères : ce que la page demande et l’endroit où elle redirige n’y figurent pas."
+      en: "A small specialised model would read the same string of characters: what the page asks for and where it redirects are not in it."
+
+  - level: N3
+    available: false
+    unavailable_reason:
+      fr: "Un modèle généraliste qui reçoit le message peut juger son ton, mais n’apprend rien de plus sur la destination du lien, et son avis reste une supposition. Juger le ton des messages est une autre tâche, et chacun partirait chez un fournisseur."
+      en: "A general model given the message can judge its wording, but learns nothing more about where the link goes, and its opinion stays a guess. Judging the wording of messages is a different task, and each one would go to a provider."
+
+verdict_rationale:
+  fr: "N0 : chargez dans le code une liste tenue par d’autres, Phishing.Database par exemple, et retenez pour relecture ce que les signaux désignent ou que le code n’a pas su lire. Ces signaux se trompent aussi sur des liens ordinaires, comme un lien qui compte les clics : bloquez sur la liste, faites relire le reste."
+  en: "N0: feed the code a list that others maintain, such as Phishing.Database, and hold for review what the signals point at or the code could not read. Those signals also fire on ordinary links, such as click-counting links: block on the list, have the rest reviewed."
+
+further_reading:
+  - label: "Phishing.Database — listes de domaines et de liens d’hameçonnage"
+    url: "https://github.com/Phishing-Database/Phishing.Database"
+  - label: "Google Web Risk — l’interrogation d’une liste par API, pour un usage commercial"
+    url: "https://docs.cloud.google.com/web-risk/docs/overview"
+  - label: "OWASP — ce qu’un serveur risque à aller chercher une adresse fournie par un tiers"
+    url: "https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html"
+
+sources:
+  - label: "Dépôt Phishing.Database (consulté le 22 décembre 2026) : licence MIT, fichiers ALL-phishing-domains et ALL-phishing-links, dernière mise à jour affichée du 21 décembre 2026"
+    url: "https://github.com/Phishing-Database/Phishing.Database"
+  - label: "Google Safe Browsing (consulté le 22 décembre 2026) : « The Safe Browsing API is for non-commercial use only » ; Web Risk est indiqué pour l’usage commercial"
+    url: "https://developers.google.com/safe-browsing/reference"
+  - label: "URLhaus (consulté le 22 décembre 2026) : collecte les adresses qui distribuent des logiciels malveillants, pas l’hameçonnage ; le téléchargement demande une clé"
+    url: "https://urlhaus.abuse.ch/api/"
+  - label: "Norme URL du WHATWG (consultée) : dans une adresse web, une barre oblique inverse se lit comme une barre oblique"
+    url: "https://url.spec.whatwg.org/"
+  - label: "OWASP, prévention de la SSRF (consulté) : désactiver le suivi des redirections quand le serveur va chercher une adresse fournie par l’utilisateur"
+    url: "https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html"
+---

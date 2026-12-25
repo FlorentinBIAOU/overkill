@@ -1,0 +1,114 @@
+# Traduction des commentaires d'en-tête, affichée sur les pages françaises.
+# Le code, lui, n'est pas traduit.
+
+n0.py: |
+  Lire la transcription que l'outil de réunion a déjà écrite.
+
+  Niveau N0. Teams, Zoom et d'autres savent transcrire une réunion eux-mêmes, et
+  exportent le résultat dans un fichier WebVTT : l'heure de chaque réplique, le
+  texte, et souvent le nom de la personne qui parle, ce qu'il y a de plus difficile
+  à retrouver dans un enregistrement. Demandez ce fichier avant de chercher un moteur.
+
+  On obtient une liste de tours de parole : la seconde où il commence, la personne,
+  le texte. Les répliques qui se suivent sous le même nom sont réunies. Les fichiers
+  SRT, qui écrivent la même chose avec une virgule dans les heures, sont lus aussi.
+
+  Un nom n'est repris que d'une balise de voix, « v » suivi du nom entre chevrons. Un
+  outil qui écrit « Awa Diop: hello » dans le texte, comme Zoom dans les exemples que nous
+  avons trouvés, le garde dans le texte, et speaker vaut None : « Reminder: the budget »
+  a la même forme, et deviner inventerait une personne. Un nom écrit dans le numéro de
+  la réplique n'est pas lu.
+
+  Ce code lit ce que l'outil a écrit, il ne le vérifie pas : un mot mal entendu par
+  l'outil ressort tel quel. Les sous-titres qui répètent chaque ligne en défilant,
+  comme en font certaines plateformes vidéo, ressortent avec leurs répétitions.
+  Une ligne vide ferme une réplique, comme le veut le format : les mots qu'un outil
+  écrirait après elle sont perdus, sans avertissement.
+
+n0.js: |
+  Lire la transcription que l'outil de réunion a déjà écrite.
+
+  Niveau N0. Teams, Zoom et d'autres savent transcrire une réunion eux-mêmes, et
+  exportent le résultat dans un fichier WebVTT : l'heure de chaque réplique, le
+  texte, et souvent le nom de la personne qui parle, ce qu'il y a de plus difficile
+  à retrouver dans un enregistrement. Demandez ce fichier avant de chercher un moteur.
+
+  On obtient une liste de tours de parole : la seconde où il commence, la personne,
+  le texte. Les répliques qui se suivent sous le même nom sont réunies. Les fichiers
+  SRT, qui écrivent la même chose avec une virgule dans les heures, sont lus aussi.
+
+  Un nom n'est repris que d'une balise de voix, « v » suivi du nom entre chevrons. Un
+  outil qui écrit « Awa Diop: hello » dans le texte, comme Zoom dans les exemples que nous
+  avons trouvés, le garde dans le texte, et speaker vaut null : « Reminder: the budget »
+  a la même forme, et deviner inventerait une personne. Un nom écrit dans le numéro de
+  la réplique n'est pas lu.
+
+  Ce code lit ce que l'outil a écrit, il ne le vérifie pas : un mot mal entendu par
+  l'outil ressort tel quel. Les sous-titres qui répètent chaque ligne en défilant,
+  comme en font certaines plateformes vidéo, ressortent avec leurs répétitions.
+  Une ligne vide ferme une réplique, comme le veut le format : les mots qu'un outil
+  écrirait après elle sont perdus, sans avertissement.
+
+n2.py: |
+  Transcrire un enregistrement avec Whisper, sur votre propre machine.
+
+  Niveau N2. Quand personne n'a demandé de transcription à l'outil de réunion, il faut
+  bien que quelque chose écoute. whisper.cpp fait tourner Whisper, le modèle ouvert
+  d'OpenAI, comme une simple commande, sans clé et sans envoi. ffmpeg convertit
+  l'enregistrement, vidéo comprise, en un son que le moteur sait lire. Les deux
+  doivent être installés, et les deux fichiers de modèle (MODEL et VAD) téléchargés
+  une fois dans le dossier models.
+
+  Whisper peut écrire des mots que personne n'a dits, surtout là où personne ne parle :
+  --vad retire les silences avant que le moteur ne les voie. Ensuite, une ligne porte un
+  doute, à lever en réécoutant, quand le moteur n'était pas sûr de ses mots, quand elle
+  répète la ligne d'avant, ou quand elle dure plus que ce que Whisper entend d'un coup.
+  Un doute qui vaut None ne dit pas que la ligne est juste, seulement qu'aucun de ces
+  trois signes n'est apparu.
+
+  « names » est une phrase qui contient les personnes, les lieux et les sigles attendus.
+  Le moteur s'en sert pour les écrire. Il en rate encore, et peut alors être plus sûr
+  d'une ligne fausse. Un fichier de modèle plus gros peut remplacer MODEL : celui
+  que nous avons essayé écrit un peu mieux les noms, et nous n'avons pas mesuré son temps.
+
+  De la parole peut aussi être sautée. « gaps » donne les longs passages sans aucune
+  ligne, et dit s'il y avait du son. Ce son peut être une musique ou un ventilateur :
+  seule l'écoute le dit. Quelques mots sautés entre deux lignes n'y figurent pas. Les
+  heures sont approximatives : une ligne dite après un silence peut être datée de son
+  début.
+
+  La langue est demandée parce que whisper-cli suppose l'anglais quand on ne dit rien.
+  Aucun nom de personne n'est rendu, et SURE a été réglé sur une poignée de lignes de
+  synthèse : réglez le vôtre sur une réunion que vous aurez tapée à la main.
+
+n2.js: |
+  Transcrire un enregistrement avec Whisper, sur votre propre machine.
+
+  Niveau N2. Quand personne n'a demandé de transcription à l'outil de réunion, il faut
+  bien que quelque chose écoute. whisper.cpp fait tourner Whisper, le modèle ouvert
+  d'OpenAI, comme une simple commande, sans clé et sans envoi. ffmpeg convertit
+  l'enregistrement, vidéo comprise, en un son que le moteur sait lire. Les deux
+  doivent être installés, et les deux fichiers de modèle (MODEL et VAD) téléchargés
+  une fois dans le dossier models.
+
+  Whisper peut écrire des mots que personne n'a dits, surtout là où personne ne parle :
+  --vad retire les silences avant que le moteur ne les voie. Ensuite, une ligne porte un
+  doute, à lever en réécoutant, quand le moteur n'était pas sûr de ses mots, quand elle
+  répète la ligne d'avant, ou quand elle dure plus que ce que Whisper entend d'un coup.
+  Un doute qui vaut null ne dit pas que la ligne est juste, seulement qu'aucun de ces
+  trois signes n'est apparu.
+
+  « names » est une phrase qui contient les personnes, les lieux et les sigles attendus.
+  Le moteur s'en sert pour les écrire. Il en rate encore, et peut alors être plus sûr
+  d'une ligne fausse. Un fichier de modèle plus gros peut remplacer MODEL : celui
+  que nous avons essayé écrit un peu mieux les noms, et nous n'avons pas mesuré son temps.
+
+  De la parole peut aussi être sautée. « gaps » donne les longs passages sans aucune
+  ligne, et dit s'il y avait du son. Ce son peut être une musique ou un ventilateur :
+  seule l'écoute le dit. Quelques mots sautés entre deux lignes n'y figurent pas. Les
+  heures sont approximatives : une ligne dite après un silence peut être datée de son
+  début.
+
+  La langue est demandée parce que whisper-cli suppose l'anglais quand on ne dit rien.
+  Aucun nom de personne n'est rendu, et SURE a été réglé sur une poignée de lignes de
+  synthèse : réglez le vôtre sur une réunion que vous aurez tapée à la main.

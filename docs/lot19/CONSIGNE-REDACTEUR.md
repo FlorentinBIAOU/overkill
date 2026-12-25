@@ -95,6 +95,8 @@ n'a pas tourné reste en `status: draft`.
 - **Un essai qui contredit la fiche est tu** : publie les deux résultats.
 - **La latence annoncée ne tient que sur une entrée courte** : mesure-la aussi sur une
   entrée longue mais plausible, dans les deux langages, et annonce ce que tu as mesuré.
+- **Aucun sous-agent**, ni pour écrire, ni pour jouer le rôle d'un modèle : une réponse
+  d'agent n'est pas une mesure, et le nombre d'agents est compté.
 - **Les fins de ligne Windows (`\r\n`)** changent le résultat, dans un seul langage ou
   dans les deux : essaie chaque lecture de texte avec.
 - **Python et JavaScript divergent en silence** : date locale contre date UTC, chiffres

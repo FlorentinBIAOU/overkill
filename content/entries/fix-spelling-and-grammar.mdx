@@ -1,0 +1,125 @@
+---
+id: fix-spelling-and-grammar
+family: transform
+status: published
+verdict: N0
+updated: 2026-12-22
+contributors: [florentin-biaou]
+
+title:
+  fr: "Corriger l’orthographe et la grammaire d’un texte"
+  en: "Fix the spelling and grammar of a text"
+
+need:
+  fr: "Relever et corriger les fautes d’un texte avant publication, sans en changer le sens."
+  en: "Find and fix the mistakes in a text before publication, without changing its meaning."
+
+scenario:
+  fr: "On voit coller le texte entier dans un modèle avec « corrige les fautes », puis publier ce qui revient. Le modèle rend un texte propre et ne dit pas ce qu’il a changé : une date, un montant ou une nuance peut avoir bougé sans que personne le voie. Un correcteur à règles fait l’inverse : il désigne chaque faute, propose, et laisse une personne décider."
+  en: "The usual move is to paste the whole text into a model with “fix the mistakes”, then publish what comes back. The model returns a clean text and does not say what it changed: a date, an amount or a shade of meaning may have moved with nobody noticing. A rule-based checker works the other way round: it points at each mistake, makes an offer, and leaves the decision to a person."
+
+rungs:
+  - level: N0
+    available: true
+    name:
+      fr: "LanguageTool sur votre serveur, avec la liste de vos noms propres"
+      en: "LanguageTool on your own server, with a list of your proper names"
+    cost: nul
+    latency: "~1 s"
+    risks:
+      data_egress: own-infra
+      deterministic: true
+      testability: unit
+      vendor_lock: library
+      footprint: low
+      regulatory:
+        fr:
+          - "Traitement sur votre infrastructure : le texte n’est transmis à personne"
+          - "Licence du logiciel à respecter : LGPL 2.1 pour LanguageTool"
+        en:
+          - "Processing on your own infrastructure: the text is handed to nobody"
+          - "Software licence to comply with: LGPL 2.1 for LanguageTool"
+    code:
+      python: snippets/fix-spelling-and-grammar/n0.py
+      javascript: snippets/fix-spelling-and-grammar/n0.js
+      verification: stubbed
+    breaking_point:
+      fr: "« La place sera attribuer demain » revient sans remarque, alors que « J’ai envoyer le colis » est relevé : sur cent phrases réelles, un tiers des fautes sont passées ainsi. À l’inverse, « Kidjo » est signalé, avec « Vidéo » en remplacement, tant que vous ne l’avez pas mis dans votre liste de noms."
+      en: "“La place sera attribuer demain” (wrong verb form) comes back with no remark, while the same mistake in “J’ai envoyer le colis” is caught: across a hundred real sentences, a third of the mistakes slipped by like this. Conversely, “Kidjo” is flagged, with “Vidéo” as the replacement, until you add it to your list of names."
+    escalate_when:
+      fr: "Vos relecteurs trouvent encore des fautes d’accord ou d’homophones dans des textes où le correcteur n’a plus rien à signaler."
+      en: "Your proofreaders still find agreement or sound-alike mistakes in texts where the checker has nothing left to flag."
+
+  - level: N1
+    available: false
+    unavailable_reason:
+      fr: "Compter quels mots se suivent dans un grand corpus sert à départager deux mots qu’on confond. LanguageTool le fait déjà, français compris, avec des données facultatives à télécharger : c’est un réglage de N0, pas un outil de plus. Nous ne l’avons pas essayé."
+      en: "Counting which words follow each other in a large corpus helps choose between two words people confuse. LanguageTool already does it, French included, with optional data to download: a setting of N0, not one more tool. We have not tried it."
+
+  - level: N2
+    available: false
+    unavailable_reason:
+      fr: "Un petit modèle libre existe pour le français, gector-bert-fr, qui propose des corrections mot par mot sans réécrire. Il a été entraîné uniquement sur des fautes fabriquées, et son auteur écrit que ses phrases de contrôle n’ont pas été relues par un francophone de naissance. Nous ne l’avons pas fait tourner : nous ne le recommandons donc pas, sans pouvoir dire qu’il est mauvais."
+      en: "A small open model exists for French, gector-bert-fr, which offers word-by-word fixes without rewriting. It was trained only on manufactured mistakes, and its author writes that its control sentences have not been reviewed by a native speaker. We have not run it: so we do not recommend it, and cannot say it is bad."
+
+  - level: N3
+    available: true
+    name:
+      fr: "Un modèle généraliste, puis une comparaison mot à mot de sa réponse"
+      en: "A general-purpose model, then a word-by-word comparison of its answer"
+    cost: élevé
+    latency: ">1 s"
+    risks:
+      data_egress: third-party
+      deterministic: false
+      testability: hard
+      vendor_lock: provider
+      footprint: high
+      regulatory:
+        fr:
+          - "Transfert à un sous-traitant du texte entier, avant sa publication, avec les noms et les montants qu’il contient"
+          - "Localisation du traitement et durée de conservation à vérifier auprès du fournisseur"
+        en:
+          - "Transfer to a processor of the whole text, before it is published, with the names and amounts it contains"
+          - "Processing location and retention period to be confirmed with the provider"
+    code:
+      python: snippets/fix-spelling-and-grammar/n3.py
+      javascript: snippets/fix-spelling-and-grammar/n3.js
+      verification: stubbed
+    breaking_point:
+      fr: "Si le modèle change « je viendrai » en « je viendrais », une promesse devient une hypothèse, et le code l’applique parce qu’une seule lettre a bougé. Le témoin : « -45 000 FCFA » devenu « 45 000 FCFA » est retenu, et attend une personne."
+      en: "If the model turns “je viendrai” (I will come) into “je viendrais” (I would come), a promise becomes a supposition, and the code applies it because a single letter moved. The witness: “-45 000 FCFA” turned into “45 000 FCFA” is held back, and waits for a person."
+    escalate_when:
+      fr: "Il n’y a pas de niveau au-dessus. Pour un contrat ou une annonce officielle, faites relire par une personne."
+      en: "There is no level above this one. For a contract or an official notice, have a person proofread it."
+
+verdict_rationale:
+  fr: "N0, parce que c’est le seul niveau que nous avons pu mesurer, et qu’il garde le texte chez vous. Ce n’est pas un correcteur complet : sur cent phrases de Wikipédia qui portent une faute réelle, il en a signalé deux sur trois, et sa première proposition était la bonne pour un peu moins de la moitié de toutes les fautes, non signalées comprises. Il faut donc une personne pour choisir, et une relecture derrière. Un modèle corrige peut-être davantage : une étude sur des textes d’élèves en français le laisse penser, mais elle n’a pas de corrigé humain, et aucun résultat de cette fiche ne vient d’un appel de modèle. Si vous montez à N3, gardez la comparaison, lisez la liste des changements, et repassez N0 sur le résultat."
+  en: "N0, because it is the only level we were able to measure, and because it keeps the text with you. It is not a complete corrector: across a hundred Wikipedia sentences carrying a real mistake, it flagged two in three, and its first offer was the right one for a little under half of all the mistakes, missed ones included. So a person has to choose, and somebody has to proofread afterwards. A model may well fix more: a study on pupils’ texts in French suggests so, but it has no human answer key, and no result in this entry comes from a model call. If you go up to N3, keep the comparison, read the list of changes, and run N0 again on the result."
+
+further_reading:
+  - label: "LanguageTool — installer son propre serveur"
+    url: "https://dev.languagetool.org/http-server"
+  - label: "LanguageTool — les données facultatives pour les mots qu’on confond"
+    url: "https://dev.languagetool.org/finding-errors-using-n-gram-data"
+  - label: "gector-bert-fr — la fiche du petit modèle français, avec ses ratés connus"
+    url: "https://huggingface.co/proofbird/gector-bert-fr"
+
+sources:
+  - label: "LanguageTool 6.6 (téléchargé et lancé, réglages d’origine, licence LGPL 2.1), avec l’extrait N0. Cent phrases portant 112 fautes corrigées depuis par des contributeurs de Wikipédia : 74 signalées, 50 où la première proposition est la bonne, 65 où elle est parmi les cinq premières. Sur les cent mêmes phrases corrigées, 97 mots à majuscule signalés comme inconnus, surtout des noms étrangers"
+    url: "https://languagetool.org/download/"
+  - label: "French GEC dataset (extrait téléchargé) : les phrases avant et après correction, tirées de l’historique de Wikipédia. Tri à la main des cent phrases, à partir des modifications dont le commentaire parle d’orthographe, de grammaire ou d’accord"
+    url: "https://huggingface.co/datasets/FrancophonIA/French_GEC"
+  - label: "Wikipédia, introductions de seize articles sur des villes et des personnes d’Afrique de l’Ouest et du Cameroun (téléchargées) : 62 signalements de mots à majuscule inconnus, dont « Kidjo », « Ségou » et « Kourouma »"
+    url: "https://fr.wikipedia.org/wiki/Ang%C3%A9lique_Kidjo"
+  - label: "Qiu et al., 2026 (lu) : cinq modèles corrigent 104 textes d’élèves suédois en français. De 79 % à 91 % des signalements de LanguageTool 6.8 disparaissent selon le modèle. Les auteurs n’ont pas de corrigé humain pour ces textes : cela ne dit ni ce que les modèles changent en trop, ni ce qu’ils font sur un texte d’adulte"
+    url: "https://arxiv.org/abs/2612.08502"
+  - label: "Goto et al., 2026 (consulté) : la correction par modèle « often suffers from the over-correction issue », c’est-à-dire des changements dans des phrases justes. Neuf jeux de données dans sept langues, sans le français"
+    url: "https://arxiv.org/abs/2605.13624"
+  - label: "LanguageTool, API publique (consulté) : « Do not send automated requests. For that, set up your own instance of LanguageTool »"
+    url: "https://dev.languagetool.org/public-http-api.html"
+  - label: "LanguageTool, données de fréquence (consulté) : anglais, allemand, français et espagnol"
+    url: "https://dev.languagetool.org/finding-errors-using-n-gram-data"
+  - label: "gector-bert-fr (fiche du modèle lue, modèle non lancé), licence Apache 2.0 : « Data: synthetic only », « It has not been measured on learner essays »"
+    url: "https://huggingface.co/proofbird/gector-bert-fr"
+---
