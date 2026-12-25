@@ -199,11 +199,12 @@ def test_production_l_adaptateur_par_defaut_appelle_la_surface_du_vrai_kit():
     assert detect(FRENCH, LANGUAGES, client=ProviderClient(sdk=sdk)) == "fr"
     request = sdk.last_request
     assert request["endpoint"] == "chat.completions"
-    assert request["model"] == MODEL == "gpt-4.1-mini"
+    assert request["model"] == MODEL == "gpt-6-luna"
     assert request["messages"] == [
         {"role": "user", "content": PROMPT.format(languages="en, es, fr", excerpt=FRENCH)}
     ]
     assert request["temperature"] == 0
+    assert request["reasoning_effort"] == "none"  # sinon le modèle refuse la température
     assert len(sdk.requests) == 1
 
 

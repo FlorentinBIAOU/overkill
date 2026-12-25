@@ -34,7 +34,7 @@ FENCE = re.compile(r"\A\s*```(?:json)?\s*(.*?)\s*```\s*\Z", re.DOTALL)
 
 LINE_END = re.compile(r"\r\n|\r|\n")
 
-MODEL = "gpt-4.1-mini"  # an example id: check the parameters your model accepts
+MODEL = "gpt-6-luna"  # an example id: check the parameters your model accepts
 
 PROMPT = (
     "Here is an email thread, one numbered line per line.\n"
@@ -60,6 +60,7 @@ class ProviderClient:
             model=self.model,
             messages=[{"role": "user", "content": prompt}],
             temperature=temperature,
+            reasoning_effort="none",  # while it reasons, this model refuses a temperature
         )
         return response.choices[0].message.content
 

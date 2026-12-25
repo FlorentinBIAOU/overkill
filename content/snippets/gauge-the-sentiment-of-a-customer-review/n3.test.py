@@ -60,6 +60,7 @@ def test_adaptateur():
     assert read_review("Parfait", client=ProviderClient(sdk=sdk))["label"] == "positive"
     assert sdk.last_request["model"] == MODEL
     assert sdk.last_request["temperature"] == 0
+    assert sdk.last_request["reasoning_effort"] == "none"  # sinon le modèle refuse la température
     assert sdk.last_request["messages"][0]["role"] == "user"
     with pytest.raises(SentimentUnavailable):
         read_review("Parfait", client=ProviderClient(sdk=FakeSDK(content=None)))

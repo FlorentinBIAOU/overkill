@@ -266,10 +266,10 @@ export default {
   /* Le survol d'une carte : trois faits en langage courant. */
   plainCost: {
     nul: 'Gratuit',
-    negligeable: 'Presque gratuit',
+    négligeable: 'négligeable',
     faible: 'Peu coûteux',
-    modere: 'Coûteux',
-    eleve: 'Cher',
+    modéré: 'modéré',
+    élevé: 'élevé',
   },
   plainLatency: {
     '<1 ms': 'Instantané',

@@ -24,7 +24,7 @@ export const MAX_ROWS = 50;
 // The provider named here is an example, not a recommendation: the reasoning
 // holds for any general-purpose model API, and the client is swappable. Pass
 // any object with a `complete({ prompt, temperature })` method.
-export const MODEL = 'gpt-4.1-mini'; // an example id: check the parameters your model accepts
+export const MODEL = 'gpt-6-luna'; // an example id: check the parameters your model accepts
 
 export class GenerationUnavailable extends Error {}
 
@@ -39,6 +39,7 @@ export async function providerClient(sdk, model = MODEL) {
         model,
         messages: [{ role: 'user', content: prompt }],
         temperature,
+        reasoning_effort: 'none', // while it reasons, this model refuses a temperature
       });
       return response.choices[0].message.content;
     },

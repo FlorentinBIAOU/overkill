@@ -97,7 +97,7 @@ test('point de rupture : un seul élément invalide fait rejeter toute la répon
 test('point de rupture : rien dans la requête n’impose le format', async () => {
   const sdk = new FakeSDK({ content: '[]' });
   await mask('hello', { client: await providerClient(sdk) });
-  assert.deepEqual(Object.keys(sdk.lastRequest).sort(), ['endpoint', 'messages', 'model', 'temperature']);
+  assert.deepEqual(Object.keys(sdk.lastRequest).sort(), ['endpoint', 'messages', 'model', 'reasoning_effort', 'temperature']);
   assert.ok(sdk.lastRequest.messages[0].content.includes('JSON only'));
 });
 
@@ -180,11 +180,12 @@ test('production : l’adaptateur parle au kit par chat.completions.create', asy
   const request = sdk.lastRequest;
   assert.equal(request.endpoint, 'chat.completions');
   assert.equal(request.model, MODEL);
-  assert.equal(MODEL, 'gpt-4.1-mini');
+  assert.equal(MODEL, 'gpt-6-luna');
   assert.equal(request.messages.length, 1);
   assert.equal(request.messages[0].role, 'user');
   assert.ok(request.messages[0].content.endsWith('Message:\ncall 06 12 34 56 78'));
   assert.equal(request.temperature, 0);
+  assert.equal(request.reasoning_effort, 'none'); // sinon le modèle refuse la température
   assert.equal(sdk.requests.length, 1);
 });
 

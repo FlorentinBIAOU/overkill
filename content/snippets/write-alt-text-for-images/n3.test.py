@@ -156,6 +156,7 @@ def test_production_l_adaptateur_appelle_la_surface_du_vrai_kit():
     assert draft_alt(SWATCH, SHOP, "français", client=ProviderClient(sdk=sdk))["alt"] == "Un tissu"
     sent = sdk.last_request
     assert (sent["endpoint"], sent["model"], sent["temperature"]) == ("chat.completions", MODEL, 0)
+    assert sent["reasoning_effort"] == "none"  # sinon le modèle refuse la température
     text, picture = sent["messages"][0]["content"]
     assert text["type"] == "text" and SHOP in text["text"]
     assert picture["type"] == "image_url" and picture["image_url"]["url"].startswith("data:image/png;base64,")

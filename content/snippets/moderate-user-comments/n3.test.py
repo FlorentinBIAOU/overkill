@@ -165,8 +165,8 @@ def test_production_l_adaptateur_par_defaut_parle_au_kit_comme_le_vrai():
     sdk = FakeSDK(content=scored(harassment=0.95))
     assert moderate(CALM, client=ProviderClient(sdk=sdk))["action"] == "block"
     assert sdk.requests == [{"endpoint": "chat.completions", "model": MODEL,
-                             "messages": [{"role": "user", "content": PROMPT.format(comment=CALM)}], "temperature": 0}]
-    assert MODEL == "gpt-4.1-mini"
+                             "messages": [{"role": "user", "content": PROMPT.format(comment=CALM)}], "temperature": 0, "reasoning_effort": "none"}]
+    assert MODEL == "gpt-6-luna"
 
 
 def test_production_l_adaptateur_contenu_nul_ou_json_non_objet_leve_apres_les_essais():

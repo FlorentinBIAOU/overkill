@@ -41,7 +41,7 @@ const AMOUNTS = ['total_excluding_vat', 'vat', 'total'];
 // The provider named here is an example, not a recommendation: the reasoning
 // holds for any general-purpose model API, and the client is swappable. Pass
 // any object with a `complete({ prompt, imageUrl, temperature })` method.
-export const MODEL = 'gpt-4.1-mini'; // an example id: check the parameters your model accepts
+export const MODEL = 'gpt-6-luna'; // an example id: check the parameters your model accepts
 
 export async function providerClient(sdk, model = MODEL) {
   if (!sdk) {
@@ -58,6 +58,7 @@ export async function providerClient(sdk, model = MODEL) {
           { type: 'image_url', image_url: { url: imageUrl } },
         ] }],
         temperature,
+        reasoning_effort: 'none', // while it reasons, this model refuses a temperature
       });
       return response.choices[0].message.content;
     },

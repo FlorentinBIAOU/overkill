@@ -139,9 +139,9 @@ test('un rapport de cinquante pages part en un seul appel', async () => {
 });
 
 test('le plafond par défaut est celui de la fenêtre du modèle d’exemple', async () => {
-  // « that window is 1,047,576 tokens, and a token never stands for less than
-  // one character, so a million characters cannot overflow it ».
-  assert.equal(MAX_CHARACTERS, 1_000_000);
+  // « 922,000 input tokens, and a token of prose usually covers several
+  // characters » : même à un jeton par caractère, la consigne tient encore.
+  assert.equal(MAX_CHARACTERS, 900_000);
   const client = llm(ANSWER);
   await assert.rejects(() => summarise('x'.repeat(MAX_CHARACTERS + 1), { client }), RangeError);
   assert.equal(client.callCount, 0);
@@ -215,6 +215,7 @@ test('production : l’adaptateur appelle la surface du vrai kit', async () => {
   const client = await providerClient(sdk);
   assert.equal((await summarise(REPORT, { client })).summary, JSON.parse(ANSWER).summary);
   const { endpoint, model, messages, temperature } = sdk.lastRequest;
+  assert.equal(sdk.lastRequest.reasoning_effort, 'none'); // sinon le modèle refuse la température
   assert.deepEqual([endpoint, model, temperature], ['chat.completions', MODEL, 0]);
   assert.deepEqual(messages, [{ role: 'user', content: sdk.lastRequest.messages[0].content }]);
   assert.ok(messages[0].content.includes(REPORT));

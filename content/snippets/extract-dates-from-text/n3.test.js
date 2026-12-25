@@ -87,7 +87,7 @@ test('point de rupture : une clé mal nommée ou une date écrite 12/03/2024 est
 test('point de rupture : rien dans la requête n’empêche la réponse de porter 2024-02-31', async () => {
   const sdk = new FakeSDK({ content: '[]' });
   await extractDates('réunion le 12/03/2024', { client: await providerClient(sdk), reference: TODAY });
-  assert.deepEqual(Object.keys(sdk.lastRequest).sort(), ['endpoint', 'messages', 'model', 'temperature']);
+  assert.deepEqual(Object.keys(sdk.lastRequest).sort(), ['endpoint', 'messages', 'model', 'reasoning_effort', 'temperature']);
 });
 
 // ---------------------------------------------------------------------------
@@ -186,11 +186,12 @@ test('production : l’adaptateur parle au kit par chat.completions.create', asy
   const request = sdk.lastRequest;
   assert.equal(request.endpoint, 'chat.completions');
   assert.equal(request.model, MODEL);
-  assert.equal(MODEL, 'gpt-4.1-mini');
+  assert.equal(MODEL, 'gpt-6-luna');
   assert.equal(request.messages.length, 1);
   assert.equal(request.messages[0].role, 'user');
   assert.ok(request.messages[0].content.endsWith('Text:\nréunion le 12/03/2024'));
   assert.equal(request.temperature, 0);
+  assert.equal(request.reasoning_effort, 'none'); // sinon le modèle refuse la température
   assert.equal(sdk.requests.length, 1);
   const other = new FakeSDK({ content: '[]' });
   await extractDates('hello', { client: await providerClient(other, 'another-model'), reference: TODAY });

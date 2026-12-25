@@ -235,6 +235,7 @@ test('production : l’adaptateur appelle la surface du vrai kit', async () => {
   const client = await providerClient(sdk);
   assert.equal(await describe(PRODUCT, client, { temperature: 0.4 }), COPY);
   const { endpoint, model, messages, temperature } = sdk.lastRequest;
+  assert.equal(sdk.lastRequest.reasoning_effort, 'none'); // sinon le modèle refuse la température
   assert.deepEqual([endpoint, model], ['chat.completions', MODEL]);
   assert.equal(messages[0].role, 'user');
   assert.ok(messages[0].content.includes(PRODUCT.name));

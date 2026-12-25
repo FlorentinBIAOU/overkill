@@ -195,6 +195,7 @@ def test_l_adaptateur_parle_au_kit_du_fournisseur():
         "model": MODEL,
         "messages": [{"role": "user", "content": sdk.last_request["messages"][0]["content"]}],
         "temperature": 0,
+        "reasoning_effort": "none",
     }
     assert sdk.last_request["messages"][0]["content"].startswith("A row of a CSV file was refused")
 

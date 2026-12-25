@@ -242,11 +242,13 @@ test('sans le regard arrière, une longue suite de lettres prend un temps quadra
   const kept = new RegExp(body, flags);
   const without = new RegExp(body.slice(lookbehind.length), flags);
   const letters = 'a'.repeat(10_000);
-  const time = (pattern, text) => {
+  // Le meilleur de cinq essais : le premier passage d'un motif compte sa
+  // compilation, et une machine chargée allonge n'importe quel passage.
+  const time = (pattern, text) => Math.min(...Array.from({ length: 5 }, () => {
     const start = performance.now();
     text.replace(pattern, 'x');
     return performance.now() - start;
-  };
+  }));
   assert.equal(mask(`${letters} ${letters}@example.com`), `${letters} [email]`);
   const keptTime = time(kept, letters);
   const removedTime = time(without, letters);
@@ -347,6 +349,21 @@ test('un numéro étranger ordinaire est masqué', () => {
   // Témoin : un montant et une date ne sont pas des numéros.
   const inchange = 'le prix est 1 234,56 euros le 01/02/2024';
   assert.equal(mask(inchange), inchange);
+});
+
+test('une date suivie d’une heure n’est pas un numéro', () => {
+  // « 01/02/2026 14 » a dix chiffres rangés comme un numéro français : la
+  // sortie était « le [phone]:30 ».
+  for (const inchange of ['le 01/02/2026 14:30', 'le 01.02.2026  09h30', 'le 01-02-2026 14 h', 'le 01/02/2026 14 :30', 'on 05/13/2026 14:30']) {
+    assert.equal(mask(inchange), inchange);
+  }
+  assert.equal(mask('le 01/02/2026 14:30 au 06 12 34 56 78'), 'le 01/02/2026 14:30 au [phone]');
+  // Témoins : sans heure derrière, ou groupé deux par deux, c'est un numéro.
+  assert.equal(mask('06/12/2034 14'), '[phone]');
+  assert.equal(mask('06/12/2034 14 : merci'), '[phone] : merci');
+  assert.equal(mask('06/12/2034 14 heures'), '[phone] heures');
+  assert.equal(mask('06.12.2034.14 Hélène'), '[phone] Hélène');
+  assert.equal(mask('06.12.20.34.14:30'), '[phone]:30');
 });
 
 test('la longueur maximale de E.164 borne le motif', () => {

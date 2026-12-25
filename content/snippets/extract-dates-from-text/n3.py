@@ -42,7 +42,7 @@ MAX_CHARACTERS = 8000
 # The provider named here is an example, not a recommendation: the reasoning
 # holds for any general-purpose model API, and the client is swappable. Pass
 # any object with a `complete(prompt=..., temperature=...)` method.
-MODEL = "gpt-4.1-mini"  # an example id: check the parameters your model accepts
+MODEL = "gpt-6-luna"  # an example id: check the parameters your model accepts
 
 
 class ExtractionUnavailable(Exception):
@@ -64,6 +64,7 @@ class ProviderClient:
             model=self.model,
             messages=[{"role": "user", "content": prompt}],
             temperature=temperature,
+            reasoning_effort="none",  # while it reasons, this model refuses a temperature
         )
         return response.choices[0].message.content
 

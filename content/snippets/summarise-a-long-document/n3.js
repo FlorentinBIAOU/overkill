@@ -30,18 +30,21 @@ const PROMPT = [
   'Document:',
 ].join('\n');
 
-// The default ceiling only guarantees that the document fits the window of the
-// example model below: that window is 1,047,576 tokens, and a token never
-// stands for less than one character, so a million characters cannot overflow
-// it. It is not a cost ceiling. Pass `maxCharacters` to set what one call may
-// cost you — the report of fifty pages this entry is about is a few hundred
-// thousand characters, and goes in one call either way.
-export const MAX_CHARACTERS = 1_000_000;
+// The default ceiling keeps ordinary prose far below what the example model
+// below accepts: 922,000 input tokens, and a token of prose usually covers
+// several characters. Emoji and rare scripts can take several tokens each: a
+// document full of them can pass here and still be refused by the provider.
+// It is not a cost ceiling: above 272,000 input tokens, that model bills the
+// whole request at higher rates, twice for input and one and a half times for
+// output. Pass `maxCharacters` to set what one call may cost you — the report
+// of fifty pages this entry is about is a few hundred thousand characters, and
+// goes in one call either way.
+export const MAX_CHARACTERS = 900_000;
 
 // The provider named here is an example, not a recommendation: the reasoning
 // holds for any general-purpose model API, and the client is swappable. Pass
 // any object with a `complete({ prompt, temperature })` method.
-export const MODEL = 'gpt-4.1-mini'; // an example id: check the parameters your model accepts
+export const MODEL = 'gpt-6-luna'; // an example id: check the parameters your model accepts
 
 export async function providerClient(sdk, model = MODEL) {
   if (!sdk) {
@@ -54,6 +57,7 @@ export async function providerClient(sdk, model = MODEL) {
         model,
         messages: [{ role: 'user', content: prompt }],
         temperature,
+        reasoning_effort: 'none', // while it reasons, this model refuses a temperature
       });
       return response.choices[0].message.content;
     },

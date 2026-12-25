@@ -146,6 +146,7 @@ test('production : l’adaptateur appelle la surface du vrai kit', async () => {
   let sdk = new FakeSDK({ content: JSON.stringify({ text: 'Oui.' }) });
   assert.equal((await correct('Oui.', 'French', await providerClient(sdk))).text, 'Oui.');
   const { endpoint, model, messages, temperature } = sdk.lastRequest;
+  assert.equal(sdk.lastRequest.reasoning_effort, 'none'); // sinon le modèle refuse la température
   assert.deepEqual([endpoint, model, temperature], ['chat.completions', MODEL, 0]);
   assert.ok(messages[0].role === 'user' && messages[0].content.includes('Oui.'));
   sdk = new FakeSDK({ content: null });

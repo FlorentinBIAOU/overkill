@@ -92,8 +92,8 @@ rungs:
       en: "There is no level above this one. For figures a decision rests on, have the query read by someone who knows SQL, then keep it as a prepared question."
 
 verdict_rationale:
-  fr: "N3, parce que le besoin est de poser une question que personne n’a prévue, et que N0 la refuse dès qu’un mot manque. Sur un banc d’essai public mis à jour en 2026, les meilleurs modèles répondent juste près de neuf fois sur dix et d’autres à peine une fois sur cinq : affichez toujours la requête, et choisissez le modèle sur vos propres questions. Si les mêmes questions reviennent, placez N0 devant : dans les tests, il donne 230 là où une requête acceptée en N3 donne 350. Et si vos collègues veulent surtout filtrer et regrouper, un constructeur de questions à cliquer, comme celui de Metabase, évite la traduction, donc le modèle."
-  en: "N3, because the need is to ask a question nobody planned for, and N0 refuses it as soon as one word is missing. On a public benchmark updated in 2026, the best models answer correctly close to nine times in ten and others barely one time in five: always show the query, and pick the model on your own questions. If the same questions keep coming back, put N0 in front: in the tests it gives 230 where a query accepted at N3 gives 350. And if your colleagues mostly want to filter and group, a point-and-click question builder such as Metabase’s avoids the translation, and so the model."
+  fr: "N3, parce que le besoin est de poser une question que personne n’a prévue, et que N0 la refuse dès qu’un mot manque. Sur un banc d’essai public mis à jour en 2026, les meilleurs modèles répondent juste près de neuf fois sur dix, celui de l’extrait à peine plus d’une fois sur deux, et d’autres une fois sur cinq : affichez toujours la requête, et choisissez le modèle sur vos propres questions. Si les mêmes questions reviennent, placez N0 devant : dans les tests, il donne 230 là où une requête acceptée en N3 donne 350. Et si vos collègues veulent surtout filtrer et regrouper, un constructeur de questions à cliquer, comme celui de Metabase, évite la traduction, donc le modèle."
+  en: "N3, because the need is to ask a question nobody planned for, and N0 refuses it as soon as one word is missing. On a public benchmark updated in 2026, the best models answer correctly close to nine times in ten, the one in the snippet barely more than half the time, and others one time in five: always show the query, and pick the model on your own questions. If the same questions keep coming back, put N0 in front: in the tests it gives 230 where a query accepted at N3 gives 350. And if your colleagues mostly want to filter and group, a point-and-click question builder such as Metabase’s avoids the translation, and so the model."
 
 further_reading:
   - label: "LangChain — construire un agent SQL, et l’avertissement sur les droits de la connexion"
@@ -106,7 +106,9 @@ further_reading:
     url: "https://bird-bench.github.io/"
 
 sources:
-  - label: "BIRD Mini-Dev, mise à jour 2026 (consultée) : exactitude d’exécution sur cinq cents questions en anglais, base SQLite : Claude Opus 5.5 90.00, GPT-6.1 Sol 88.00, Claude Haiku 5.5 59.60, Qwen3.6-35B-A3B 21.20. Le modèle donné en exemple dans l’extrait n’y figure pas"
+  - label: "OpenAI, guide de GPT-6 (consulté) : « When reasoning effort is not `none`, remove `temperature`, `top_p`, and `top_logprobs` » ; d’où `reasoning_effort` dans l’extrait"
+    url: "https://developers.openai.com/api/docs/guides/latest-model/gpt-6-astra"
+  - label: "BIRD Mini-Dev, mise à jour 2026 (consultée) : exactitude d’exécution sur cinq cents questions en anglais, base SQLite : Claude Opus 5.5 90.00, GPT-6.1 Sol 88.00, Claude Haiku 5.5 59.60, GPT-6 Luna, le modèle donné en exemple dans l’extrait, 54.00, Qwen3.6-35B-A3B 21.20"
     url: "https://huggingface.co/datasets/birdsql/bird_mini_dev"
   - label: "Arctic-Text2SQL-R1-7B (fiche du modèle consultée) : licence Apache 2.0, 68.5 % sur BIRD-test ; non prévu pour « Production systems without validation »"
     url: "https://huggingface.co/Snowflake/Arctic-Text2SQL-R1-7B"

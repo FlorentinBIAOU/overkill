@@ -270,6 +270,7 @@ test("production : l'adaptateur appelle la surface du vrai kit", async () => {
     model: MODEL,
     messages: [{ role: 'user', content: buildPrompt(QUESTION, SCHEMA, 'SQLite', '2026-12-22') }],
     temperature: 0,
+    reasoning_effort: 'none',
   });
 });
 

@@ -14,6 +14,9 @@ import matter from 'gray-matter';
 import { entrySchema } from '../src/content/schema/entry.ts';
 import { familySchema } from '../src/content/schema/family.ts';
 import { roadmapItemSchema } from '../src/content/schema/roadmap.ts';
+import { COSTS } from '../src/content/schema/enums.ts';
+import en from '../src/i18n/en.ts';
+import fr from '../src/i18n/fr.ts';
 
 const DIR = 'tests/fixtures/schema';
 
@@ -95,4 +98,11 @@ test("un intitulé de feuille de route exige ses deux langues", () => {
     need: { fr: 'Besoin.', en: 'Need.' },
   });
   assert.equal(ko.success, false);
+});
+
+test('chaque coût a son libellé court dans les deux langues, et rien d’accentué en anglais', () => {
+  for (const cout of COSTS) {
+    assert.ok(fr.plainCost[cout], `« ${cout} » sans libellé français`);
+    assert.match(en.plainCost[cout] ?? '', /^[A-Za-z ]+$/, `« ${cout} » sans libellé anglais`);
+  }
 });

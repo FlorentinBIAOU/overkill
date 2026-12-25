@@ -107,11 +107,13 @@ test('production : l’adaptateur par défaut appelle la surface du vrai kit', a
     model: MODEL,
     messages: [{ role: 'user', content: buildPrompt(FIELDS, 2, 'display_name') }],
     temperature: 1,
+    reasoning_effort: 'none',
   });
-  assert.equal(MODEL, 'gpt-4.1-mini');
+  assert.equal(MODEL, 'gpt-6-luna');
   await writeRows(FIELDS, 2, { client: await providerClient(sdk, 'autre-modele'), temperature: 0.3 });
   assert.equal(sdk.lastRequest.model, 'autre-modele');
   assert.equal(sdk.lastRequest.temperature, 0.3);
+  assert.equal(sdk.lastRequest.reasoning_effort, 'none'); // sinon le modèle refuse la température
 });
 
 test('production : l’adaptateur, un contenu nul lève après les essais sans passer par JSON', async () => {

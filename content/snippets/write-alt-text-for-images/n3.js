@@ -44,7 +44,7 @@ export const MAX_CONTEXT = 2_000; // characters kept of each field, the rest is 
 export const LONG = 150; // characters: past that, a text read out in one go is hard to follow
 const OPENING = /^(une |an? |the |l.)?(image|photo|photographie|picture|photograph) (de |d.|du |des |of )/i;
 
-export const MODEL = 'gpt-4.1-mini'; // an example id: check that your model reads images
+export const MODEL = 'gpt-6-luna'; // an example id: check that your model reads images
 
 /** The provider failed, or answered something that is not a draft. */
 export class DraftUnavailable extends Error {}
@@ -54,7 +54,8 @@ export async function providerClient(sdk, model = MODEL) {
   sdk ??= new (await import('openai')).OpenAI();
   const complete = async ({ prompt, image, temperature }) => {
     const content = [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: image } }];
-    const request = { model, messages: [{ role: 'user', content }], temperature };
+    // While it reasons, this model refuses a temperature.
+    const request = { model, messages: [{ role: 'user', content }], temperature, reasoning_effort: 'none' };
     const response = await sdk.chat.completions.create(request);
     return response.choices[0].message.content;
   };

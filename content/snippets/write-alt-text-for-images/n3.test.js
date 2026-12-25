@@ -153,6 +153,7 @@ test('production : l’adaptateur appelle la surface du vrai kit', async () => {
   const client = await providerClient(sdk);
   assert.equal((await draftAlt(SWATCH, SHOP, 'français', { client })).alt, 'Un tissu');
   const { endpoint, model, temperature, messages } = sdk.lastRequest;
+  assert.equal(sdk.lastRequest.reasoning_effort, 'none'); // sinon le modèle refuse la température
   assert.deepEqual([endpoint, model, temperature], ['chat.completions', MODEL, 0]);
   const [text, picture] = messages[0].content;
   assert.ok(text.type === 'text' && text.text.includes(SHOP));

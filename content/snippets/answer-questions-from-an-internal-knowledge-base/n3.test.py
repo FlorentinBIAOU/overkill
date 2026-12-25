@@ -321,6 +321,7 @@ def test_l_adaptateur_appelle_le_kit_et_lit_sa_reponse():
     assert answer(QUESTION, CONGES, ["tous"], ProviderClient(sdk))["status"] == "answered"
     request = sdk.last_request
     assert (request["endpoint"], request["model"], request["temperature"]) == ("chat.completions", MODEL, 0)
+    assert request["reasoning_effort"] == "none"  # sinon le modèle refuse la température
     assert [m["role"] for m in request["messages"]] == ["user"]
     assert SENTENCE in request["messages"][0]["content"]
     refused = FakeSDK(content=None)

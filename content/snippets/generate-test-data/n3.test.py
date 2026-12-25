@@ -125,11 +125,13 @@ def test_production_l_adaptateur_par_defaut_appelle_la_surface_du_vrai_kit():
         "model": MODEL,
         "messages": [{"role": "user", "content": build_prompt(FIELDS, 2, "display_name")}],
         "temperature": 1.0,
+        "reasoning_effort": "none",
     }
-    assert MODEL == "gpt-4.1-mini"
+    assert MODEL == "gpt-6-luna"
     write_rows(FIELDS, 2, client=ProviderClient(sdk=sdk, model="autre-modele"), temperature=0.3)
     assert sdk.last_request["model"] == "autre-modele"
     assert sdk.last_request["temperature"] == 0.3
+    assert sdk.last_request["reasoning_effort"] == "none"  # sinon le modèle refuse la température
 
 
 def test_production_l_adaptateur_un_contenu_nul_leve_apres_les_essais_sans_passer_par_json():

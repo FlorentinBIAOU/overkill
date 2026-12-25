@@ -41,7 +41,7 @@ MAX_IMAGE_BYTES = 8 * 1024 * 1024
 # The provider named here is an example, not a recommendation: the reasoning
 # holds for any general-purpose model API, and the client is swappable. Pass
 # any object with a `complete(prompt=..., image=..., temperature=...)` method.
-MODEL = "gpt-4.1-mini"  # an example id: check the parameters your model accepts
+MODEL = "gpt-6-luna"  # an example id: check the parameters your model accepts
 
 
 class ProviderClient:
@@ -64,6 +64,7 @@ class ProviderClient:
                 {"type": "image_url", "image_url": {"url": url}},
             ]}],
             temperature=temperature,
+            reasoning_effort="none",  # while it reasons, this model refuses a temperature
         )
         return response.choices[0].message.content
 

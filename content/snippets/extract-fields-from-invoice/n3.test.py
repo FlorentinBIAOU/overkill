@@ -190,6 +190,7 @@ def test_production_l_adaptateur_appelle_la_surface_du_vrai_kit():
     assert request["endpoint"] == "chat.completions"
     assert request["model"] == MODEL
     assert request["temperature"] == 0
+    assert request["reasoning_effort"] == "none"  # sinon le modèle refuse la température
     parts = request["messages"][0]["content"]
     assert parts[0]["type"] == "text" and TEXT in parts[0]["text"]
     assert parts[1]["image_url"]["url"].startswith("data:image/png;base64,")

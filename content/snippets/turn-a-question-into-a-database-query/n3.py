@@ -40,7 +40,7 @@ model: it can quote a value from your rows.
 import json
 import re
 
-MODEL = "gpt-4.1-mini"  # an example id: any general-purpose model API works here
+MODEL = "gpt-6-luna"  # an example id: any general-purpose model API works here
 MAX_LENGTH = 500  # characters in a question
 MAX_ANSWER = 10_000  # characters in the model's answer
 MAX_ROWS = 200
@@ -76,6 +76,7 @@ class ProviderClient:
             model=self.model,
             messages=[{"role": "user", "content": prompt}],
             temperature=temperature,
+            reasoning_effort="none",  # while it reasons, this model refuses a temperature
         )
         return response.choices[0].message.content
 

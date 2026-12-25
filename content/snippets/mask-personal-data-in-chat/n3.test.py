@@ -93,7 +93,7 @@ def test_point_de_rupture_rien_dans_la_requete_n_impose_le_format():
     """
     sdk = FakeSDK(content="[]")
     mask("hello", client=ProviderClient(sdk=sdk))
-    assert set(sdk.last_request) == {"endpoint", "model", "messages", "temperature"}
+    assert set(sdk.last_request) == {"endpoint", "model", "messages", "temperature", "reasoning_effort"}
     assert "JSON only" in sdk.last_request["messages"][0]["content"]
 
 
@@ -195,9 +195,10 @@ def test_production_l_adaptateur_parle_au_kit_par_chat_completions_create():
     assert mask("call 06 12 34 56 78", client=ProviderClient(sdk=sdk)) == "call [phone]"
     request = sdk.last_request
     assert request["endpoint"] == "chat.completions"
-    assert request["model"] == MODEL == "gpt-4.1-mini"
+    assert request["model"] == MODEL == "gpt-6-luna"
     assert request["messages"] == [{"role": "user", "content": PROMPT.format(message="call 06 12 34 56 78")}]
     assert request["temperature"] == 0
+    assert request["reasoning_effort"] == "none"  # sinon le modèle refuse la température
     assert len(sdk.requests) == 1
 
 

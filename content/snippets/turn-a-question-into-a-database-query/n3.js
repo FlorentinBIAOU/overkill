@@ -37,7 +37,7 @@
  * model: it can quote a value from your rows.
  */
 
-export const MODEL = 'gpt-4.1-mini'; // an example id: any general-purpose model API works here
+export const MODEL = 'gpt-6-luna'; // an example id: any general-purpose model API works here
 export const MAX_LENGTH = 500; // characters in a question
 export const MAX_ANSWER = 10_000; // characters in the model's answer
 export const MAX_ROWS = 200;
@@ -68,6 +68,7 @@ export async function providerClient(sdk, model = MODEL) {
         model,
         messages: [{ role: 'user', content: prompt }],
         temperature,
+        reasoning_effort: 'none', // while it reasons, this model refuses a temperature
       });
       return response.choices[0].message.content;
     },

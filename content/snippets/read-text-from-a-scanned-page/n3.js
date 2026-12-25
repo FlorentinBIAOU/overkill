@@ -40,7 +40,7 @@ export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 // The provider named here is an example, not a recommendation: the reasoning
 // holds for any general-purpose model API, and the client is swappable. Pass
 // any object with a `complete({ prompt, image, temperature })` method.
-export const MODEL = 'gpt-4.1-mini'; // an example id: check the parameters your model accepts
+export const MODEL = 'gpt-6-luna'; // an example id: check the parameters your model accepts
 
 export async function providerClient(sdk, model = MODEL) {
   if (!sdk) {
@@ -58,6 +58,7 @@ export async function providerClient(sdk, model = MODEL) {
           content: [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url } }],
         }],
         temperature,
+        reasoning_effort: 'none', // while it reasons, this model refuses a temperature
       });
       return response.choices[0].message.content;
     },

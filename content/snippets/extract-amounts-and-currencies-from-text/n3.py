@@ -34,7 +34,7 @@ MAX_CHARACTERS = 6000
 # it would buy another call for nothing.
 FENCE = re.compile(r"\A\s*```(?:json)?\s*(.*?)\s*```\s*\Z", re.DOTALL)
 
-MODEL = "gpt-4.1-mini"  # an example id: check the parameters your model accepts
+MODEL = "gpt-6-luna"  # an example id: check the parameters your model accepts
 
 PROMPT = (
     "Read this document and list the sums of money it quotes.\n"
@@ -60,6 +60,7 @@ class ProviderClient:
             model=self.model,
             messages=[{"role": "user", "content": prompt}],
             temperature=temperature,
+            reasoning_effort="none",  # while it reasons, this model refuses a temperature
         )
         return response.choices[0].message.content
 
