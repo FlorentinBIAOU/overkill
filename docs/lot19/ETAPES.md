@@ -7,7 +7,7 @@
 | 1 | `check-a-package-suggested-by-an-ai` | O | en ligne | e9bfb53 | N0, lecture du registre : âge, versions, nom proche |
 | 2 | `find-hidden-text-in-a-document` | O | en ligne | 008262e | N0, page dessinée puis comparée à son texte |
 | 3 | `stop-an-ai-agent-running-a-destructive-command` | O | en ligne | 7ba42bf | N0, liste d'autorisés, options comprises, sans shell |
-| 4 | `replace-personal-data-before-a-model-call` | O | acceptée | 84fc1a8 | N2, jetons stables, noms repérés par un petit modèle hébergé ; reprise après deux refus, dernière correction acceptée par un relecteur neuf |
+| 4 | `replace-personal-data-before-a-model-call` | O | en ligne | 84fc1a8 | N2, jetons stables, noms repérés par un petit modèle hébergé ; reprise après deux refus, dernière correction acceptée par un relecteur neuf |
 | 5 | `cap-what-a-user-can-cost-in-ai-calls` | S | en ligne | 6aebffa | N0, réservation conditionnelle dans SQLite |
 | 6 | `detect-secrets-in-source-code` | S | en ligne | df8e9d6 | N0, formats publiés et noms de variables, tout l'historique |
 | 7 | `check-a-release-does-not-expose-source-code` | S | en ligne | 2900038 | N0, lecture de ce qui part vraiment, cartes de source ouvertes |
@@ -45,13 +45,13 @@
 | 39 | `filter-out-bot-traffic-from-logs` | S | en ligne | 615ad23 | N0, noms déclarés puis conduites, pour une statistique juste |
 | 40 | `transcribe-a-meeting-recording` | O | en ligne | 205e643 | N2, whisper.cpp hébergé avec détection de voix ; N0 lit d'abord la transcription de l'outil de réunion |
 | 41 | `answer-questions-from-an-internal-knowledge-base` | O | en ligne | c10f64f | N3, réponse rédigée puis citations et nombres vérifiés par le code ; N0 (BM25, droits avant classement) à construire d'abord |
-| 42 | `extract-structured-data-from-a-resume` | O | brouillon | 6c9bf95 | N0, coordonnées par motif et texte rangé sous ses titres ; deux refus : sur un CV en deux colonnes où trois employeurs sont imprimés comme des titres, « EXPÉRIENCE » et « FORMATION » ne sont plus reconnues et les postes se mêlent à la colonne voisine. Piste dans l'avis |
+| 42 | `extract-structured-data-from-a-resume` | O | brouillon | 06817de | N0, coordonnées par motif et texte rangé sous ses titres ; reprise refusée une seconde fois par un autre relecteur neuf : titres à gauche et contenu à droite, le premier poste sort de l'expérience sans alerte. Piste essayée dans l'avis |
 | 43 | `reconcile-a-bank-statement-with-a-ledger` | S | en ligne | 5f41214 | N0, centimes exacts, fenêtre de dates, référence citée ; groupes proposés, ambiguïtés signalées |
 | 44 | `read-a-barcode-from-a-photo` | S | en ligne | e00c2af | N0, lignes de balayage EAN-13 et clé de contrôle ; ZXing-C++ cité, non exécuté |
 | 45 | `fix-spelling-and-grammar` | O | en ligne | 970764b | N0, LanguageTool hébergé et liste de noms propres ; il signale, une personne choisit |
 | 46 | `write-alt-text-for-images` | O | en ligne | df3efb7 | N3, brouillon relu par une personne ; N0 trie d'abord les images d'après le balisage |
 | 47 | `gauge-the-sentiment-of-a-customer-review` | S | en ligne | de77c75 | N0 si l'avis porte une note en étoiles ; sans note, le code ne conclut jamais « positif » et renvoie à N1 ou N2 |
-| 48 | `personalise-a-mass-mailing` | S | acceptée | dc33046 | N0, gabarit à champs stricts et valeurs de repli ; reprise après deux refus : liste fermée des erreurs de tableur, acceptée par un relecteur neuf |
+| 48 | `personalise-a-mass-mailing` | S | en ligne | dc33046 | N0, gabarit à champs stricts et valeurs de repli ; reprise après deux refus : liste fermée des erreurs de tableur, acceptée par un relecteur neuf |
 | 49 | `anticipate-a-stock-shortage` | S | en ligne | 43e091e | N0, point de commande et stock de sécurité ; jours de rayon vide écartés de la demande |
 | 50 | `suggest-complementary-products` | S | en ligne | 28c663c | N0, achats conjoints avec minimum de commandes et lift ; rien plutôt qu'une suggestion au hasard |
 | 51 | `detect-copied-text-between-documents` | O | en ligne | 27ad6f3 | N0, suites de quatre mots indexées puis prolongées ; montre les passages, ni taux ni accusation ; remplaçante de la fiche 4 |
@@ -106,44 +106,14 @@
 - 25 décembre 2026 : OpenAI confirme sur sa page « Deprecations » l'arrêt de `gpt-4.1-mini` le 14 janvier 2027 (annonce du 14 octobre 2026, remplaçant conseillé `gpt-6-luna`). Liste des fiches concernées dans le rapport ; rien n'est modifié.
 - Relecture de l'accélération (`4450fed`) : six fiches acceptées, aucune sortie changée. Deux écarts anciens entre Python et JavaScript notés, sans refus et non corrigés : un emoji à la limite de quarante caractères (fiche 16), une espace insécable ou certains YAML (fiche 32).
 - Fiche 48 : le relecteur neuf note, sans refus, que « Chargement... », état passager de Google Sheets en français, part sans avertissement alors que « Loading... » est retenu. Je n'ai pas retouché une fiche acceptée pour un cas rare : à reprendre à la prochaine révision.
+- Fiche 42 : la reprise demandée le 25 décembre compte comme un cycle normal, comme pour les fiches 4, 17 et 23 : un premier refus, une correction, puis un autre relecteur neuf. Un second refus la laisse en brouillon.
+- Cinquième publication, premier contrôle complet rouge en local sur le seul test de durée ancien de `mask-personal-data-in-chat` (`n0.test.js`, essai 29), déjà noté. Test non modifié, contrôle relancé en entier.
+- La CI est restée sous vingt minutes, mais de peu : 19 min 56 s, 16 min 49 s et 19 min 55 s. La condition posée par Florentin n'est pas remplie, donc `.github/workflows/ci.yml` n'est pas modifié. La marge est presque nulle : la prochaine dizaine de fiches la dépassera sans doute.
+- Fiche 42 : second refus du cycle de reprise, donc brouillon. Le défaut existait avant les corrections de ce jour et n'avait été vu par aucune relecture. Je n'ai pas relancé un troisième tour.
 
-## Pause du 23 décembre 2026, à la demande de Florentin
+## État final, 25 décembre 2026
 
-### Où en est le lot
-
-- **34 fiches en ligne**, dont les quatorze publiées ce matin (fusion `90e0723`, CI de `main` verte, vingt-huit pages ouvertes en ligne). Le compteur du site dit quatre-vingt-quatre.
-- **14 fiches acceptées, pas encore en ligne** : 17, 23, 37, 39, 40, 41, 43, 44, 45, 46, 47, 49, 50, 51.
-- **3 brouillons** : 4, 42 et 48. La raison est dans le tableau. Le dernier motif de la 4 est corrigé et testé, mais pas relu.
-- Plus aucune fiche à écrire. `RAPPORT-LOT19.md` n'est pas commencé.
-
-### Ce qui a arrêté la publication
-
-- La branche `lot19-publication-4` (`f4ee7f1`, poussée, pas fusionnée) porte huit fiches : 17, 23, 37, 39, 40, 41, 43, 44. Contrôle complet local vert, deux fiches regardées dans un navigateur.
-- Sa CI a été annulée deux fois par la limite de vingt minutes. Les passes rapide et longue ont réussi les deux fois ; c'est l'étape finale des liens externes, en avertissement, qui dépasse (972 liens). La CI n'est donc pas verte, et rien n'a été fusionné.
-- La limite est dans `.github/workflows/ci.yml`, hors du périmètre du lot : non modifiée. À la place, six suites de tests ont été accélérées (`4450fed`), sans cas ni assertion retirés d'après leur auteur : 8, 15, 16, 32, 37 et 43. Tests verts.
-- **Cette accélération n'est pas relue.** Elle change l'extrait de cinq fiches, dont quatre en ligne (8, 15, 16, 32) ; pour la 37, seul un test change. La relecture a été interrompue par la pause, sans avis écrit. La version en ligne n'est pas touchée.
-- Défaut trouvé au passage, encore en ligne : l'extrait JavaScript de la fiche 16 devient très lent sur un texte de plusieurs centaines de milliers de caractères (20 000 caractères : environ 20 ms). Corrigé dans `4450fed`.
-
-### Prochaine étape, dans l'ordre
-
-1. Faire relire `4450fed` par un relecteur neuf : ancienne et nouvelle version comparées, aucun résultat partagé modifiable par l'appelant, tests non affaiblis.
-2. Refaire la branche `lot19-publication-4` depuis `origin/main` avec les quatorze fiches acceptées et les extraits accélérés. Compteur à quatre-vingt-dix-huit / ninety-eight.
-3. Contrôle complet, deux fiches au navigateur, CI verte, fusion, vingt-huit pages ouvertes en ligne, puis `main` ramenée dans cette branche. Si la CI dépasse encore vingt minutes, c'est à Florentin de décider de relever la limite.
-4. Écrire `docs/lot19/RAPPORT-LOT19.md`, retirer `../overkill-verif` par `git worktree remove`, répondre en dix lignes.
-
-Les scripts de travail étaient dans un dossier temporaire, vidé à l'extinction : à recréer.
-
-### Les trois résultats choisis pour Zara
-
-1. **Une liste de commandes interdites se contourne ; une liste d'autorisées, non.** Douze écritures destructrices, choisies contre elle, passent toutes une liste de dix interdits. La liste d'autorisés les renvoie toutes les douze à une personne.
-   - Fiche : https://isitoverkill.dev/fr/fiches/stop-an-ai-agent-running-a-destructive-command
-   - Test : `test_verdict_douze_contournements_passent_les_interdits_et_aucun_les_autorises` (`n0.test.py`)
-   - Source : https://code.claude.com/docs/en/permissions, où une règle d'interdiction « isn't a security boundary around the program »
-2. **Une simple table fait jeu égal avec un classifieur pour choisir le modèle.** Sur 56 matières d'un examen public, le classifieur finit à moins de 2 % de la table.
-   - Fiche : https://isitoverkill.dev/fr/fiches/route-a-request-to-the-smallest-model-that-can-handle-it
-   - Test : `test_verdict_n1_finit_a_moins_de_deux_pour_cent_de_la_table` (`n0.test.py`)
-   - Source : https://github.com/lm-sys/RouteLLM/tree/main/routellm/evals/mmlu/responses
-3. **Ici, un petit modèle vaut mieux que des règles, et il se trompe aussi.** Glissées dans un CV, 15 consignes pirates sur 16 sont repérées, contre 5 par les formules connues. Le prix : 5 messages ordinaires sur 20 retenus à tort, contre 2. À dire avec le chiffre : ces messages ont été écrits pour la fiche.
-   - Fiche : https://isitoverkill.dev/fr/fiches/spot-an-instruction-trying-to-hijack-an-ai
-   - Tests : `test_verdict_consignes_glissees_dans_un_cv_quinze_sur_seize_contre_cinq` et `test_verdict_les_memes_messages_dans_un_cv_cinq_fausses_alertes_sur_vingt` (`n2.test.py`), sur des notes du modèle enregistrées
-   - Source : https://huggingface.co/Horizon-Labs/prompt-injection-guard-small
+- **50 fiches du lot en ligne**, dans les deux langues ; le catalogue en compte cent.
+- **1 brouillon** : la fiche 42, raison dans le tableau, piste dans `docs/lot19/avis/extract-structured-data-from-a-resume.md`.
+- Rapport : `docs/lot19/RAPPORT-LOT19.md`.
+- **Prochaine étape, hors du lot** : appliquer la piste à la fiche 42 et la faire relire ; choisir le remplaçant de `gpt-4.1-mini` avant le 14 janvier 2027.
