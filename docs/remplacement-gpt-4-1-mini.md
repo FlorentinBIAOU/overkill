@@ -64,6 +64,8 @@ Les autres restent « élevé », parfois de peu, sauf `extract-amounts-and-curr
 
 Un relecteur neuf a d'abord refusé : le tarif de sortie augmente lui aussi au-delà de 272 000 jetons, et l'extrait n'en disait rien. Il a accepté après correction. Il a retiré `reasoning_effort` des 48 extraits, un par un : le test échoue 48 fois sur 48. Pour le masquage, 60 000 textes tirés au hasard donnent le même résultat en Python et en JavaScript.
 
+**Test de durée.** Un test ancien de `mask-personal-data-in-chat` (JavaScript) échouait parfois, en local et une fois sur la CI de cette branche. Il chronomètre maintenant le meilleur de cinq essais au lieu d'un seul. Les deux seuils n'ont pas bougé. Sur cent lancements : un échec avant, aucun après.
+
 ## Prochaine étape
 
 Contrôle complet et CI de la branche, puis fusion si tout est vert, CI de `main` et ouverture des pages en ligne.

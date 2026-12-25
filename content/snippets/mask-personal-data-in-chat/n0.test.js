@@ -242,11 +242,13 @@ test('sans le regard arrière, une longue suite de lettres prend un temps quadra
   const kept = new RegExp(body, flags);
   const without = new RegExp(body.slice(lookbehind.length), flags);
   const letters = 'a'.repeat(10_000);
-  const time = (pattern, text) => {
+  // Le meilleur de cinq essais : le premier passage d'un motif compte sa
+  // compilation, et une machine chargée allonge n'importe quel passage.
+  const time = (pattern, text) => Math.min(...Array.from({ length: 5 }, () => {
     const start = performance.now();
     text.replace(pattern, 'x');
     return performance.now() - start;
-  };
+  }));
   assert.equal(mask(`${letters} ${letters}@example.com`), `${letters} [email]`);
   const keptTime = time(kept, letters);
   const removedTime = time(without, letters);
