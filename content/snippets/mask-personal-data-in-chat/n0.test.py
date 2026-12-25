@@ -416,13 +416,14 @@ def test_un_numero_etranger_ordinaire_est_masque():
 
 def test_une_date_suivie_d_une_heure_n_est_pas_un_numero():
     """« 01/02/2026 14 » a dix chiffres rangés comme un numéro français : la sortie était « le [phone]:30 »."""
-    for inchange in ("le 01/02/2026 14:30", "le 01.02.2026  09h30", "le 01-02-2026 14 h", "on 05/13/2026 14:30"):
+    for inchange in ("le 01/02/2026 14:30", "le 01.02.2026  09h30", "le 01-02-2026 14 h", "le 01/02/2026 14 :30", "on 05/13/2026 14:30"):
         assert mask(inchange) == inchange
     assert mask("le 01/02/2026 14:30 au 06 12 34 56 78") == "le 01/02/2026 14:30 au [phone]"
     # Témoins : sans heure derrière, ou groupé deux par deux, c'est un numéro.
     assert mask("06/12/2034 14") == "[phone]"
     assert mask("06/12/2034 14 : merci") == "[phone] : merci"
     assert mask("06/12/2034 14 heures") == "[phone] heures"
+    assert mask("06.12.2034.14 Hélène") == "[phone] Hélène"
     assert mask("06.12.20.34.14:30") == "[phone]:30"
 
 
