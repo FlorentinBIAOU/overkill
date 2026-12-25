@@ -256,10 +256,10 @@ export default {
   /* Le survol d'une carte : trois faits en langage courant. */
   plainCost: {
     nul: 'Free',
-    negligeable: 'Almost free',
+    négligeable: 'Almost free',
     faible: 'Inexpensive',
-    modere: 'Costly',
-    eleve: 'Expensive',
+    modéré: 'Costly',
+    élevé: 'Expensive',
   },
   plainLatency: {
     '<1 ms': 'Instant',
