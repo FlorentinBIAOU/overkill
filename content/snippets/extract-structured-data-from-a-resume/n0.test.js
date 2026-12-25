@@ -158,6 +158,20 @@ test('un titre centré n’ouvre pas de colonne', async () => {
     ['other', 'LANGUES', ['Anglais']]]);
 });
 
+test('des titres centrés sur des lignes courtes n’ouvrent pas de colonne', async () => {
+  const cv = await lire([titre(230, 50, 'Expérience'), texte(40, 70, 'Comptable'), texte(480, 70, '2019 – 2024'), titre(235, 100, 'Formation'), texte(40, 120, 'Licence'),
+    titre(240, 150, 'Langues'), texte(40, 170, 'Français')]);
+  assert.deepEqual(rubriques(cv).slice(1), [['experience', 'Expérience', ['Comptable\t2019 – 2024']], ['education', 'Formation', ['Licence']], ['other', 'Langues', ['Français']]]);
+});
+
+test('limite : des titres centrés dans deux colonnes les mélangent', async () => {
+  const lues = async (gauche, droite) => rubriques(await lire([titre(gauche, 50, 'Expérience'),
+    ...['Comptable, Ateliers Morel', 'Suivi des factures', 'Paie'].map((t, i) => texte(40, 70 + 15 * i, t)),
+    titre(droite, 50, 'Langues'), ...['Français', 'Anglais'].map((t, i) => texte(400, 70 + 15 * i, t))])).slice(1);
+  assert.deepEqual(await lues(40, 400), [['other', 'Langues', ['Français', 'Anglais']], ['experience', 'Expérience', ['Comptable, Ateliers Morel', 'Suivi des factures', 'Paie']]]);
+  assert.deepEqual(await lues(130, 460), [['mixed', 'Expérience\tLangues', ['Comptable, Ateliers Morel\tFrançais', 'Suivi des factures\tAnglais', 'Paie']]]);
+});
+
 test('des titres côte à côte sont dits mélangés', async () => {
   const page = [...SIMPLE.slice(0, -2), titre(40, 215, 'Langues'), titre(220, 215, 'Compétences'),
     texte(40, 235, 'Anglais'), texte(220, 235, 'Excel')];
@@ -397,6 +411,50 @@ test('limite : sans allure qui se détache, seuls les mots comptent', async () =
   assert.deepEqual(lues.at(-1)[2], ['Excel', 'Mes engagements', 'Chorale']);
 });
 
+const INTITULES = [['Développeuse web', '2021 – 2024'], ['Intégratrice', '2018 – 2021'], ['Technicienne support', '2016 – 2018']];
+
+/** Trois postes sous un titre en corps 14, et sous chacun, s'il y en a une, une étiquette en gras au corps du texte. */
+function etiquettes(mots, titres, gras, ordre) {
+  const [page, autre] = [[], (y) => [titre(40, y, titres[1]), texte(40, y + 20, 'Licence d’informatique, 2016')]];
+  let y = 50;
+  if (ordre < 0) { page.push(...autre(y)); y += 50; }
+  page.push(titre(40, y, titres[0]));
+  INTITULES.forEach(([intitule, dates], i) => {
+    page.push([40, y + 20, 10, gras, intitule], texte(480, y + 20, dates), texte(40, y + 35, 'Suivi des clients de l’agence'), texte(40, y + 50, 'Tenue du planning de l’équipe'),
+      ...(mots[i] ? [[40, y + 65, 10, true, mots[i]], texte(40, y + 80, 'PHP, JavaScript')] : []));
+    y += 80;
+  });
+  return ordre > 0 ? [...page, ...autre(y + 30)] : page;
+}
+
+test('une étiquette en gras sous un poste reste dans l’expérience', async () => {
+  const cas = [[['Compétences :', 'Compétences :', null], ['Expérience professionnelle', 'Formation']], [['Projets :', 'Projets :', 'Projets :'], ['Expérience professionnelle', 'Formation']],
+    [['Projets :', 'Compétences :', null], ['Expérience professionnelle', 'Formation']], [['Projets :', null, null], ['EXPÉRIENCE', 'FORMATION']],
+    [['Compétences', 'Compétences', null], ['Expérience', 'Formation']], [['Formation :', 'Langues :', 'Projets :'], ['Expérience', 'Diplômes']],
+    [['Skills:', 'Skills:', null], ['Work experience', 'Education']], [['Projects:', 'Skills:', null], ['Work experience', 'Education']]];
+  for (const [mots, titres] of cas) for (const ordre of [1, -1]) for (const gras of [true, false]) {
+    const attendu = INTITULES.flatMap(([intitule, dates], i) => [`${intitule}\t${dates}`, 'Suivi des clients de l’agence', 'Tenue du planning de l’équipe', ...(mots[i] ? [mots[i], 'PHP, JavaScript'] : [])]);
+    const lues = [['experience', titres[0], attendu], ['education', titres[1], ['Licence d’informatique, 2016']]];
+    assert.deepEqual(rubriques(await lire(etiquettes(mots, titres, gras, ordre))).slice(1), ordre > 0 ? lues : lues.reverse(), `${mots} ${ordre} ${gras}`);
+  }
+});
+
+test('limite : une étiquette prise pour un titre emporte les postes suivants', async () => {
+  const titres = ['Expérience professionnelle', 'Formation'];
+  const genres = (cv) => Object.fromEntries(cv.sections.flatMap((s) => s.lines.map((ligne) => [ligne.split('\t')[0], s.kind])).filter(([ligne]) => INTITULES.some(([t]) => t === ligne)));
+  // Sans deux-points, une seule fois, sans titre plus grand plus bas. Témoin : la même avec deux-points.
+  for (const [mot, genre] of [['Compétences', 'skills'], ['Projets', 'other'], ['Compétences :', 'experience']]) {
+    const cv = await lire(etiquettes([mot, null, null], titres, false, -1));
+    assert.deepEqual(genres(cv), { 'Développeuse web': 'experience', 'Intégratrice': genre, 'Technicienne support': genre });
+    assert.deepEqual([cv.to_check, cv.not_found], [[], genre === 'skills' ? [] : ['skills']]);
+  }
+  // Imprimée comme les titres, gras corps 10. Témoin : deux fois, avec un deux-points que les titres n'ont pas.
+  for (const [mots, genre] of [[['Compétences :', null, null], 'skills'], [['Compétences :', 'Compétences :', null], 'experience']]) {
+    const cv = await lire(etiquettes(mots, titres, false, 1).map(([x, y, , gras, t]) => [x, y, 10, gras, t]));
+    assert.deepEqual(genres(cv), { 'Développeuse web': 'experience', 'Intégratrice': genre, 'Technicienne support': genre });
+  }
+});
+
 test('une date un peu plus haute que son poste ne suit pas la barre', async () => {
   const cv = await lire([titre(40, 50, 'Compétences'), texte(40, 68, 'Excel'), texte(40, 95, 'Sage 100'), titre(220, 50, 'Expérience'),
     texte(480, 70, '2019 – 2022'), texte(220, 72.5, 'Comptable, Ateliers Morel'), texte(220, 90, 'Suivi des factures fournisseurs')]);
@@ -417,7 +475,7 @@ test('limite : deux mots connus dans une liste d’un corps à part', async () =
     .slice(1, -1).map((r) => r.slice(1));
   assert.deepEqual(await liste('Recrutement', 'Formation', 'Paie'), [['Compétences', ['Recrutement', 'Formation', 'Paie']]]);
   assert.deepEqual(await liste('Recrutement', 'Formation', 'Projets', 'Paie'),
-    [['Compétences', []], ['Recrutement', []], ['Formation', []], ['Projets', []], ['Paie', []]]);
+    [['Compétences', ['Recrutement']], ['Formation', []], ['Projets', ['Paie']]]);
 });
 
 test('limite : un vrai titre imprimé comme le texte est manqué', async () => {

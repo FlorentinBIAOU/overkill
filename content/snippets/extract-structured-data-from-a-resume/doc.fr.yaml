@@ -8,15 +8,16 @@ n0: |
   Niveau N0. Aucun modèle, aucun service, aucun avis : ce code lit ce que la
   page dit, et ne note, ne classe ni ne trie personne.
 
-  Un CV n'a pas de format, mais il a des titres, et les titres portent la mise
-  en page. Le texte est coupé en morceaux avec leur position ; une barre
-  latérale compte pour une colonne quand ses titres partent de la même
-  verticale et que peu de morceaux la traversent, si bien qu'un titre
-  simplement centré n'en ouvre aucune. Chaque morceau va ensuite sous le dernier
-  titre au-dessus de lui dans sa propre colonne. `pdftotext -layout`, lui,
-  imprime la barre latérale et le texte principal sur les mêmes lignes. Deux
-  colonnes qui commencent sous une partie en pleine largeur ne sont pas
-  distinguées : c'est le point de rupture de cette fiche.
+  Un CV n'a pas de format, mais il a des titres, et les titres portent la mise en
+  page. Le texte est coupé en morceaux avec leur position ; une barre latérale
+  compte pour une colonne quand ses titres partent de la même verticale et que peu
+  de morceaux la traversent, si bien qu'un titre simplement centré n'en ouvre
+  aucune. Des titres centrés dans chacune de deux colonnes cachent ces colonnes :
+  leurs lignes se mélangent, sans alerte. Chaque morceau va ensuite sous le dernier
+  titre au-dessus de lui dans sa propre colonne. `pdftotext -layout`, lui, imprime
+  la barre latérale et le texte principal sur les mêmes lignes. Deux colonnes qui
+  commencent sous une partie en pleine largeur ne sont pas distinguées : c'est le
+  point de rupture de cette fiche.
 
   Un titre se reconnaît à ses mots, en français ou en anglais, et à son allure : une
   police, un corps et une casse. Quand des mots connus ont une allure qui n'est pas
@@ -26,12 +27,22 @@ n0: |
   est un titre aussi, quoi qu'elle dise : « Mes engagements » ferme la rubrique des
   compétences au lieu d'y être versé, et son genre est `other`. Chaque intitulé de
   poste imprimé comme les titres, seul sur sa ligne, ouvre donc sa propre rubrique,
-  quel qu'en soit le nombre, et « Projets » en gras sous un poste aussi. Deux mots
-  de ce genre dans une liste d'un corps à part, sous un titre isolé, font de chacune
-  de ses lignes un titre. Une ligne qui commence par une puce n'en ouvre pas, ni
+  quel qu'en soit le nombre. Une ligne qui commence par une puce n'en ouvre pas, ni
   « SAP » quand seules les capitales distinguent les titres ; « POWER BI », qui
-  dépasse cinq caractères, en ouvre une. Un titre isolé qui a l'allure des intitulés
-  de poste, sous deux autres d'un corps voisin, est manqué.
+  dépasse cinq caractères, en ouvre une.
+
+  Une ligne plus petite appartient au titre plus grand qui la précède. Un intitulé
+  de poste en gras reste dans l'expérience, et une étiquette comme « Compétences : »
+  ou « Projets » sous un poste aussi, quand elle finit par deux-points, revient deux
+  fois, partage son allure avec d'autres lignes, ou précède un titre plus grand.
+  Deux étiquettes sont encore prises pour des titres : celle qui est imprimée
+  exactement comme les titres, sauf si elle revient deux fois avec un deux-points
+  que les titres n'ont pas ; et celle sans deux-points, écrite une seule fois, sans
+  titre plus grand plus bas. Les postes suivants quittent alors `experience` pour le
+  genre que l'étiquette nomme, et rien ne le signale : lisez `sections` dans l'ordre
+  pour les retrouver. Deux mots connus dans une courte liste d'un corps à part
+  ouvrent aussi des rubriques. Un titre qui a l'allure des intitulés de poste, sous
+  un plus grand ou sous deux d'un corps voisin, est manqué.
 
   Quand aucune allure ne se détache, comme dans un CV d'une seule police, ou quand
   les intitulés de poste y tiennent autant de place que le texte, seuls les mots

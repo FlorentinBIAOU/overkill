@@ -7,13 +7,15 @@ documents, et la fiche dit qu'aucun niveau n'a été mesuré sur de vrais CV.
 
 | # | Où | Affirmation (citée) | Statut | Test |
 |---|---|---|---|---|
-| 1 | N0 breaking_point | « « Chorale » sort sous « Langues », alors qu'une barre latérale sur toute la hauteur est bien séparée » | démontrée | point de rupture : deux colonnes sous une partie en pleine largeur |
+| 1 | N0 breaking_point | « « Chorale » sort sous « Langues », alors qu'une barre latérale sur toute la hauteur, aux titres alignés sur leur texte, est bien séparée » | démontrée | point de rupture : deux colonnes sous une partie en pleine largeur |
 | 2 | N0 breaking_point | « un poste reste une ligne » | démontrée | point de rupture : un poste reste une ligne |
 | 3 | N0 name, docstring | coordonnées, rubriques, tabulation | démontrée | le cas ordinaire ; une barre latérale se lit à part |
 | 4 | N0 docstring | un titre centré n'ouvre pas de colonne | démontrée | un titre centré n'ouvre pas de colonne |
 | 5 | N0 docstring | genre `mixed` ; titre maison reconnu à son allure ; postes imprimés comme les titres | démontrée | trois tests à ces noms |
 | 5b | N0 docstring | un mot connu imprimé comme le texte n'est pas un titre, un vrai titre non plus ; sans allure qui se détache, seuls les mots comptent, sauf puce | démontrée | un mot d'une liste… ; limite : un vrai titre imprimé comme le texte… ; limite : sans allure qui se détache… ; un CV court d'une seule police |
-| 5d | N0 docstring | chaque poste imprimé comme les titres ouvre sa rubrique, quel qu'en soit le nombre ; « Projets » en gras aussi | démontrée | une barre latérale tient quel que soit le nombre d'employeurs ; un titre maison après six employeurs… |
+| 5d | N0 docstring | chaque poste imprimé comme les titres ouvre sa rubrique, quel qu'en soit le nombre | démontrée | une barre latérale tient quel que soit le nombre d'employeurs ; un titre maison après six employeurs… |
+| 5f | N0 docstring, verdict | une étiquette en gras reste avec son poste ; deux sortes d'étiquettes passent encore pour des titres et emportent les postes suivants | démontrée | une étiquette en gras sous un poste… ; limite : une étiquette prise pour un titre… |
+| 5g | N0 docstring, breaking_point | des titres centrés dans deux colonnes les mélangent ; centrés sur une seule, non | démontrée | deux tests sur les titres centrés |
 | 5e | N0 docstring | « SAP », « POWER BI » ; titre isolé manqué ; deux mots connus dans une liste d'un corps à part ; date décalée | démontrée | un sigle en capitales… ; trois tests « limite » à ces noms |
 | 5c | N0 docstring | des lettres espacées gardent leurs espaces en JavaScript | constatée sur un PDF de Chromium, pas de test | — |
 | 6 | N0 docstring | `assumed_region` ; rubrique de chaque contact ; `to_check` | démontrée | un numéro sans indicatif… ; un contact dit sa rubrique ; ce qui ressemble à un contact… ; un numéro non lu est signalé, quoi que porte la ligne |
@@ -103,7 +105,9 @@ différents, français et anglais, `\r\n` pour un sur huit, un mot connu glissé
 | retors : diplômes en gras, titre maison, titres de corps inégaux, « Projets : » en gras | 2400 | 1528 | 2092 | 199 | 0 |
 | imprimés par Chromium, quatre polices | 24 | 10 | 23 | 6 | 0 |
 
-Aucun CV juste avant n'est faux après. Python et JavaScript : aucun écart sur les CV fabriqués, contre
+**Démenti par la relecture du 25 décembre :** ce paragraphe disait qu'aucun CV juste avant n'était faux après.
+Le générateur ne posait qu'une étiquette « Projets : » par CV ; dès qu'elle revenait sous deux postes, les
+suivants quittaient l'expérience. Voir la section qui suit. Python et JavaScript : aucun écart sur les CV fabriqués, contre
 114 avant (l'ordre des colonnes à longueur égale). Sur les CV de Chromium, un écart trouvé et corrigé : en
 JavaScript, une date posée un peu plus haut que son poste se rattachait à une ligne de la barre. Le compteur tient pour juste un poste rendu en
 rubrique ou en ligne.
@@ -112,15 +116,49 @@ Erreurs restantes, toutes dites dans la docstring : « Projets : » en gras ouvr
 toutes) ; un titre isolé à l'allure des postes ; un titre maison quand aucune allure ne se détache ;
 une liste d'un corps à part qui contient deux mots connus ; une date décalée de plus de trois points.
 
+## Correction après la relecture du 25 décembre
+
+Les cas de l'avis, et huit variantes, écrits d'abord en tests : 25 échecs sur 32 en Python avec `c157ca4`, échec aussi en JavaScript.
+
+La piste de l'avis (compter les textes différents) laisse « Projets : » puis « Compétences : », et les
+intitulés maigres. Règle retenue à la place : une ligne plus petite appartient au titre plus grand qui la
+précède dans sa colonne. Un mot connu ainsi placé est une étiquette s'il finit par deux-points, revient deux
+fois, partage son allure sous un titre qui n'est pas du genre `other`, ou précède un titre plus grand. Cela remplace le compte des titres au-dessus.
+
+Trois versions comparées : A avant `c157ca4`, B `c157ca4`, C celle-ci. Étiquettes en gras : Projets,
+Compétences, Formation, Langues, avec et sans deux-points, sous un à six postes, français et anglais.
+
+| Lot | Nombre | Justes A | Justes B | Justes C | Mélanges A / B / C |
+|---|---|---|---|---|---|
+| ordinaires, sans étiquette | 1200 | 897 | 1200 | 1200 | 110 / 0 / 0 |
+| retors, une étiquette au plus | 1600 | 1038 | 1398 | 1564 | 128 / 0 / 0 |
+| ordinaires, avec étiquettes | 1200 | 125 | 66 | 909 | 22 / 2 / 2 |
+| retors, avec étiquettes | 1200 | 155 | 78 | 891 | 35 / 0 / 0 |
+| Chromium, cinq allures de titres, étiquettes sous un à trois postes | 120 | 72 | 24 | 112 | 14 / 8 / 8 |
+
+Aucun CV juste avec A n'est faux avec C. Quatre CV justes avec B sont faux avec C, tous aux titres de corps
+inégaux dans la même colonne (trois du lot « retors », un des vingt-quatre CV de Chromium du lot précédent) :
+un titre qui a l'allure des postes, sous un plus grand, est manqué. C'est dit dans la docstring. Python et JavaScript : aucun écart.
+
+Ce qui reste faux avec étiquettes : étiquette imprimée comme les titres (267 CV) ; titres imprimés comme le
+texte d'un CV où seule l'étiquette est en gras (236) ; étiquette unique, sans deux-points, sans titre plus
+grand plus bas (95) ; corps inégaux ou titres qui se touchent (2). Dans le premier et le troisième cas, les
+postes suivants quittent l'expérience : la page et la docstring le disent, dans les deux langues.
+
+Trouvé en plus : des titres centrés au-dessus de lignes courtes ouvraient une fausse colonne, dans les trois
+versions ; corrigé. Des titres centrés dans chacune de deux colonnes les mélangent toujours (les 8 CV de
+Chromium encore faux) : dit dans la docstring, et le point de rupture précise « titres alignés sur leur texte ».
+Les deux mélanges du lot « ordinaires, avec étiquettes » viennent d'un titre de la barre qui déborde sur la colonne voisine.
+
 ## Latence mesurée
 
 Médiane de cinq lectures, code final.
 
 | CV | Python | JavaScript |
 |---|---|---|
-| court, une page | 27 ms | 6 ms |
-| deux pages, dix-huit postes | 119 ms | 15 ms |
-| dense, trois pages | 461 ms (344 ms à une autre mesure) | 29 ms |
+| court, une page | 14 ms | 3 ms |
+| deux pages, dix-huit postes | 99 ms | 7 ms |
+| dense, trois pages | 191 ms (461 ms à une mesure précédente) | 8 ms |
 
 Classe annoncée `~100 ms` ; la docstring dit qu'un CV dense de plusieurs pages la dépasse. Le profil
 donne presque tout le temps à `pdfplumber`.

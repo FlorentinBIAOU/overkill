@@ -4,13 +4,14 @@
  * Rung N0. No model, no service, and no opinion: this reads what the page says
  * and neither scores, ranks nor sorts anybody.
  *
- * A CV has no format, but it has headings, and the headings carry the layout.
- * Text is cut into runs with their position; a sidebar counts as a column when
- * its headings start on the same vertical and few runs cross it, so a heading
- * that is merely centred opens none. Each run then goes under the last heading
- * above it in its own column. `pdftotext -layout` prints the sidebar and the main
- * text on the same lines instead. Two columns that begin under a full-width part
- * are not told apart: that is the breaking point of this entry.
+ * A CV has no format, but it has headings, and the headings carry the layout. Text
+ * is cut into runs with their position; a sidebar counts as a column when its
+ * headings start on the same vertical and few runs cross it, so a heading that is
+ * merely centred opens none. Headings centred inside each of two columns hide the
+ * columns: their lines get mixed, with no warning. Each run then goes under the last
+ * heading above it in its own column. `pdftotext -layout` prints the sidebar and the
+ * main text on the same lines instead. Two columns that begin under a full-width
+ * part are not told apart: that is the breaking point of this entry.
  *
  * A heading is known by its words, in French or English, and by its look: a font, a
  * size and a case. When known words have a look that is not that of the text, only
@@ -19,12 +20,20 @@
  * line on its own in that look is a heading too, whatever it says: "Mes engagements"
  * closes the skills section instead of being filed in it, and its kind is `other`.
  * So each job title printed like the headings, alone on its line, opens a section of
- * its own, however many there are, and so does "Projets" in bold under a job. Two
- * such words in a list set in a size of its own, under a lone heading, make each of
- * its lines a heading. A line that starts with a bullet does not, nor "SAP" when
- * only capitals set the headings apart; "POWER BI", longer than five characters,
- * does. A lone heading in the look of the job titles, under two others of about its
- * size, is missed.
+ * its own, however many there are. A line that starts with a bullet does not, nor
+ * "SAP" when only capitals set the headings apart; "POWER BI", longer than five
+ * characters, does.
+ *
+ * A smaller line belongs to the larger heading above it. A job title in bold stays
+ * in the experience, and so does a label such as "Compétences :" or "Projets" under
+ * a job, when it ends with a colon, is written twice, shares its look with other
+ * lines, or comes before a larger heading. Two labels are still taken for headings:
+ * one printed exactly like the headings, unless it is written twice with a colon the
+ * headings lack; and one with no colon, written once, with no larger heading further
+ * down. The jobs that follow then leave `experience` for the kind the label names,
+ * and nothing warns of it: read `sections` in order to find them. Two known words in
+ * a short list set in a size of its own open sections as well. A heading in the look
+ * of the job titles, under a larger one or under two of about its size, is missed.
  *
  * When no look stands out, as in a CV of one font, or one where job titles hold as
  * much as its text does, only the words tell: "Formation" alone on a line opens a
@@ -84,8 +93,7 @@ export async function readResume(pdfBytes, region) {
     const phones = phonesIn(text, region);
     contacts.push(...(line.match(EMAIL) ?? []).map((value) => ({ kind: 'email', value, section, assumed_region: null })),
       ...phones.map(({ number, startsAt }) => ({ kind: 'phone', value: number.number, section, assumed_region: /^\(?(\+|00)/.test(text.slice(startsAt)) ? null : region })));
-    const rest = phones.reduceRight((left, { startsAt, endsAt }) => `${left.slice(0, startsAt)}|${left.slice(endsAt)}`, text);
-    if (/@|\p{Nd}(?:[ .()/\-]{0,2}\p{Nd}){7}/u.test(rest)) to_check.push(line);
+    if (/@|\p{Nd}(?:[ .()/\-]{0,2}\p{Nd}){7}/u.test(phones.reduceRight((left, { startsAt, endsAt }) => `${left.slice(0, startsAt)}|${left.slice(endsAt)}`, text))) to_check.push(line);
   }
   return { contacts, sections, to_check, reason: sections[1] || sections[0].lines.length ? null : 'no text in this file',
     not_found: ['experience', 'education', 'skills'].filter((kind) => !sections.some((section) => section.kind === kind)) };
@@ -93,9 +101,7 @@ export async function readResume(pdfBytes, region) {
 
 /** Lines of runs: the pieces of text at one height, glued together unless a wide gap parts them. */
 function linesOf(items) {
-  const lines = [];
-  const pieces = items.filter((item) => item.str?.trim()).map(({ str, transform, width, height, fontName }) => (
-    { text: str.normalize('NFKC'), x: transform[4], y: transform[5], end: transform[4] + width, size: +height.toFixed(1), font: `${fontName} ${height.toFixed(1)}` })).sort((a, b) => b.y - a.y);
+  const [lines, pieces] = [[], items.filter((item) => item.str?.trim()).map(({ str, transform, width, height, fontName }) => ({ text: str.normalize('NFKC'), x: transform[4], y: transform[5], end: transform[4] + width, size: +height.toFixed(1), font: fontName })).sort((a, b) => b.y - a.y)];
   // A larger heading beside its text sits a little lower: each piece is compared to the one before, and the line takes the height of its first.
   pieces.reduce(([before, y], piece) => { const next = [piece.y, before - piece.y > SAME_LINE ? piece.y : y]; [, piece.y] = next; return next; }, [Infinity]);
   for (const piece of pieces.sort((a, b) => b.y - a.y || a.x - b.x)) {
@@ -109,7 +115,7 @@ function linesOf(items) {
 
 /** The run, with its style and the kind of heading it is, if it is one. */
 const label = ({ text, x, end, font, size, caps = text === text.toUpperCase() && text !== text.toLowerCase() }) => ({
-  text: text.replace(/\s+/g, ' ').trim(), x, end, font, style: `${font} ${caps}`, rank: size + 0.1 * caps, item: '•‣▪◦●·*–—-\u{f0b7}\u{f0a7}'.includes(text.trim()[0]) || !/\p{L}/u.test(text),
+  text: text.replace(/\s+/g, ' ').trim(), x, end, size, font: `${font} ${size}`, style: `${font} ${size} ${caps}`, rank: size + 0.1 * caps, item: '•‣▪◦●·*–—-\u{f0b7}\u{f0a7}'.includes(text.trim()[0]) || !/\p{L}/u.test(text),
   kind: Object.keys(KINDS).find((name) => KINDS[name].test(text.normalize('NFKD').toLowerCase().replace(/[^a-z]/g, ''))) });
 
 /** The page, cut where headings begin a second column and hardly anything contradicts it. */
@@ -122,34 +128,39 @@ function columnsOf(page) {
     const right = body.filter((run) => run.x >= x - MARGIN);
     // Against it: text running across, and dates at the right margin, aligned with no heading.
     const against = [...body.filter((run) => run.x < x - MARGIN && run.end > x + MARGIN), ...right.slice(0, right.findIndex((run) => run.kind)).filter((run) => run.x > x + MARGIN)];
-    if (x - starts.at(-1) > NEW_COLUMN && against.length * 5 <= right.length) starts.push(x);
+    // Text must begin there too, or the heading is only centred.
+    if (x - starts.at(-1) > NEW_COLUMN && against.length * 5 <= right.length && right.some((run) => !run.kind && run.x <= x + NEW_COLUMN / 2)) starts.push(x);
   }
   // The column of a run: how many later columns begin at its left. The main one last: it holds the most text.
-  return starts.map((_, i) => page.map((line) => line.filter((run) => starts.slice(1).filter((x) => x <= run.x + MARGIN).length === i))
-    .filter((part) => part.length)).sort((a, b) => textOf(a.flat(), '').length - textOf(b.flat(), '').length);
+  return starts.map((_, i) => page.map((line) => line.filter((run) => starts.slice(1).filter((x) => x <= run.x + MARGIN).length === i)).filter((part) => part.length)).sort((a, b) => textOf(a.flat(), '').length - textOf(b.flat(), '').length);
 }
 
 const textOf = (runs, gap = '\t') => runs.map((run) => run.text).join(gap);
 
 function sectionsOf(pages) {
-  const [runs, sections] = [pages.flat(2), [{ kind: 'header', title: 'header', lines: [] }]];
+  const [runs, main, sections] = [pages.flat(2), [], [{ kind: 'header', title: 'header', lines: [] }]];
   const [known, plain] = [true, false].map((titled) => runs.filter((run) => Boolean(run.kind) === titled));
   const count = (list, style) => list.filter((run) => run.style === style).length;
   // The looks that most of the letters or most of the lines have, or nearly: that of the text is the smallest, once those that hold many headings are out.
   const distinct = [...new Map(plain.map((run) => [run.style, run])).values()];
   const most = [({ style }) => textOf(plain.filter((run) => run.style === style), '').length, ({ style }) => count(plain, style)].flatMap((size) => distinct.filter((look) => size(look) >= 0.8 * Math.max(...distinct.map(size))));
-  const crowded = ({ style }) => count(known, style) * 4 > count(plain, style);
-  const [text = {}] = [...most].sort((a, b) => crowded(a) - crowded(b) || a.rank - b.rank);
+  const [text = {}] = [...most].sort((a, b) => (count(known, a.style) * 4 > count(plain, a.style)) - (count(known, b.style) * 4 > count(plain, b.style)) || a.rank - b.rank);
   const sure = known.filter(({ style }) => most.every((look) => look.style !== style) && count(known, style) >= count(plain, style));
-  // A look that other lines share more often, as when jobs are printed like the headings, counts too, unless as many headings stand above it, as large or nearly.
-  const looks = new Set([...sure, ...known.filter((run, i) => !run.item && !(sure.length ? [text] : most).some((look) => look.style === run.style)
-    && count(known, run.style) > Math.max(sure.length ? 0 : count(known, text.style), known.slice(0, i).filter((head) => ![text.style, run.style].includes(head.style)
-      && Math.abs(head.x - run.x) < NEW_COLUMN && head.rank >= run.rank - 1.5).length))].map((run) => run.style));
-  // "Formation" in a list of skills is not a heading.
-  for (const run of known) if (looks.size ? !looks.has(run.style) : run.item) run.kind = undefined;
+  const looks = new Set(known.filter(({ style, item }) => !item && !(sure.length ? [text] : most).some((look) => look.style === style) && (sure.length || count(known, style) > count(known, text.style))).map((run) => run.style));
+  // "Formation" in a list of skills is no heading.
+  runs.forEach((run, at) => Object.assign(run, { at, kind: (looks.size ? looks.has(run.style) : !run.item) ? run.kind : undefined }));
+  // Whether a run is a heading, not a job title or a label in bold that belongs to the larger heading above.
+  const titled = (run, alone, above) => {
+    const [n, others, colon, twice] = [count(known, run.style), count(plain, run.style), run.text.endsWith(':'), runs.filter((other) => other.text === run.text && other.rank >= run.rank).length > 1];
+    const larger = above.filter((head) => head.rank > run.rank - (head.style !== run.style ? (others > n && above.length >= n && 1.6) : 0.05 * (twice && colon && !head.text.endsWith(':'))));
+    // Up to 1.6 for a list set a little larger than its heading. A label: other lines share its look, it is written twice or ends with a colon, or it stands in the experience, no larger than the text, before a larger heading.
+    return !(larger.length && (!run.kind || (others > n && larger.at(-1).kind !== 'other') || twice || colon || (larger.at(-1).kind === 'experience' && run.size <= text.size && runs.some((head) => head.kind && head.at > run.at && head.rank > run.rank && Math.abs(head.x - run.x) < NEW_COLUMN))))
+      && (run.kind || (alone && looks.has(run.style) && !run.item && (run.text.length > 5 || run.font !== text.font)));
+  };
   // Each column starts in the section the page before ended in.
-  for (const page of pages) for (let [section, column] of columnsOf(page).map((lines) => [sections.at(-1), lines])) for (const line of column) {
-    const titles = line.filter((run) => run.kind || (line.length === 1 && looks.has(run.style) && !run.item && (run.text.length > 5 || run.font !== text.font)));
+  for (const page of pages) for (let [section, column, above] of columnsOf(page).map((lines, i, all) => [sections.at(-1), lines, i === all.length - 1 ? main : []])) for (const line of column) {
+    const titles = line.filter((run) => titled(run, line.length === 1, above));
+    above.push(...titles);
     if (titles.length) sections.push(section = { kind: titles.length > 1 ? 'mixed' : titles[0].kind ?? 'other', title: textOf(titles), lines: [] });
     if (titles.length < line.length) section.lines.push(textOf(line.filter((run) => !titles.includes(run))));
   }

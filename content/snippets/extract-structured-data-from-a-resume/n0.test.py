@@ -175,6 +175,24 @@ def test_un_titre_centre_n_ouvre_pas_de_colonne():
         ("other", "LANGUES", ["Anglais"])]
 
 
+def test_des_titres_centres_sur_des_lignes_courtes_n_ouvrent_pas_de_colonne():
+    """commentaire : « Text must begin there too, or the heading is only centred »."""
+    page = [titre(230, 50, "Expérience"), texte(40, 70, "Comptable"), texte(480, 70, "2019 – 2024"), titre(235, 100, "Formation"), texte(40, 120, "Licence"),
+            titre(240, 150, "Langues"), texte(40, 170, "Français")]
+    assert rubriques(read_resume(pdf(page), "FR"))[1:] == [
+        ("experience", "Expérience", ["Comptable\t2019 – 2024"]), ("education", "Formation", ["Licence"]), ("other", "Langues", ["Français"])]
+
+
+def test_limite_des_titres_centres_dans_deux_colonnes_les_melangent():
+    """docstring : « Headings centred inside each of two columns hide the columns ». Témoin : les mêmes, alignés sur leur texte."""
+    def lues(gauche, droite):
+        page = [titre(gauche, 50, "Expérience"), *(texte(40, 70 + 15 * i, t) for i, t in enumerate(("Comptable, Ateliers Morel", "Suivi des factures", "Paie"))),
+                titre(droite, 50, "Langues"), *(texte(400, 70 + 15 * i, t) for i, t in enumerate(("Français", "Anglais")))]
+        return rubriques(read_resume(pdf(page), "FR"))[1:]
+    assert lues(40, 400) == [("other", "Langues", ["Français", "Anglais"]), ("experience", "Expérience", ["Comptable, Ateliers Morel", "Suivi des factures", "Paie"])]
+    assert lues(130, 460) == [("mixed", "Expérience\tLangues", ["Comptable, Ateliers Morel\tFrançais", "Suivi des factures\tAnglais", "Paie"])]
+
+
 def test_des_titres_cote_a_cote_sont_dits_melanges():
     """docstring : « one section of kind `mixed`, a tab between the columns » — et `not_found` le signale."""
     page = SIMPLE[:-2] + [titre(40, 215, "Langues"), titre(220, 215, "Compétences"),
@@ -403,7 +421,7 @@ def test_un_mot_d_une_barre_laterale_au_texte_plus_petit_reste_dans_sa_liste():
 
 
 def test_un_titre_maison_apres_six_employeurs_imprimes_comme_les_titres():
-    """docstring : « however many there are, and so does "Projets" in bold under a job »."""
+    """docstring : « opens a section of its own, however many there are » ; témoin : « Projets », seul, sans titre plus grand plus bas."""
     suite = [(220, 340, 11, True, "MES ENGAGEMENTS"), texte(220, 355, "Trésorière d’une chorale de quartier")]
     assert rubriques(read_resume(pdf(barre(EMPLOYEURS) + suite), "FR"))[-1] == ("other", "MES ENGAGEMENTS", ["Trésorière d’une chorale de quartier"])
     page = pile((14, True, "Expérience"), "Comptable, Ateliers Morel", "Suivi des factures", (10, True, "Projets"), "Nouveau logiciel de paie")
@@ -422,7 +440,7 @@ def test_un_sigle_en_capitales_dans_un_cv_aux_titres_en_capitales():
 
 
 def test_limite_un_titre_isole_a_l_allure_des_postes_est_manque():
-    """docstring : « A lone heading in the look of the job titles, under two others of about its size, is missed »."""
+    """docstring : « A heading in the look of the job titles, under a larger one […] is missed »."""
     postes = [t for poste in EMPLOYEURS[:3] for t in ((11, True, poste), "Suivi des factures fournisseurs", "Préparation de la paie")]
     page = pile((12, True, "EXPÉRIENCE"), *postes, (12, True, "COMPÉTENCES"), "Excel", (11, True, "LOISIRS"), "Chorale")
     assert rubriques(read_resume(pdf(page), "FR"))[-1] == ("skills", "COMPÉTENCES", ["Excel", "LOISIRS", "Chorale"])
@@ -435,6 +453,63 @@ def test_limite_sans_allure_qui_se_detache_seuls_les_mots_comptent():
                 gras("Compétences"), "Excel", gras("Mes engagements"), "Chorale")
     lues = rubriques(read_resume(pdf(page), "FR"))
     assert [r[1] for r in lues] == ["header", "Expérience", "Compétences"] and lues[-1][2] == ["Excel", "Mes engagements", "Chorale"]
+
+
+def poste(y, intitule, dates, gras=True) -> list:
+    return [(40, y, 10, gras, intitule), texte(480, y, dates), texte(40, y + 15, "Suivi des clients de l’agence"), texte(40, y + 30, "Tenue du planning de l’équipe")]
+
+
+INTITULES = [("Développeuse web", "2021 – 2024"), ("Intégratrice", "2018 – 2021"), ("Technicienne support", "2016 – 2018")]
+
+
+def etiquettes(mots, titres=("Expérience professionnelle", "Formation"), gras=True, ordre=1) -> list:
+    """Trois postes sous un titre en corps 14, et sous chacun, s'il y en a une, une étiquette en gras au corps du texte."""
+    page, y, autre = [], 50, [(titres[1], "Licence d’informatique, 2016")]
+    for mot, ligne in (autre if ordre < 0 else []):
+        page += [titre(40, y, mot), texte(40, y + 20, ligne)]
+        y += 50
+    page += [titre(40, y, titres[0])]
+    for (intitule, dates), mot in zip(INTITULES, mots):
+        page += poste(y + 20, intitule, dates, gras) + ([(40, y + 65, 10, True, mot), texte(40, y + 80, "PHP, JavaScript")] if mot else [])
+        y += 80
+    for mot, ligne in (autre if ordre > 0 else []):
+        page += [titre(40, y + 30, mot), texte(40, y + 50, ligne)]
+    return page
+
+
+@pytest.mark.parametrize("gras", [True, False])
+@pytest.mark.parametrize("ordre", [1, -1])
+@pytest.mark.parametrize("mots, titres", [
+    (("Compétences :", "Compétences :", None), ("Expérience professionnelle", "Formation")),
+    (("Projets :", "Projets :", "Projets :"), ("Expérience professionnelle", "Formation")),
+    (("Projets :", "Compétences :", None), ("Expérience professionnelle", "Formation")),
+    (("Projets :", None, None), ("EXPÉRIENCE", "FORMATION")),
+    (("Compétences", "Compétences", None), ("Expérience", "Formation")),
+    (("Formation :", "Langues :", "Projets :"), ("Expérience", "Diplômes")),
+    (("Skills:", "Skills:", None), ("Work experience", "Education")),
+    (("Projects:", "Skills:", None), ("Work experience", "Education"))])
+def test_une_etiquette_en_gras_sous_un_poste_reste_dans_l_experience(mots, titres, ordre, gras):
+    """docstring : « A job title in bold stays in the experience, and so does a label […] under a job »."""
+    cv = read_resume(pdf(etiquettes(mots, titres, gras, ordre)), "FR")
+    attendu = [t for (intitule, dates), mot in zip(INTITULES, mots) for t in
+               (f"{intitule}\t{dates}", "Suivi des clients de l’agence", "Tenue du planning de l’équipe", *((mot, "PHP, JavaScript") if mot else ()))]
+    lues = [("experience", titres[0], attendu), ("education", titres[1], ["Licence d’informatique, 2016"])]
+    assert rubriques(cv)[1:] == lues[::ordre]
+
+
+def test_limite_une_etiquette_prise_pour_un_titre_emporte_les_postes_suivants():
+    """docstring : « The jobs that follow then leave `experience` for the kind the label names, and nothing warns of it »."""
+    def genres(cv):
+        return {ligne.split("\t")[0]: s["kind"] for s in cv["sections"] for ligne in s["lines"] if ligne.split("\t")[0] in dict(INTITULES)}
+    # Sans deux-points, une seule fois, sans titre plus grand plus bas. Témoin : la même avec deux-points.
+    for mot, genre in (("Compétences", "skills"), ("Projets", "other"), ("Compétences :", "experience")):
+        cv = read_resume(pdf(etiquettes((mot, None, None), gras=False, ordre=-1)), "FR")
+        assert genres(cv) == {"Développeuse web": "experience", "Intégratrice": genre, "Technicienne support": genre}
+        assert cv["to_check"] == [] and cv["not_found"] == ([] if genre == "skills" else ["skills"])
+    # Imprimée comme les titres, gras corps 10. Témoin : deux fois, avec un deux-points que les titres n'ont pas.
+    for mots, genre in ((("Compétences :", None, None), "skills"), (("Compétences :", "Compétences :", None), "experience")):
+        page = [(x, y, 10, gras, t) for x, y, _, gras, t in etiquettes(mots, gras=False)]
+        assert genres(read_resume(pdf(page), "FR")) == {"Développeuse web": "experience", "Intégratrice": genre, "Technicienne support": genre}
 
 
 def test_une_date_un_peu_plus_haute_que_son_poste_ne_suit_pas_la_barre():
@@ -454,14 +529,14 @@ def test_limite_une_date_decalee_sort_sur_sa_ligne():
 
 
 def test_limite_deux_mots_connus_dans_une_liste_d_un_corps_a_part():
-    """docstring : « make each of its lines a heading ». Témoin : un seul de ces mots reste dans sa liste."""
+    """docstring : « Two known words in a short list set in a size of its own open sections as well ». Témoin : un seul de ces mots reste dans sa liste."""
     def liste(*mots):
         page = [titre(40, 50, "Compétences"), *((40, 70 + 15 * i, 11, False, mot) for i, mot in enumerate(mots)), titre(220, 50, "Expérience"),
                 *(texte(220, 70 + 15 * i, f"Suivi des dossiers de paie, tâche {i}") for i in range(8))]
         return [r[1:] for r in rubriques(read_resume(pdf(page), "FR"))[1:-1]]
     assert liste("Recrutement", "Formation", "Paie") == [("Compétences", ["Recrutement", "Formation", "Paie"])]
     assert liste("Recrutement", "Formation", "Projets", "Paie") == [
-        ("Compétences", []), ("Recrutement", []), ("Formation", []), ("Projets", []), ("Paie", [])]
+        ("Compétences", ["Recrutement"]), ("Formation", []), ("Projets", ["Paie"])]
 
 
 def test_limite_un_vrai_titre_imprime_comme_le_texte_est_manque():

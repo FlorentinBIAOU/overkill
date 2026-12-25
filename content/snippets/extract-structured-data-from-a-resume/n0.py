@@ -4,13 +4,14 @@ Read a CV: contact details by pattern, everything else under its own heading.
 Rung N0. No model, no service, and no opinion: this reads what the page says
 and neither scores, ranks nor sorts anybody.
 
-A CV has no format, but it has headings, and the headings carry the layout.
-Text is cut into runs with their position; a sidebar counts as a column when
-its headings start on the same vertical and few runs cross it, so a heading
-that is merely centred opens none. Each run then goes under the last heading
-above it in its own column. `pdftotext -layout` prints the sidebar and the main
-text on the same lines instead. Two columns that begin under a full-width part
-are not told apart: that is the breaking point of this entry.
+A CV has no format, but it has headings, and the headings carry the layout. Text
+is cut into runs with their position; a sidebar counts as a column when its
+headings start on the same vertical and few runs cross it, so a heading that is
+merely centred opens none. Headings centred inside each of two columns hide the
+columns: their lines get mixed, with no warning. Each run then goes under the last
+heading above it in its own column. `pdftotext -layout` prints the sidebar and the
+main text on the same lines instead. Two columns that begin under a full-width
+part are not told apart: that is the breaking point of this entry.
 
 A heading is known by its words, in French or English, and by its look: a font, a
 size and a case. When known words have a look that is not that of the text, only
@@ -19,12 +20,20 @@ heading printed like the text is missed, its lines left in the section above. A
 line on its own in that look is a heading too, whatever it says: "Mes engagements"
 closes the skills section instead of being filed in it, and its kind is `other`.
 So each job title printed like the headings, alone on its line, opens a section of
-its own, however many there are, and so does "Projets" in bold under a job. Two
-such words in a list set in a size of its own, under a lone heading, make each of
-its lines a heading. A line that starts with a bullet does not, nor "SAP" when
-only capitals set the headings apart; "POWER BI", longer than five characters,
-does. A lone heading in the look of the job titles, under two others of about its
-size, is missed.
+its own, however many there are. A line that starts with a bullet does not, nor
+"SAP" when only capitals set the headings apart; "POWER BI", longer than five
+characters, does.
+
+A smaller line belongs to the larger heading above it. A job title in bold stays
+in the experience, and so does a label such as "Compétences :" or "Projets" under
+a job, when it ends with a colon, is written twice, shares its look with other
+lines, or comes before a larger heading. Two labels are still taken for headings:
+one printed exactly like the headings, unless it is written twice with a colon the
+headings lack; and one with no colon, written once, with no larger heading further
+down. The jobs that follow then leave `experience` for the kind the label names,
+and nothing warns of it: read `sections` in order to find them. Two known words in
+a short list set in a size of its own open sections as well. A heading in the look
+of the job titles, under a larger one or under two of about its size, is missed.
 
 When no look stands out, as in a CV of one font, or one where job titles hold as
 much as its text does, only the words tell: "Formation" alone on a line opens a
@@ -91,11 +100,9 @@ def read_resume(pdf_bytes: bytes, region: str) -> dict:
         contacts += [{"kind": "email", "value": mail, "section": title, "assumed_region": None} for mail in EMAIL.findall(line)]
         rest = DATES.sub("|", EMAIL.sub("|", line))
         for phone in list(PhoneNumberMatcher(rest, region)):
-            contacts.append({"kind": "phone", "value": format_number(phone.number, PhoneNumberFormat.E164), "section": title,
-                             "assumed_region": None if re.match(r"\(?(\+|00)", phone.raw_string) else region})
+            contacts.append({"kind": "phone", "value": format_number(phone.number, PhoneNumberFormat.E164), "section": title, "assumed_region": None if re.match(r"\(?(\+|00)", phone.raw_string) else region})
             rest = rest.replace(phone.raw_string, "|")
-        if re.search(r"@|\d(?:[ .()/-]{0,2}\d){7}", rest):
-            to_check.append(line)
+        to_check += [line] if re.search(r"@|\d(?:[ .()/-]{0,2}\d){7}", rest) else []
     return {"contacts": contacts, "sections": sections, "to_check": to_check, "reason": None if any(words) else "no text in this file",
             "not_found": [k for k in ("experience", "education", "skills") if k not in [s["kind"] for s in sections]]}
 
@@ -129,34 +136,40 @@ def _columns(page) -> list:
         left, right = [r for r in body if r["x"] < x - MARGIN], [r for r in body if r["x"] >= x - MARGIN]
         # Against it: text running across, and dates at the right margin, aligned with no heading.
         against = sum(r["end"] > x + MARGIN for r in left) + sum(r["x"] > x + MARGIN for r in takewhile(lambda r: not r["kind"], right))
-        if x - starts[-1] > NEW_COLUMN and against * 5 <= len(right):
-            starts.append(x)
+        # Text must begin there too, or the heading is only centred.
+        starts += [x] if x - starts[-1] > NEW_COLUMN and against * 5 <= len(right) and any(not r["kind"] and r["x"] <= x + NEW_COLUMN / 2 for r in right) else []
     # The column of a run: how many later columns begin at its left.
     return [[part for line in page if (part := [r for r in line if sum(x <= r["x"] + MARGIN for x in starts[1:]) == i])] for i in range(len(starts))]
 
 
 def _sections(pages) -> list:
-    runs, sections = [run for page in pages for line in page for run in line], [{"kind": "header", "title": "header", "lines": []}]
+    runs, main, sections = [run for page in pages for line in page for run in line], [], [{"kind": "header", "title": "header", "lines": []}]
     known, plain = ([run["style"] for run in runs if bool(run["kind"]) == titled] for titled in (True, False))
     # The looks that most of the letters or most of the lines have, or nearly: that of the text is the smallest, once those that hold many headings are out.
     most = [look for size in (lambda look: sum(len(r["text"]) for r in runs if r["style"] == look and not r["kind"]), plain.count) for look in dict.fromkeys(plain) if size(look) >= 0.8 * max(map(size, set(plain)))]
     text = min(most, key=lambda look: (known.count(look) * 4 > plain.count(look), look[0][1], look[1]), default=(None, None))
     sure = {look for look in known if look not in most and known.count(look) >= plain.count(look)}
-    # A look that other lines share more often, as when jobs are printed like the headings, counts too, unless as many headings stand above it, as large or nearly.
-    looks = sure | {run["style"] for i, run in enumerate(runs) if run["kind"] and not run["item"] and run["style"] not in ([text] if sure else most) and known.count(run["style"]) > max(
-        0 if sure else known.count(text), sum(head["style"] not in (text, run["style"]) and abs(head["x"] - run["x"]) < NEW_COLUMN and head["rank"] >= run["rank"] - 1.5
-                                              for head in runs[:i] if head["kind"]))}
-    for run in runs:
-        run["kind"] = run["kind"] if (run["style"] in looks if looks else not run["item"]) else None  # "Formation" in a list of skills
+    looks = {run["style"] for run in runs if run["kind"] and not run["item"] and run["style"] not in ([text] if sure else most) and (sure or known.count(run["style"]) > known.count(text))}
+    for run in runs:  # "Formation" in a list of skills is no heading
+        run["kind"] = run["kind"] if (run["style"] in looks if looks else not run["item"]) else None
+
+    def titled(run, alone, above, below):
+        """Whether a run is a heading, not a job title or a label in bold that belongs to the larger heading above."""
+        shared, colon, twice = plain.count(run["style"]) > known.count(run["style"]), run["text"][-1] == ":", sum(other["text"] == run["text"] and other["rank"] >= run["rank"] for other in runs) > 1
+        near = 1.6 if shared and len(above) >= known.count(run["style"]) else 0
+        larger = [head["kind"] for head in above if head["rank"] > run["rank"] - (near if head["style"] != run["style"] else 0.05 * (twice and colon and head["text"][-1] != ":"))]
+        # Up to 1.6 for a list set a little larger than its heading. A label: other lines share its look, it is written twice or ends with a colon, or it stands in the experience, no larger than the text, before a larger heading.
+        label = larger and (not run["kind"] or shared and larger[-1] != "other" or twice or colon or larger[-1] == "experience" and run["font"][1] <= text[0][1] and max(below, default=0) > run["rank"])
+        return not label and (run["kind"] or alone and run["style"] in looks and not run["item"] and (run["font"] != text[0] or len(run["text"]) > 5))
+
     for page in pages:
         # The main column last: the one that holds the most text. Each starts in the section the page before ended in.
         columns = sorted(_columns(page), key=lambda column: sum(len(run["text"]) for line in column for run in line))
-        for section, column in [(sections[-1], column) for column in columns]:
+        for section, column, above in [(sections[-1], column, main if column is columns[-1] else []) for column in columns]:
             for line in column:
-                titles = [run for run in line if run["kind"] or (len(line) == 1 and run["style"] in looks and not run["item"] and (run["font"] != text[0] or len(run["text"]) > 5))]
+                titles = [run for run in line if titled(run, len(line) == 1, above, [head["rank"] for head in runs[runs.index(run):] if head["kind"] and abs(head["x"] - run["x"]) < NEW_COLUMN])]
+                above += titles
                 if titles:
-                    sections.append(section := {"kind": "mixed" if len(titles) > 1 else titles[0]["kind"] or "other",
-                                                "title": "\t".join(run["text"] for run in titles), "lines": []})
-                if len(titles) < len(line):
-                    section["lines"].append("\t".join(run["text"] for run in line if run not in titles))
+                    sections.append(section := {"kind": "mixed" if len(titles) > 1 else titles[0]["kind"] or "other", "title": "\t".join(run["text"] for run in titles), "lines": []})
+                section["lines"] += ["\t".join(run["text"] for run in line if run not in titles)] if len(titles) < len(line) else []
     return sections
