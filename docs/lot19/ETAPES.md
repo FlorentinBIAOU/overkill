@@ -51,7 +51,7 @@
 | 45 | `fix-spelling-and-grammar` | O | acceptée | 970764b | N0, LanguageTool hébergé et liste de noms propres ; il signale, une personne choisit |
 | 46 | `write-alt-text-for-images` | O | acceptée | df3efb7 | N3, brouillon relu par une personne ; N0 trie d'abord les images d'après le balisage |
 | 47 | `gauge-the-sentiment-of-a-customer-review` | S | acceptée | de77c75 | N0 si l'avis porte une note en étoiles ; sans note, le code ne conclut jamais « positif » et renvoie à N1 ou N2 |
-| 48 | `personalise-a-mass-mailing` | S | brouillon | 279b9d1 | N0, gabarit à champs stricts et valeurs de repli ; deux refus : le filtre des erreurs de tableur retient aussi des références normales (« #CMD_2026_001 », « #NOEL2026! »), et un repli déclaré les remplace. Piste dans l'avis : une liste fermée des erreurs de tableur |
+| 48 | `personalise-a-mass-mailing` | S | acceptée | dc33046 | N0, gabarit à champs stricts et valeurs de repli ; reprise après deux refus : liste fermée des erreurs de tableur, acceptée par un relecteur neuf |
 | 49 | `anticipate-a-stock-shortage` | S | acceptée | 43e091e | N0, point de commande et stock de sécurité ; jours de rayon vide écartés de la demande |
 | 50 | `suggest-complementary-products` | S | acceptée | 28c663c | N0, achats conjoints avec minimum de commandes et lift ; rien plutôt qu'une suggestion au hasard |
 | 51 | `detect-copied-text-between-documents` | O | acceptée | 27ad6f3 | N0, suites de quatre mots indexées puis prolongées ; montre les passages, ni taux ni accusation ; remplaçante de la fiche 4 |
@@ -105,6 +105,7 @@
 - La remplaçante (51) est écrite et acceptée. Elle compense la fiche 4 ; les fiches 42 et 48 restent en brouillon sans remplaçante, le document de mission n'en prévoyant qu'une.
 - 25 décembre 2026 : OpenAI confirme sur sa page « Deprecations » l'arrêt de `gpt-4.1-mini` le 14 janvier 2027 (annonce du 14 octobre 2026, remplaçant conseillé `gpt-6-luna`). Liste des fiches concernées dans le rapport ; rien n'est modifié.
 - Relecture de l'accélération (`4450fed`) : six fiches acceptées, aucune sortie changée. Deux écarts anciens entre Python et JavaScript notés, sans refus et non corrigés : un emoji à la limite de quarante caractères (fiche 16), une espace insécable ou certains YAML (fiche 32).
+- Fiche 48 : le relecteur neuf note, sans refus, que « Chargement... », état passager de Google Sheets en français, part sans avertissement alors que « Loading... » est retenu. Je n'ai pas retouché une fiche acceptée pour un cas rare : à reprendre à la prochaine révision.
 
 ## Pause du 23 décembre 2026, à la demande de Florentin
 
