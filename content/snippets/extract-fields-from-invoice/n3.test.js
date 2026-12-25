@@ -170,6 +170,7 @@ test('production : l’adaptateur appelle la surface du vrai kit', async () => {
   const client = await providerClient(sdk);
   assert.deepEqual(await extractFields(TEXT, PAGE, { client }), READ);
   const { endpoint, model, messages, temperature } = sdk.lastRequest;
+  assert.equal(sdk.lastRequest.reasoning_effort, 'none'); // sinon le modèle refuse la température
   assert.deepEqual([endpoint, model, temperature], ['chat.completions', MODEL, 0]);
   const parts = messages[0].content;
   assert.equal(parts[0].type, 'text');

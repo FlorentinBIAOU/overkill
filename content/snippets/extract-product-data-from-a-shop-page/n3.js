@@ -51,7 +51,7 @@ export const MAX_CHARACTERS = 6000;
 // it would buy another call for nothing.
 const FENCE = /^\s*```(?:json)?\s*([\s\S]*?)\s*```\s*$/;
 
-export const MODEL = 'gpt-4.1-mini'; // an example id: check the parameters your model accepts
+export const MODEL = 'gpt-6-luna'; // an example id: check the parameters your model accepts
 
 const PROMPT = [
   'Read this shop page and return the product it is about.',
@@ -72,6 +72,7 @@ export async function providerClient(sdk, model = MODEL) {
         model,
         messages: [{ role: 'user', content: prompt }],
         temperature,
+        reasoning_effort: 'none', // while it reasons, this model refuses a temperature
       });
       return response.choices[0].message.content;
     },

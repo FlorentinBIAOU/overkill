@@ -111,6 +111,7 @@ def test_ladaptateur_par_defaut_parle_au_vrai_kit():
     assert envoye["endpoint"] == "chat.completions"
     assert envoye["model"] == MODEL
     assert envoye["temperature"] == 0
+    assert envoye["reasoning_effort"] == "none"  # sinon le modèle refuse la température
     assert envoye["messages"][0]["role"] == "user"
     assert "Sous-total : 1 250,00" in envoye["messages"][0]["content"]
     with pytest.raises(ReadingUnavailable):

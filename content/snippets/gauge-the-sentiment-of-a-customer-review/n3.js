@@ -10,7 +10,7 @@
  * protection in this code is that the answer must be one of four labels.
  */
 
-export const MODEL = 'gpt-4.1-mini'; // an example id, retired by its provider on 14 January 2027: put yours
+export const MODEL = 'gpt-6-luna'; // an example id: check the parameters your model accepts
 export const MAX_CHARS = 4_000;
 export const LABELS = ['positive', 'negative', 'mixed', 'unknown'];
 
@@ -27,6 +27,7 @@ export async function providerClient(sdk, model = MODEL) {
         model,
         messages: [{ role: 'user', content: prompt }],
         temperature,
+        reasoning_effort: 'none', // while it reasons, this model refuses a temperature
       });
       return response.choices[0].message.content;
     },

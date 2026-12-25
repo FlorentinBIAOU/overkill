@@ -29,7 +29,7 @@
 
 // An example, not a recommendation: pass any object with a
 // `complete({ prompt, temperature })` method.
-export const MODEL = 'gpt-4.1-mini'; // an example id, retired by its provider on 14 January 2027: put yours
+export const MODEL = 'gpt-6-luna'; // an example id: check the parameters your model accepts
 export const [MAX_CHARACTERS, ATTEMPTS] = [4000, 2]; // the comparison grows with the square of the length
 // A number with its separators, a word, a run of spaces, or a sign. é can be written as e + accent.
 const TOKEN = /\p{Nd}[\p{Nd}.,:/-]*\p{Nd}|[\p{L}\p{N}_\u{300}-\u{36F}]+|\s+|[^\p{L}\p{N}_\u{300}-\u{36F}\s]/gu;
@@ -43,7 +43,9 @@ Reply with JSON only: {"text": "the whole text, corrected"}`;
 export async function providerClient(sdk, model = MODEL) {
   const kit = sdk ?? new (await import('openai')).OpenAI();
   return { complete: async ({ prompt, temperature }) => (await kit.chat.completions.create({
-    model, messages: [{ role: 'user', content: prompt }], temperature })).choices[0].message.content };
+    model, messages: [{ role: 'user', content: prompt }], temperature,
+    reasoning_effort: 'none', // while it reasons, this model refuses a temperature
+  })).choices[0].message.content };
 }
 
 /** The provider could not be reached, or replied something unusable. */

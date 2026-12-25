@@ -138,11 +138,12 @@ test("production : l'adaptateur par défaut parle au kit comme le vrai", async (
   assert.equal((await moderate(CALM, { client: await providerClient(sdk) })).action, 'block');
   assert.equal(sdk.requests.length, 1);
   const { endpoint, model, messages, temperature } = sdk.lastRequest;
-  assert.deepEqual({ endpoint, model, temperature }, { endpoint: 'chat.completions', model: 'gpt-4.1-mini', temperature: 0 });
+  assert.equal(sdk.lastRequest.reasoning_effort, 'none'); // sinon le modèle refuse la température
+  assert.deepEqual({ endpoint, model, temperature }, { endpoint: 'chat.completions', model: 'gpt-6-luna', temperature: 0 });
   assert.equal(messages.length, 1);
   assert.equal(messages[0].role, 'user');
   assert.ok(messages[0].content.endsWith(`Comment:\n${CALM}`));
-  assert.equal(MODEL, 'gpt-4.1-mini');
+  assert.equal(MODEL, 'gpt-6-luna');
 });
 
 test("production : l'adaptateur, contenu nul ou JSON non objet, lève après les essais", async () => {

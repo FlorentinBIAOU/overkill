@@ -97,6 +97,7 @@ def test_production_l_adaptateur_appelle_la_surface_du_vrai_kit():
     assert request["endpoint"] == "chat.completions"
     assert request["model"] == MODEL
     assert request["temperature"] == 0
+    assert request["reasoning_effort"] == "none"  # sinon le modèle refuse la température
     assert request["messages"] == [
         {"role": "user", "content": PROMPT.format(teams=", ".join(TEAMS), default=DEFAULT_TEAM, ticket=BILLING)}
     ]

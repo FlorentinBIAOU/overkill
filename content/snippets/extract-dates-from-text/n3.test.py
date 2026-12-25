@@ -95,7 +95,7 @@ def test_point_de_rupture_rien_dans_la_requete_n_empeche_la_reponse_de_porter_20
     """« Rien dans la requête n'empêche la réponse… » : l'adaptateur n'envoie que le modèle, le message et la température."""
     sdk = FakeSDK(content="[]")
     extract_dates("réunion le 12/03/2024", client=ProviderClient(sdk=sdk), reference=TODAY)
-    assert set(sdk.last_request) == {"endpoint", "model", "messages", "temperature"}
+    assert set(sdk.last_request) == {"endpoint", "model", "messages", "temperature", "reasoning_effort"}
 
 
 # ---------------------------------------------------------------------------
@@ -197,11 +197,12 @@ def test_production_l_adaptateur_parle_au_kit_par_chat_completions_create():
     ]
     request = sdk.last_request
     assert request["endpoint"] == "chat.completions"
-    assert request["model"] == MODEL == "gpt-4.1-mini"
+    assert request["model"] == MODEL == "gpt-6-luna"
     assert request["messages"] == [
         {"role": "user", "content": PROMPT.format(text="réunion le 12/03/2024", reference="2024-03-12")}
     ]
     assert request["temperature"] == 0
+    assert request["reasoning_effort"] == "none"  # sinon le modèle refuse la température
     assert len(sdk.requests) == 1
     other = FakeSDK(content="[]")
     extract_dates("hello", client=ProviderClient(sdk=other, model="another-model"), reference=TODAY)

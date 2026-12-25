@@ -161,9 +161,10 @@ test('production : l’adaptateur par défaut appelle la surface du vrai kit', a
   const request = sdk.lastRequest;
   assert.equal(request.endpoint, 'chat.completions');
   assert.equal(request.model, MODEL);
-  assert.equal(MODEL, 'gpt-4.1-mini');
+  assert.equal(MODEL, 'gpt-6-luna');
   assert.deepEqual(request.messages, [{ role: 'user', content: buildPrompt(LANGUAGES, FRENCH) }]);
   assert.equal(request.temperature, 0);
+  assert.equal(request.reasoning_effort, 'none'); // sinon le modèle refuse la température
   assert.equal(sdk.requests.length, 1);
 });
 

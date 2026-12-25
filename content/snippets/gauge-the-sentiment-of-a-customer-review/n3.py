@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 import re
 
-MODEL = "gpt-4.1-mini"  # an example id, retired by its provider on 14 January 2027: put yours
+MODEL = "gpt-6-luna"  # an example id: check the parameters your model accepts
 MAX_CHARS = 4_000
 LABELS = ("positive", "negative", "mixed", "unknown")
 
@@ -46,6 +46,7 @@ class ProviderClient:
             model=self.model,
             messages=[{"role": "user", "content": prompt}],
             temperature=temperature,
+            reasoning_effort="none",  # while it reasons, this model refuses a temperature
         )
         return response.choices[0].message.content
 

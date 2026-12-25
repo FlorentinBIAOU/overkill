@@ -149,6 +149,7 @@ test('production : l’adaptateur appelle la surface du vrai kit', async () => {
     spam: false, reason: 'a customer asking about an order',
   });
   const { endpoint, model, messages, temperature } = sdk.lastRequest;
+  assert.equal(sdk.lastRequest.reasoning_effort, 'none'); // sinon le modèle refuse la température
   assert.deepEqual([endpoint, model, temperature], ['chat.completions', MODEL, 0]);
   assert.equal(messages[0].role, 'user');
   assert.ok(messages[0].content.endsWith('My lamp arrived damaged.'));

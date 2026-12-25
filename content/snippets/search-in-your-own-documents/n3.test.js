@@ -231,8 +231,9 @@ test('l’adaptateur appelle chat.completions.create avec le modèle et la consi
   const request = sdk.lastRequest;
   assert.equal(request.endpoint, 'chat.completions');
   assert.equal(request.model, MODEL);
-  assert.equal(MODEL, 'gpt-4.1-mini');
+  assert.equal(MODEL, 'gpt-6-luna');
   assert.equal(request.temperature, 0);
+  assert.equal(request.reasoning_effort, 'none'); // sinon le modèle refuse la température
   assert.equal(request.messages.length, 1);
   assert.equal(request.messages[0].role, 'user');
   assert.ok(request.messages[0].content.includes(QUESTION) && request.messages[0].content.includes(PASSAGES[0].text));

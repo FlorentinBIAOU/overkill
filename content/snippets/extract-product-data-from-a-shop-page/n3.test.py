@@ -128,6 +128,7 @@ def test_ladaptateur_par_defaut_parle_au_vrai_kit():
     assert envoye["endpoint"] == "chat.completions"
     assert envoye["model"] == MODEL
     assert envoye["temperature"] == 0
+    assert envoye["reasoning_effort"] == "none"  # sinon le modèle refuse la température
     assert envoye["messages"][0]["role"] == "user"
     assert "Moulin à café Lumière" in envoye["messages"][0]["content"]
     # Un refus du fournisseur : content nul, lu comme tel.

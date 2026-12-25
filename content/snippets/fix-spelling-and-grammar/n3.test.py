@@ -159,6 +159,7 @@ def test_production_l_adaptateur_appelle_la_surface_du_vrai_kit():
     assert correct("Oui.", client=ProviderClient(sdk=sdk))["text"] == "Oui."
     request = sdk.last_request
     assert (request["endpoint"], request["model"], request["temperature"]) == ("chat.completions", MODEL, 0)
+    assert request["reasoning_effort"] == "none"  # sinon le modèle refuse la température
     assert request["messages"][0]["role"] == "user" and "Oui." in request["messages"][0]["content"]
     sdk = FakeSDK(content=None)
     with pytest.raises(CorrectionUnavailable):

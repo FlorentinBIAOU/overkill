@@ -107,6 +107,7 @@ test('l’adaptateur parle au kit du fournisseur', async () => {
   assert.equal(sdk.lastRequest.endpoint, 'chat.completions');
   assert.equal(sdk.lastRequest.model, MODEL);
   assert.equal(sdk.lastRequest.temperature, 0);
+  assert.equal(sdk.lastRequest.reasoning_effort, 'none'); // sinon le modèle refuse la température
   assert.equal(sdk.lastRequest.messages.length, 1);
   assert.equal(sdk.lastRequest.messages[0].role, 'user');
   assert.ok(sdk.lastRequest.messages[0].content.endsWith(`\n${FRENCH}`));

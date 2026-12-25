@@ -271,8 +271,9 @@ def test_l_adaptateur_appelle_chat_completions_create_avec_le_modele_et_la_consi
     }
     request = sdk.last_request
     assert request["endpoint"] == "chat.completions"
-    assert request["model"] == MODEL == "gpt-4.1-mini"
+    assert request["model"] == MODEL == "gpt-6-luna"
     assert request["temperature"] == 0
+    assert request["reasoning_effort"] == "none"  # sinon le modèle refuse la température
     [message] = request["messages"]
     assert message["role"] == "user"
     assert QUESTION in message["content"] and PASSAGES[0]["text"] in message["content"]

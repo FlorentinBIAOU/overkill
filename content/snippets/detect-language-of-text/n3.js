@@ -18,7 +18,7 @@
 // The provider named here is an example, not a recommendation: the reasoning
 // holds for any general-purpose model API, and the client is swappable. Pass
 // any object with a `complete({ prompt, temperature })` method.
-export const MODEL = 'gpt-4.1-mini'; // an example id: check the parameters your model accepts
+export const MODEL = 'gpt-6-luna'; // an example id: check the parameters your model accepts
 
 // Only the first characters are sent, a few sentences: N0 and N1 already name
 // the language of a single sentence, and the model bills every token past it.
@@ -40,6 +40,7 @@ export async function providerClient(sdk, model = MODEL) {
         model,
         messages: [{ role: 'user', content: prompt }],
         temperature,
+        reasoning_effort: 'none', // while it reasons, this model refuses a temperature
       });
       return response.choices[0].message.content;
     },

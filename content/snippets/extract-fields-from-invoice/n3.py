@@ -44,7 +44,7 @@ AMOUNTS = ("total_excluding_vat", "vat", "total")
 # The provider named here is an example, not a recommendation: the reasoning
 # holds for any general-purpose model API, and the client is swappable. Pass
 # any object with a `complete(prompt=..., image_url=..., temperature=...)` method.
-MODEL = "gpt-4.1-mini"  # an example id: check the parameters your model accepts
+MODEL = "gpt-6-luna"  # an example id: check the parameters your model accepts
 
 
 class ExtractionUnavailable(Exception):
@@ -70,6 +70,7 @@ class ProviderClient:
                 {"type": "image_url", "image_url": {"url": image_url}},
             ]}],
             temperature=temperature,
+            reasoning_effort="none",  # while it reasons, this model refuses a temperature
         )
         return response.choices[0].message.content
 

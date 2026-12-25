@@ -118,6 +118,7 @@ test("l'adaptateur par défaut parle au vrai kit", async () => {
   assert.equal(envoye.endpoint, 'chat.completions');
   assert.equal(envoye.model, MODEL);
   assert.equal(envoye.temperature, 0);
+  assert.equal(envoye.reasoning_effort, 'none'); // sinon le modèle refuse la température
   assert.equal(envoye.messages[0].role, 'user');
   assert.ok(envoye.messages[0].content.includes('Moulin à café Lumière'));
   const refus = await providerClient(new FakeSDK({ content: null }));

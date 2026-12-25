@@ -151,6 +151,7 @@ def test_l_adaptateur_parle_au_kit_du_fournisseur():
     assert sdk.last_request["endpoint"] == "chat.completions"
     assert sdk.last_request["model"] == MODEL
     assert sdk.last_request["temperature"] == 0
+    assert sdk.last_request["reasoning_effort"] == "none"  # sinon le modèle refuse la température
     assert sdk.last_request["messages"] == [
         {"role": "user", "content": sdk.last_request["messages"][0]["content"]}
     ]

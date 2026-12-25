@@ -62,6 +62,7 @@ test('adaptateur', async () => {
   assert.equal((await readReview('Parfait', { client })).label, 'positive');
   assert.equal(sdk.lastRequest.model, MODEL);
   assert.equal(sdk.lastRequest.temperature, 0);
+  assert.equal(sdk.lastRequest.reasoning_effort, 'none'); // sinon le modèle refuse la température
   assert.equal(sdk.lastRequest.messages[0].role, 'user');
   const empty = await providerClient(new FakeSDK({ content: null }));
   await assert.rejects(readReview('Parfait', { client: empty }), SentimentUnavailable);

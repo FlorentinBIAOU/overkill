@@ -33,7 +33,7 @@ import unicodedata
 
 # An example, not a recommendation: pass any object with a
 # `complete(prompt=..., temperature=...)` method.
-MODEL = "gpt-4.1-mini"  # an example id, retired by its provider on 14 January 2027: put yours
+MODEL = "gpt-6-luna"  # an example id: check the parameters your model accepts
 MAX_CHARACTERS, ATTEMPTS = 4000, 2  # the comparison grows with the square of the length
 ACCENTS, SPACE = f"{chr(0x300)}-{chr(0x36F)}", rf"[\s{chr(0xFEFF)}]"  # é can be written as e + accent
 # A number with its separators, a word, a run of spaces, or a sign.
@@ -58,7 +58,8 @@ class ProviderClient:
 
     def complete(self, *, prompt: str, temperature: float) -> str:
         response = self.sdk.chat.completions.create(
-            model=self.model, messages=[{"role": "user", "content": prompt}], temperature=temperature)
+            model=self.model, messages=[{"role": "user", "content": prompt}], temperature=temperature,
+            reasoning_effort="none")  # while it reasons, this model refuses a temperature
         return response.choices[0].message.content
 
 
