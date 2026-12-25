@@ -45,7 +45,7 @@
 | 39 | `filter-out-bot-traffic-from-logs` | S | en ligne | 615ad23 | N0, noms déclarés puis conduites, pour une statistique juste |
 | 40 | `transcribe-a-meeting-recording` | O | en ligne | 205e643 | N2, whisper.cpp hébergé avec détection de voix ; N0 lit d'abord la transcription de l'outil de réunion |
 | 41 | `answer-questions-from-an-internal-knowledge-base` | O | en ligne | c10f64f | N3, réponse rédigée puis citations et nombres vérifiés par le code ; N0 (BM25, droits avant classement) à construire d'abord |
-| 42 | `extract-structured-data-from-a-resume` | O | brouillon | 6c9bf95 | N0, coordonnées par motif et texte rangé sous ses titres ; deux refus : sur un CV en deux colonnes où trois employeurs sont imprimés comme des titres, « EXPÉRIENCE » et « FORMATION » ne sont plus reconnues et les postes se mêlent à la colonne voisine. Piste dans l'avis |
+| 42 | `extract-structured-data-from-a-resume` | O | refusée | c157ca4 | N0, coordonnées par motif et texte rangé sous ses titres ; l'ancien motif est levé, mais une étiquette en gras sous les postes fait sortir les postes suivants de l'expérience ; dernière correction en cours |
 | 43 | `reconcile-a-bank-statement-with-a-ledger` | S | en ligne | 5f41214 | N0, centimes exacts, fenêtre de dates, référence citée ; groupes proposés, ambiguïtés signalées |
 | 44 | `read-a-barcode-from-a-photo` | S | en ligne | e00c2af | N0, lignes de balayage EAN-13 et clé de contrôle ; ZXing-C++ cité, non exécuté |
 | 45 | `fix-spelling-and-grammar` | O | en ligne | 970764b | N0, LanguageTool hébergé et liste de noms propres ; il signale, une personne choisit |
@@ -106,6 +106,7 @@
 - 25 décembre 2026 : OpenAI confirme sur sa page « Deprecations » l'arrêt de `gpt-4.1-mini` le 14 janvier 2027 (annonce du 14 octobre 2026, remplaçant conseillé `gpt-6-luna`). Liste des fiches concernées dans le rapport ; rien n'est modifié.
 - Relecture de l'accélération (`4450fed`) : six fiches acceptées, aucune sortie changée. Deux écarts anciens entre Python et JavaScript notés, sans refus et non corrigés : un emoji à la limite de quarante caractères (fiche 16), une espace insécable ou certains YAML (fiche 32).
 - Fiche 48 : le relecteur neuf note, sans refus, que « Chargement... », état passager de Google Sheets en français, part sans avertissement alors que « Loading... » est retenu. Je n'ai pas retouché une fiche acceptée pour un cas rare : à reprendre à la prochaine révision.
+- Fiche 42 : la reprise demandée le 25 décembre compte comme un cycle normal, comme pour les fiches 4, 17 et 23 : un premier refus, une correction, puis un autre relecteur neuf. Un second refus la laisse en brouillon.
 
 ## Pause du 23 décembre 2026, à la demande de Florentin
 
