@@ -7,9 +7,11 @@ never the value, so the report can be logged.
 
 A fallback applies to an empty cell, never to a missing column: a misspelled
 column would otherwise send the fallback to everybody. A cell with no letter or
-digit ("-", "?"), or holding only an export marker ("NULL", "NaN") or a
-spreadsheet error in French or English ("#N/A", "#VALUE!", "#NOM?", "Err:502"),
-counts as empty. Every row sharing an address is held. Names are not recased:
+digit ("-", "?"), or holding only an export marker ("NULL", "NaN") or an error
+that Excel, LibreOffice or Google Sheets writes in English or French ("#N/A",
+"#VALUE!", "#NOM?", "Err:502"), whatever the case, counts as empty. That list is
+closed: "#ORD_1042" is a value, and so is an error in another language, which
+goes out as it is. Every row sharing an address is held. Names are not recased:
 the ones listed in `names` are flagged when written all in capitals or all in
 lower case, and held when they contain a "?". Every value must be text: format
 amounts and dates yourself.
@@ -20,12 +22,12 @@ it is: a letter simply lost, or "René" turned into "RenÈ".
 
 In the HTML part values are escaped, and a field that starts a quoted or bare
 href or src must be an http(s) link. Further inside a link, in an href, a src or
-after "https://" in any part, the value is percent-encoded, except "/" and "@":
-hand it over raw. A piece of address with its own "?" or "&" has to be a whole
-link in its own column. That does not cover a field placed inside a script,
-a style, an event handler or another unquoted attribute: keep fields out of
-those places. Read the table with your own reader, then hand each ready message
-to your mail library.
+after "https://" in any part, the value is percent-encoded, except "/" and "@",
+and the "+" of a number in a tel: or sms: link: hand it over raw. A piece of
+address with its own "?" or "&" has to be a whole link in its own column. That
+does not cover a field placed inside a script, a style, an event handler or
+another unquoted attribute: keep fields out of those places. Read the table with
+your own reader, then hand each ready message to your mail library.
 """
 
 import html as html_lib
@@ -35,11 +37,16 @@ from collections import Counter
 from urllib.parse import quote
 
 FIELD = re.compile(r"\{\{([^{}]*)\}\}")
-# Read on the template text just before a field: does the field open a link, or sit further inside one?
-OPENS_LINK = re.compile(r"""(?:href|src)\s*=\s*["']?\s*\Z""", re.I)
-IN_LINK = re.compile(r"""(?:(?:href|src)\s*=\s*(?:"[^"]*|'[^']*|[^\s"'>]+)|https?://[^\s"'<>]*)\Z""", re.I)
+# Read on the template text just before a field: does the field open a link, sit in a phone number, or further inside a link?
+PLACES = {"opens": re.compile(r"""(?:href|src)\s*=\s*["']?\s*\Z""", re.I),
+          "phone": re.compile(r"""(?:href|src)\s*=\s*["']?\s*(?:tel|sms):[^\s"'<>?&]*\Z""", re.I),
+          "inside": re.compile(r"""(?:(?:href|src)\s*=\s*(?:"[^"]*|'[^']*|[^\s"'>]+)|https?://[^\s"'<>]*)\Z""", re.I)}
+KEPT = {"inside": "/@", "phone": "/@+"}  # not percent-encoded in a link; a phone number needs its "+"
 ADDRESS = re.compile(r'[^\s@,;<>()\[\]:\\".]+(?:\.[^\s@,;<>()\[\]:\\".]+)*@(?:[^\s@,;<>()\[\]:\\".]+\.)+[^\s@,;<>()\[\]:\\".]{2,}')
-MARKER = re.compile(r"#[^\s0-9]\S*\s?[!?]|#?n/[ad]|#\S+_\S+|err\s?:\s?[0-9]{3}|null|undefined|\((null|vide|blank)\)", re.I)
+# A closed list: the errors Excel, LibreOffice and Google Sheets write in English and French. "#ORD_1042" is a value.
+MARKER = re.compile(r"#(?:null|nul|div/0|value|valeur|ref|réf|num|nombre|error|erreur|spill|propagation|epars|calc|name|nom|field|champ|blocked|bloqué|connect|connexion|busy|occupé|unknown"
+                    r"|inconnu|external|python|timeout)\s?!|#(?:name|nom|addin|macro)\s?\?|#(?:getting_data|chargement_donnees|fmt)|loading\.\.\."
+                    r"|#?n/[ad]|err\s?:\s?[0-9]{3}|null|undefined|\((null|vide|blank)\)", re.I)
 TAIL = "[\x80-\xbf€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]"  # what the last bytes of a UTF-8 letter look like in Windows-1252
 MOJIBAKE = re.compile(f"(?=[^\x00-\x7f])(?:[{chr(0xFFFD)}{chr(0xD800)}-{chr(0xDFFF)}]|[ÂÃÄÅ]{TAIL}|([Æ-ß]{TAIL}){{2}}"
                       f"|á[º»]{TAIL}|È[˜™š›]|Ì[€‚ƒˆŠŒ§\x81]|([à-ï]{TAIL}{{2}}){{2}}|â€|ðŸ|(?<=[a-z])[ÂÃ](?![A-Za-z])|[√├≈┼¬┬][^\\s0-9])")
@@ -64,16 +71,13 @@ def _parse(template):
     rest = FIELD.sub(lambda m: "" if re.fullmatch(r"[\w '\-]+", m[1].strip()) else "{{", template)
     if "{{{" in template or "{{" in rest or re.search(r"\{\w+\}", rest):
         raise ValueError("unreadable placeholder in template")
-    pieces, parts = [], [*FIELD.split(template), ""]
-    for i in range(0, len(parts), 2):
-        before = "x".join(parts[: i + 1 : 2])
-        place = "opens" if OPENS_LINK.search(before) else "inside" if IN_LINK.search(before) else ""
-        pieces.append((parts[i], parts[i + 1].strip(), place))
-    return pieces
+    texts, names = FIELD.split(template)[::2], [*(name.strip() for name in FIELD.findall(template)), ""]
+    befores = ["x".join(texts[: i + 1]) for i in range(len(texts))]
+    return list(zip(texts, names, [next((p for p in PLACES if PLACES[p].search(b)), "") for b in befores]))
 
 
 def _fill(pieces, values, escape=str):
-    return "".join(text + (quote(values[name], safe="/@") if place == "inside" else escape(values[name])) for text, name, place in pieces)
+    return "".join(text + (quote(values[name], safe=KEPT[place]) if place in KEPT else escape(values[name])) for text, name, place in pieces)
 
 
 def prepare(rows, *, subject, text, names, html=None, fallbacks=None, address="email"):
@@ -108,9 +112,8 @@ def prepare(rows, *, subject, text, names, html=None, fallbacks=None, address="e
                 break
             if empty:
                 warnings.append(f"fallback used: {field}")
-            elif field in names and sum(c.isalpha() for c in value) > 1 and value.upper() != value.lower():
-                if value in (value.upper(), value.lower()):
-                    warnings.append(f"all capitals or all lower case: {field}")
+            elif field in names and sum(c.isalpha() for c in value) > 1 and (value == value.upper()) != (value == value.lower()):
+                warnings.append(f"all capitals or all lower case: {field}")
             values[field] = fallbacks[field] if empty else value
         reason = reason or (CONTROL.search(_fill(subject, values)) and "line break or control character in subject")
         if reason:

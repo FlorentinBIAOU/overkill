@@ -130,13 +130,47 @@ test("pas de saut de ligne dans l'objet", () => {
 test('les erreurs de tableur, en français et en anglais, sont retenues', () => {
   for (const erreur of ['#VALEUR!', '#VALEUR !', `#VALEUR${car(0xa0)}!`, '#NOM?', '#NOMBRE!', '#NUL!', '#NUM!', '#REF!', '#DIV/0!',
     '#N/A', '#N/D', '#PROPAGATION!', '#CHAMP!', '#BLOQUÉ!', '#VALUE!', '#NAME?', '#NULL!', '#SPILL!',
-    '#CALC!', '#ERROR!', '#GETTING_DATA', 'Err:502', 'Err :508', '#######', 'NaN', '(vide)']) {
+    '#CALC!', '#ERROR!', '#GETTING_DATA', 'Err:502', 'Err :508', '#######', 'NaN', '(vide)',
+    '#EPARS!', '#CONNEXION !', '#OCCUPÉ!', '#INCONNU!', '#CHARGEMENT_DONNEES', '#FIELD!', '#BLOCKED!',
+    '#CONNECT!', '#BUSY!', '#UNKNOWN!', '#EXTERNAL!', '#PYTHON!', '#TIMEOUT!', '#RÉF !', '#ADDIN?', '#MACRO ?',
+    '#FMT', '#ERREUR!', '#NOM !', 'Loading...', ' #valeur! ', '#n/a']) {
     assert.deepEqual(raisons([ligne({ ville: erreur })]), ['no usable value: ville'], erreur);
     assert.deepEqual(raisons([ligne({ 'prénom': erreur })]), ['no usable value: prénom'], erreur);
   }
   for (const valeur of ['N° 3', '#1', 'C#', 'Bâtiment #12', 'Blank', 'Vide']) {
     assert.deepEqual(raisons([ligne({ ville: valeur })]), [], valeur);
   }
+});
+
+test('une référence qui commence par un dièse part telle quelle', () => {
+  for (const valeur of ['#1042', '#A-1042', '#merci', '#CMD_2026_001', '#ORD_1042', '#NOEL2026!', '#cmd_2026_001', '#Merci !', '#Paris2026?',
+    '#WERT!', '#REF_12', '#NUM_1042', '#NOMADE!', '#VALEURS!', '#REF', '#FMT_2', 'Lot #N/A', 'Commande #CMD_2026_001']) {
+    for (const fallbacks of [{}, { ville: 'votre ville' }]) {
+      const resultat = envoi([ligne({ ville: valeur })], { fallbacks });
+      assert.deepEqual(resultat.held, [], valeur);
+      assert.ok(resultat.ready[0].text.endsWith(`à ${valeur}.`), valeur);
+      assert.deepEqual(resultat.ready[0].warnings, []);
+    }
+  }
+  const erreur = envoi([ligne({ ville: '#VALEUR!' })], { fallbacks: { ville: 'votre ville' } }).ready[0];
+  assert.deepEqual([erreur.text.slice(-14), erreur.warnings], ['à votre ville.', ['fallback used: ville']]);
+});
+
+const lienAvec = (html, plus) => envoi([ligne(plus)], { html }).ready[0].html;
+
+test('un numéro garde son plus dans un lien tel, et là seulement', () => {
+  const numero = '+33612345678';
+  assert.equal(lienAvec('<a href="tel:{{tél}}">{{tél}}</a>', { tél: numero }), '<a href="tel:+33612345678">+33612345678</a>');
+  for (const debut of ["<a href='tel:", '<a href=tel:', '<a href = " TEL:', '<a href="sms:']) {
+    assert.equal(lienAvec(debut + '{{tél}}', { tél: numero }), debut + numero);
+  }
+  assert.equal(lienAvec('<a href="tel:+{{pays}}{{tél}}">', { pays: '33', tél: '612345678' }), '<a href="tel:+33612345678">');
+  assert.equal(lienAvec('<a href="tel:{{tél}}">', { tél: '+33 6 12"><b>&' }), '<a href="tel:+33%206%2012%22%3E%3Cb%3E%26">');
+  // Partout ailleurs dans une adresse, un « + » se lirait comme une espace : il reste encodé.
+  for (const debut of ['https://example.com/?t=', 'sms:0612345678?body=', 'mailto:a@example.com?subject=', '/tel:', 'https://wa.me/']) {
+    assert.equal(lienAvec(`<a href="${debut}{{tél}}">`, { tél: numero }), `<a href="${debut}%2B33612345678">`);
+  }
+  assert.equal(lienAvec('<a title="tel:{{nom}}">', { nom: 'A & +B' }), '<a title="tel:A &amp; +B">');
 });
 
 test('une valeur dans un lien est encodée', () => {

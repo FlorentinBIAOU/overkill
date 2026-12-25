@@ -171,11 +171,44 @@ def test_les_erreurs_de_tableur_en_francais_et_en_anglais_sont_retenues():
     nbsp = chr(0xA0)
     for erreur in ["#VALEUR!", "#VALEUR !", f"#VALEUR{nbsp}!", "#NOM?", "#NOMBRE!", "#NUL!", "#NUM!", "#REF!", "#DIV/0!",
                    "#N/A", "#N/D", "#PROPAGATION!", "#CHAMP!", "#BLOQUÉ!", "#VALUE!", "#NAME?", "#NULL!", "#SPILL!",
-                   "#CALC!", "#ERROR!", "#GETTING_DATA", "Err:502", "Err :508", "#######", "NaN", "(vide)"]:
+                   "#CALC!", "#ERROR!", "#GETTING_DATA", "Err:502", "Err :508", "#######", "NaN", "(vide)",
+                   "#EPARS!", "#CONNEXION !", "#OCCUPÉ!", "#INCONNU!", "#CHARGEMENT_DONNEES", "#FIELD!", "#BLOCKED!",
+                   "#CONNECT!", "#BUSY!", "#UNKNOWN!", "#EXTERNAL!", "#PYTHON!", "#TIMEOUT!", "#RÉF !", "#ADDIN?", "#MACRO ?",
+                   "#FMT", "#ERREUR!", "#NOM !", "Loading...", " #valeur! ", "#n/a"]:
         assert raisons(ligne(ville=erreur)) == ["no usable value: ville"], erreur
         assert raisons(ligne(prénom=erreur)) == ["no usable value: prénom"], erreur
     for valeur in ["N° 3", "#1", "C#", "Bâtiment #12", "Blank", "Vide"]:
         assert raisons(ligne(ville=valeur)) == [], valeur
+
+
+@pytest.mark.parametrize("valeur", [
+    "#1042", "#A-1042", "#merci", "#CMD_2026_001", "#ORD_1042", "#NOEL2026!", "#cmd_2026_001", "#Merci !", "#Paris2026?",
+    "#WERT!", "#REF_12", "#NUM_1042", "#NOMADE!", "#VALEURS!", "#REF", "#FMT_2", "Lot #N/A", "Commande #CMD_2026_001"])
+def test_une_reference_qui_commence_par_un_diese_part_telle_quelle(valeur):
+    for repli in ({}, {"ville": "votre ville"}):
+        resultat = envoi([ligne(ville=valeur)], fallbacks=repli)
+        assert resultat["held"] == []
+        assert resultat["ready"][0]["text"].endswith(f"à {valeur}.")
+        assert resultat["ready"][0]["warnings"] == []
+    erreur = envoi([ligne(ville="#VALEUR!")], fallbacks={"ville": "votre ville"})["ready"][0]
+    assert (erreur["text"][-14:], erreur["warnings"]) == ("à votre ville.", ["fallback used: ville"])
+
+
+def lien_avec(html, **plus):
+    return envoi([ligne(**plus)], html=html)["ready"][0]["html"]
+
+
+def test_un_numero_garde_son_plus_dans_un_lien_tel_et_la_seulement():
+    numero = "+33612345678"
+    assert lien_avec('<a href="tel:{{tél}}">{{tél}}</a>', tél=numero) == '<a href="tel:+33612345678">+33612345678</a>'
+    for debut in ["<a href='tel:", "<a href=tel:", '<a href = " TEL:', '<a href="sms:']:
+        assert lien_avec(debut + "{{tél}}", tél=numero) == debut + numero
+    assert lien_avec('<a href="tel:+{{pays}}{{tél}}">', pays="33", tél="612345678") == '<a href="tel:+33612345678">'
+    assert lien_avec('<a href="tel:{{tél}}">', tél="+33 6 12\"><b>&") == '<a href="tel:+33%206%2012%22%3E%3Cb%3E%26">'
+    # Partout ailleurs dans une adresse, un « + » se lirait comme une espace : il reste encodé.
+    for debut in ["https://example.com/?t=", "sms:0612345678?body=", "mailto:a@example.com?subject=", "/tel:", "https://wa.me/"]:
+        assert lien_avec(f'<a href="{debut}{{{{tél}}}}">', tél=numero) == f'<a href="{debut}%2B33612345678">'
+    assert lien_avec('<a title="tel:{{nom}}">', nom="A & +B") == '<a title="tel:A &amp; +B">'
 
 
 def test_une_valeur_dans_un_lien_est_encodee():
