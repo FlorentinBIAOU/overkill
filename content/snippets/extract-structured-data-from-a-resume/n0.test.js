@@ -316,6 +316,110 @@ test('un mot d’une liste n’ouvre pas de rubrique', async () => {
   assert.deepEqual(rubriques(nu).slice(-2), [['skills', 'Compétences', ['Recrutement']], ['education', 'Formation', ['Paie']]]);
 });
 
+const MOTS = ['CONTACT', 'LANGUES', 'COMPÉTENCES', 'EXPÉRIENCE', 'FORMATION'];
+const EMPLOYEURS = ['ATELIERS MOREL', 'GARAGE DU PONT', 'HARBOUR FOODS', 'HÔTEL DU LAC', 'TRANSPORTS EXEMPLE', 'LIBRAIRIE DU PORT'];
+
+/** Une barre latérale sur toute la hauteur, et des employeurs imprimés comme les titres de droite. */
+function barre(postes, gauche = 10, droite = 11, mots = MOTS) {
+  const bas = 80 + 35 * postes.length;
+  return [[40, 50, gauche, true, mots[0]], texte(40, 65, '06 12 34 56 78'), texte(40, 80, 'kossi@example.com'),
+    [40, 110, gauche, true, mots[1]], texte(40, 125, 'Français'), texte(40, 140, 'Anglais'),
+    [40, 170, gauche, true, mots[2]], texte(40, 185, 'Excel'), texte(40, 200, 'Sage 100'), [220, 50, droite, true, mots[3]],
+    ...postes.flatMap((poste, i) => [[220, 70 + 35 * i, droite, true, poste], texte(220, 85 + 35 * i, `Comptable, ${2019 - 3 * i} – ${2022 - 3 * i}`)]),
+    [220, bas, droite, true, mots[4]], texte(220, bas + 15, 'Licence de gestion, 2016')];
+}
+
+test('une barre latérale tient quel que soit le nombre d’employeurs', async () => {
+  for (const mots of [MOTS, ['Contact', 'Languages', 'Skills', 'Work experience', 'Education']]) {
+    for (const [gauche, droite] of [[10, 11], [10, 10], [12, 11], [14, 11]]) {
+      for (let combien = 2; combien <= 6; combien += 1) {
+        const postes = EMPLOYEURS.slice(0, combien).map((nom) => (mots === MOTS ? nom : nom[0] + nom.slice(1).toLowerCase()));
+        const cv = await lire(barre(postes, gauche, droite, mots));
+        const lues = rubriques(cv);
+        assert.deepEqual(lues.slice(1, 4), [['other', mots[0], ['06 12 34 56 78', 'kossi@example.com']], ['other', mots[1], ['Français', 'Anglais']],
+          ['skills', mots[2], ['Excel', 'Sage 100']]]);
+        assert.deepEqual(lues.at(-1), ['education', mots[4], ['Licence de gestion, 2016']]);
+        // Une rubrique par employeur, quel qu'en soit le nombre.
+        assert.deepEqual(lues.slice(4, -1), [['experience', mots[3], []],
+          ...postes.map((poste, i) => ['other', poste, [`Comptable, ${2019 - 3 * i} – ${2022 - 3 * i}`]])]);
+        assert.deepEqual(cv.not_found, []);
+      }
+    }
+  }
+});
+
+test('des titres de deux corps dans une seule colonne', async () => {
+  const gros = (mot) => [12, true, mot];
+  for (const [combien, langues] of [[3, 10], [4, 10], [6, 10], [4, 12]]) {
+    const postes = ['Comptable', 'Caissier', 'Vendeur', 'Magasinier', 'Serveur', 'Livreur'].slice(0, combien);
+    const lues = rubriques(await lire(pile('Kossi Exemple', gros('Expérience'), ...postes.flatMap((poste) => [gros(poste), 'Suivi des factures fournisseurs']),
+      gros('Formation'), 'Licence de gestion, 2016', gros('Compétences'), 'Excel, Sage 100', [langues, true, 'Langues'], 'Français, anglais')));
+    assert.deepEqual(lues[0], ['header', 'header', ['Kossi Exemple']]);
+    assert.deepEqual(lues[1].slice(0, 2), ['experience', 'Expérience']);
+    assert.deepEqual(lues.slice(-3), [['education', 'Formation', ['Licence de gestion, 2016']], ['skills', 'Compétences', ['Excel, Sage 100']],
+      ['other', 'Langues', ['Français, anglais']]]);
+  }
+});
+
+test('un mot d’une barre latérale au texte plus petit reste dans sa liste', async () => {
+  const liste = ['Recrutement', 'Formation', 'Paie', 'Excel'];
+  const cv = await lire([titre(40, 50, 'Compétences'), ...liste.map((mot, i) => [40, 70 + 15 * i, 9, false, mot]), titre(220, 50, 'Expérience'),
+    ...Array.from({ length: 8 }, (_, i) => texte(220, 70 + 15 * i, `Suivi des dossiers de paie, tâche ${i}`))]);
+  assert.deepEqual(rubriques(cv).find(([genre]) => genre === 'skills'), ['skills', 'Compétences', liste]);
+});
+
+test('un titre maison après six employeurs imprimés comme les titres', async () => {
+  const suite = [[220, 340, 11, true, 'MES ENGAGEMENTS'], texte(220, 355, 'Trésorière d’une chorale de quartier')];
+  assert.deepEqual(rubriques(await lire([...barre(EMPLOYEURS), ...suite])).at(-1), ['other', 'MES ENGAGEMENTS', ['Trésorière d’une chorale de quartier']]);
+  const cv = await lire(pile([14, true, 'Expérience'], 'Comptable, Ateliers Morel', 'Suivi des factures', [10, true, 'Projets'], 'Nouveau logiciel de paie'));
+  assert.deepEqual(rubriques(cv).slice(1), [
+    ['experience', 'Expérience', ['Comptable, Ateliers Morel', 'Suivi des factures']], ['other', 'Projets', ['Nouveau logiciel de paie']]]);
+});
+
+test('un sigle en capitales dans un CV aux titres en capitales', async () => {
+  const fin = async (...lignes) => rubriques(await lire(pile('Kossi Exemple', 'EXPÉRIENCE', 'Comptable, Ateliers Morel', 'Suivi des factures',
+    'Préparation de la paie', 'FORMATION', 'Licence de gestion', 'COMPÉTENCES', 'Excel', ...lignes))).slice(3).map((r) => r.slice(1));
+  assert.deepEqual(await fin('SAP', 'Sage 100', '• POWER BI'), [['COMPÉTENCES', ['Excel', 'SAP', 'Sage 100', '• POWER BI']]]);
+  assert.deepEqual(await fin('POWER BI', 'Sage 100'), [['COMPÉTENCES', ['Excel']], ['POWER BI', ['Sage 100']]]);
+});
+
+test('limite : un titre isolé à l’allure des postes est manqué', async () => {
+  const postes = EMPLOYEURS.slice(0, 3).flatMap((poste) => [[11, true, poste], 'Suivi des factures fournisseurs', 'Préparation de la paie']);
+  const cv = await lire(pile([12, true, 'EXPÉRIENCE'], ...postes, [12, true, 'COMPÉTENCES'], 'Excel', [11, true, 'LOISIRS'], 'Chorale'));
+  assert.deepEqual(rubriques(cv).at(-1), ['skills', 'COMPÉTENCES', ['Excel', 'LOISIRS', 'Chorale']]);
+});
+
+test('limite : sans allure qui se détache, seuls les mots comptent', async () => {
+  const gras = (mot) => [12, true, mot];
+  const lues = rubriques(await lire(pile(gras('Expérience'), ...EMPLOYEURS.flatMap((poste) => [gras(poste[0] + poste.slice(1).toLowerCase()), 'Comptable']),
+    gras('Compétences'), 'Excel', gras('Mes engagements'), 'Chorale')));
+  assert.deepEqual(lues.map((r) => r[1]), ['header', 'Expérience', 'Compétences']);
+  assert.deepEqual(lues.at(-1)[2], ['Excel', 'Mes engagements', 'Chorale']);
+});
+
+test('une date un peu plus haute que son poste ne suit pas la barre', async () => {
+  const cv = await lire([titre(40, 50, 'Compétences'), texte(40, 68, 'Excel'), texte(40, 95, 'Sage 100'), titre(220, 50, 'Expérience'),
+    texte(480, 70, '2019 – 2022'), texte(220, 72.5, 'Comptable, Ateliers Morel'), texte(220, 90, 'Suivi des factures fournisseurs')]);
+  assert.deepEqual(rubriques(cv).slice(1), [['skills', 'Compétences', ['Excel', 'Sage 100']],
+    ['experience', 'Expérience', ['Comptable, Ateliers Morel\t2019 – 2022', 'Suivi des factures fournisseurs']]]);
+});
+
+test('limite : une date décalée sort sur sa ligne', async () => {
+  for (const [haut, attendu] of [[68, ['Comptable\t2019 – 2022']], [66, ['2019 – 2022', 'Comptable']]]) {
+    const cv = await lire([titre(40, 50, 'Expérience'), texte(40, 70, 'Comptable'), texte(480, haut, '2019 – 2022')]);
+    assert.deepEqual(rubriques(cv)[1][2], attendu);
+  }
+});
+
+test('limite : deux mots connus dans une liste d’un corps à part', async () => {
+  const liste = async (...mots) => rubriques(await lire([titre(40, 50, 'Compétences'), ...mots.map((mot, i) => [40, 70 + 15 * i, 11, false, mot]),
+    titre(220, 50, 'Expérience'), ...Array.from({ length: 8 }, (_, i) => texte(220, 70 + 15 * i, `Suivi des dossiers de paie, tâche ${i}`))]))
+    .slice(1, -1).map((r) => r.slice(1));
+  assert.deepEqual(await liste('Recrutement', 'Formation', 'Paie'), [['Compétences', ['Recrutement', 'Formation', 'Paie']]]);
+  assert.deepEqual(await liste('Recrutement', 'Formation', 'Projets', 'Paie'),
+    [['Compétences', []], ['Recrutement', []], ['Formation', []], ['Projets', []], ['Paie', []]]);
+});
+
 test('limite : un vrai titre imprimé comme le texte est manqué', async () => {
   const cv = await lire([...SIMPLE.slice(0, -2), texte(40, 215, 'Compétences'), texte(40, 235, 'Excel, Sage 100')]);
   assert.deepEqual(rubriques(cv).at(-1), ['education', 'Formation', ['BTS Comptabilité et gestion\t2015', 'Compétences', 'Excel, Sage 100']]);

@@ -345,6 +345,125 @@ def test_un_mot_d_une_liste_n_ouvre_pas_de_rubrique():
     assert rubriques(cv)[-2:] == [("skills", "Compétences", ["Recrutement"]), ("education", "Formation", ["Paie"])]
 
 
+def barre(postes, gauche=10, droite=11, mots=("CONTACT", "LANGUES", "COMPÉTENCES", "EXPÉRIENCE", "FORMATION")) -> list:
+    """Une barre latérale sur toute la hauteur, et des employeurs imprimés comme les titres de droite."""
+    page = [(40, 50, gauche, True, mots[0]), texte(40, 65, "06 12 34 56 78"), texte(40, 80, "kossi@example.com"),
+            (40, 110, gauche, True, mots[1]), texte(40, 125, "Français"), texte(40, 140, "Anglais"),
+            (40, 170, gauche, True, mots[2]), texte(40, 185, "Excel"), texte(40, 200, "Sage 100"), (220, 50, droite, True, mots[3])]
+    for i, poste in enumerate(postes):
+        page += [(220, 70 + 35 * i, droite, True, poste), texte(220, 85 + 35 * i, f"Comptable, {2019 - 3 * i} – {2022 - 3 * i}")]
+    bas = 80 + 35 * len(postes)
+    return page + [(220, bas, droite, True, mots[4]), texte(220, bas + 15, "Licence de gestion, 2016")]
+
+
+EMPLOYEURS = ["ATELIERS MOREL", "GARAGE DU PONT", "HARBOUR FOODS", "HÔTEL DU LAC", "TRANSPORTS EXEMPLE", "LIBRAIRIE DU PORT"]
+
+
+@pytest.mark.parametrize("mots", [("CONTACT", "LANGUES", "COMPÉTENCES", "EXPÉRIENCE", "FORMATION"),
+                                  ("Contact", "Languages", "Skills", "Work experience", "Education")])
+@pytest.mark.parametrize("gauche, droite", [(10, 11), (10, 10), (12, 11), (14, 11)])
+@pytest.mark.parametrize("combien", range(2, 7))
+def test_une_barre_laterale_tient_quel_que_soit_le_nombre_d_employeurs(combien, gauche, droite, mots):
+    """
+    breaking_point : « une barre latérale sur toute la hauteur est bien séparée »,
+    même quand plus d'employeurs que de titres portent l'allure des titres de droite.
+    """
+    postes = [nom if mots[0].isupper() else nom.title() for nom in EMPLOYEURS[:combien]]
+    cv = read_resume(pdf(barre(postes, gauche, droite, mots)), "FR")
+    lues = rubriques(cv)
+    assert lues[1:4] == [("other", mots[0], ["06 12 34 56 78", "kossi@example.com"]), ("other", mots[1], ["Français", "Anglais"]),
+                         ("skills", mots[2], ["Excel", "Sage 100"])]
+    assert lues[-1] == ("education", mots[4], ["Licence de gestion, 2016"])
+    # Une rubrique par employeur, quel qu'en soit le nombre.
+    assert lues[4:-1] == [("experience", mots[3], []), *(("other", poste, [f"Comptable, {2019 - 3 * i} – {2022 - 3 * i}"]) for i, poste in enumerate(postes))]
+    assert cv["not_found"] == []
+
+
+def test_des_titres_de_deux_corps_dans_une_seule_colonne():
+    """docstring : « a known word keeps its section » quand plus de postes que de titres ont son allure."""
+    def cv(postes, langues=10):
+        gros = lambda mot: (12, True, mot)
+        lignes = [t for poste in postes for t in (gros(poste), "Suivi des factures fournisseurs")]
+        return rubriques(read_resume(pdf(pile("Kossi Exemple", gros("Expérience"), *lignes, gros("Formation"), "Licence de gestion, 2016",
+                                              gros("Compétences"), "Excel, Sage 100", (langues, True, "Langues"), "Français, anglais")), "FR"))
+    fin = [("education", "Formation", ["Licence de gestion, 2016"]), ("skills", "Compétences", ["Excel, Sage 100"]),
+           ("other", "Langues", ["Français, anglais"])]
+    for combien, langues in ((3, 10), (4, 10), (6, 10), (4, 12)):
+        postes = ["Comptable", "Caissier", "Vendeur", "Magasinier", "Serveur", "Livreur"][:combien]
+        lues = cv(postes, langues)
+        assert lues[0] == ("header", "header", ["Kossi Exemple"]) and lues[1][:2] == ("experience", "Expérience") and lues[-3:] == fin
+
+
+def test_un_mot_d_une_barre_laterale_au_texte_plus_petit_reste_dans_sa_liste():
+    """docstring : le titre au-dessus, plus gros, l'emporte sur un mot connu d'une liste."""
+    petit = [(40, y, 9, False, t) for y, t in ((70, "Recrutement"), (85, "Formation"), (100, "Paie"), (115, "Excel"))]
+    page = [titre(40, 50, "Compétences"), *petit, titre(220, 50, "Expérience"),
+            *(texte(220, 70 + 15 * i, f"Suivi des dossiers de paie, tâche {i}") for i in range(8))]
+    assert ("skills", "Compétences", ["Recrutement", "Formation", "Paie", "Excel"]) in rubriques(read_resume(pdf(page), "FR"))
+
+
+def test_un_titre_maison_apres_six_employeurs_imprimes_comme_les_titres():
+    """docstring : « however many there are, and so does "Projets" in bold under a job »."""
+    suite = [(220, 340, 11, True, "MES ENGAGEMENTS"), texte(220, 355, "Trésorière d’une chorale de quartier")]
+    assert rubriques(read_resume(pdf(barre(EMPLOYEURS) + suite), "FR"))[-1] == ("other", "MES ENGAGEMENTS", ["Trésorière d’une chorale de quartier"])
+    page = pile((14, True, "Expérience"), "Comptable, Ateliers Morel", "Suivi des factures", (10, True, "Projets"), "Nouveau logiciel de paie")
+    assert rubriques(read_resume(pdf(page), "FR"))[1:] == [
+        ("experience", "Expérience", ["Comptable, Ateliers Morel", "Suivi des factures"]), ("other", "Projets", ["Nouveau logiciel de paie"])]
+
+
+def test_un_sigle_en_capitales_dans_un_cv_aux_titres_en_capitales():
+    """docstring : « nor "SAP" when only capitals set the headings apart; "POWER BI", longer than five characters, does »."""
+    def fin(*lignes):
+        page = pile("Kossi Exemple", "EXPÉRIENCE", "Comptable, Ateliers Morel", "Suivi des factures", "Préparation de la paie",
+                    "FORMATION", "Licence de gestion", "COMPÉTENCES", "Excel", *lignes)
+        return [r[1:] for r in rubriques(read_resume(pdf(page), "FR"))[3:]]
+    assert fin("SAP", "Sage 100", "• POWER BI") == [("COMPÉTENCES", ["Excel", "SAP", "Sage 100", "• POWER BI"])]
+    assert fin("POWER BI", "Sage 100") == [("COMPÉTENCES", ["Excel"]), ("POWER BI", ["Sage 100"])]
+
+
+def test_limite_un_titre_isole_a_l_allure_des_postes_est_manque():
+    """docstring : « A lone heading in the look of the job titles, under two others of about its size, is missed »."""
+    postes = [t for poste in EMPLOYEURS[:3] for t in ((11, True, poste), "Suivi des factures fournisseurs", "Préparation de la paie")]
+    page = pile((12, True, "EXPÉRIENCE"), *postes, (12, True, "COMPÉTENCES"), "Excel", (11, True, "LOISIRS"), "Chorale")
+    assert rubriques(read_resume(pdf(page), "FR"))[-1] == ("skills", "COMPÉTENCES", ["Excel", "LOISIRS", "Chorale"])
+
+
+def test_limite_sans_allure_qui_se_detache_seuls_les_mots_comptent():
+    """docstring : « where job titles hold more than its text does […] "Mes engagements" is filed in the section above »."""
+    gras = lambda mot: (12, True, mot)
+    page = pile(gras("Expérience"), *[t for poste in EMPLOYEURS for t in (gras(poste.capitalize()), "Comptable")],
+                gras("Compétences"), "Excel", gras("Mes engagements"), "Chorale")
+    lues = rubriques(read_resume(pdf(page), "FR"))
+    assert [r[1] for r in lues] == ["header", "Expérience", "Compétences"] and lues[-1][2] == ["Excel", "Mes engagements", "Chorale"]
+
+
+def test_une_date_un_peu_plus_haute_que_son_poste_ne_suit_pas_la_barre():
+    """La ligne de la barre, la date et le poste s'enchaînent à moins de trois points : la date reste au poste."""
+    page = [titre(40, 50, "Compétences"), texte(40, 68, "Excel"), texte(40, 95, "Sage 100"), titre(220, 50, "Expérience"),
+            texte(480, 70, "2019 – 2022"), texte(220, 72.5, "Comptable, Ateliers Morel"), texte(220, 90, "Suivi des factures fournisseurs")]
+    assert rubriques(read_resume(pdf(page), "FR"))[1:] == [
+        ("skills", "Compétences", ["Excel", "Sage 100"]),
+        ("experience", "Expérience", ["Comptable, Ateliers Morel\t2019 – 2022", "Suivi des factures fournisseurs"])]
+
+
+def test_limite_une_date_decalee_sort_sur_sa_ligne():
+    """docstring : « A date set more than three points above or below its job comes out on a line of its own »."""
+    for haut, attendu in ((68, ["Comptable\t2019 – 2022"]), (66, ["2019 – 2022", "Comptable"])):
+        page = [titre(40, 50, "Expérience"), texte(40, 70, "Comptable"), texte(480, haut, "2019 – 2022")]
+        assert rubriques(read_resume(pdf(page), "FR"))[1][2] == attendu
+
+
+def test_limite_deux_mots_connus_dans_une_liste_d_un_corps_a_part():
+    """docstring : « make each of its lines a heading ». Témoin : un seul de ces mots reste dans sa liste."""
+    def liste(*mots):
+        page = [titre(40, 50, "Compétences"), *((40, 70 + 15 * i, 11, False, mot) for i, mot in enumerate(mots)), titre(220, 50, "Expérience"),
+                *(texte(220, 70 + 15 * i, f"Suivi des dossiers de paie, tâche {i}") for i in range(8))]
+        return [r[1:] for r in rubriques(read_resume(pdf(page), "FR"))[1:-1]]
+    assert liste("Recrutement", "Formation", "Paie") == [("Compétences", ["Recrutement", "Formation", "Paie"])]
+    assert liste("Recrutement", "Formation", "Projets", "Paie") == [
+        ("Compétences", []), ("Recrutement", []), ("Formation", []), ("Projets", []), ("Paie", [])]
+
+
 def test_limite_un_vrai_titre_imprime_comme_le_texte_est_manque():
     """docstring : « a real heading printed like the text is missed, its lines left in the section above » ; `not_found` le dit."""
     cv = read_resume(pdf(SIMPLE[:-2] + [texte(40, 215, "Compétences"), texte(40, 235, "Excel, Sage 100")]), "FR")

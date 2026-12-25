@@ -12,23 +12,31 @@ above it in its own column. `pdftotext -layout` prints the sidebar and the main
 text on the same lines instead. Two columns that begin under a full-width part
 are not told apart: that is the breaking point of this entry.
 
-A heading is known by its words, in French or English. When known headings have
-a look of their own (a font, a size and a case that most lines do not have, and
-that other lines share no more often than they do), that look decides both ways.
-A line on its own in that look is a heading too, whatever it says: "Mes
-engagements" closes the skills section instead of being filed in it, and its kind
-is `other`. A known word in another look is not a heading: "Formation" in a list
-of skills stays there, and a real heading printed like the text is missed, its
-lines left in the section above. When the headings have no look of their own, only
-the words tell: "Formation" alone on a line opens a section even in a list of
-skills, unless a bullet or a dash is set right against it. Job titles printed like
-the headings each open a section of their own. Headings side by side on one line
-give one section of kind `mixed`, a tab between the columns.
+A heading is known by its words, in French or English, and by its look: a font, a
+size and a case. When known words have a look that is not that of the text, only
+that look makes a heading: "Formation" in a list of skills stays there, and a real
+heading printed like the text is missed, its lines left in the section above. A
+line on its own in that look is a heading too, whatever it says: "Mes engagements"
+closes the skills section instead of being filed in it, and its kind is `other`.
+So each job title printed like the headings, alone on its line, opens a section of
+its own, however many there are, and so does "Projets" in bold under a job. Two
+such words in a list set in a size of its own, under a lone heading, make each of
+its lines a heading. A line that starts with a bullet does not, nor "SAP" when
+only capitals set the headings apart; "POWER BI", longer than five characters,
+does. A lone heading in the look of the job titles, under two others of about its
+size, is missed.
 
-What comes back is the text as written, line by line, a tab where the page
-leaves a gap. Letters spread out for effect may keep their spaces, in JavaScript.
-Jobs are not split into title, employer and dates, and the name is not guessed: it
-is among the lines of the `header` section, above the first heading.
+When no look stands out, as in a CV of one font, or one where job titles hold as
+much as its text does, only the words tell: "Formation" alone on a line opens a
+section even in a list of skills, unless a bullet or a dash is set right against
+it, and "Mes engagements" is filed in the section above. Headings side by side on
+one line give one section of kind `mixed`, a tab between the columns.
+
+What comes back is the text as written, line by line, a tab where the page leaves
+a gap. A date set more than three points above or below its job comes out on a
+line of its own. Letters spread out for effect may keep their spaces, in
+JavaScript. Jobs are not split into title, employer and dates, and the name is not
+guessed: it is among the lines of the `header` section, above the first heading.
 
 A phone number with no country prefix is read in the `region` you pass, and
 `assumed_region` says so: 01 97 is a valid start in France and in Benin. Every
@@ -78,8 +86,7 @@ def read_resume(pdf_bytes: bytes, region: str) -> dict:
     """The contacts and the sections of a CV; `region` is a country code such as "FR"."""
     with pdfplumber.open(io.BytesIO(pdf_bytes)) as document:
         words = [page.extract_words(extra_attrs=["fontname", "size"]) for page in document.pages]
-    sections = _sections([[_runs(line) for line in pdfplumber.utils.cluster_objects(page, "bottom", SAME_LINE)] for page in words])
-    contacts, to_check = [], []
+    contacts, to_check, sections = [], [], _sections([[_runs(line) for line in pdfplumber.utils.cluster_objects(page, "bottom", SAME_LINE)] for page in words])
     for title, line in ((section["title"], line) for section in sections for line in [section["title"], *section["lines"]]):
         contacts += [{"kind": "email", "value": mail, "section": title, "assumed_region": None} for mail in EMAIL.findall(line)]
         rest = DATES.sub("|", EMAIL.sub("|", line))
@@ -108,9 +115,8 @@ def _label(run: dict) -> dict:
     """The run, with its style and the kind of heading it is, if it is one."""
     # pdfplumber writes a stray tab or line ending as "(cid:13)".
     text = " ".join(unicodedata.normalize("NFKC", re.sub(r"\(cid:(?:9|10|13)\)", " ", run["text"])).split())
-    letters = re.sub(r"[^a-z]", "", unicodedata.normalize("NFKD", text).lower())
-    kind = next((kind for kind, words in KINDS.items() if re.fullmatch(words, letters)), None)
-    return {**run, "text": text, "kind": kind, "style": (run["font"], text.isupper())}
+    kind = next((kind for kind, words in KINDS.items() if re.fullmatch(words, re.sub(r"[^a-z]", "", unicodedata.normalize("NFKD", text).lower()))), None)
+    return {**run, "text": text, "kind": kind, "style": (run["font"], text.isupper()), "rank": run["font"][1] + 0.1 * text.isupper(), "item": text[:1] in "•‣▪◦●·*–—-\U0000f0b7\U0000f0a7" or not any(map(str.isalpha, text))}
 
 
 def _columns(page) -> list:
@@ -130,21 +136,24 @@ def _columns(page) -> list:
 
 
 def _sections(pages) -> list:
-    runs = [run for page in pages for line in page for run in line]
+    runs, sections = [run for page in pages for line in page for run in line], [{"kind": "header", "title": "header", "lines": []}]
     known, plain = ([run["style"] for run in runs if bool(run["kind"]) == titled] for titled in (True, False))
-    body = max(plain, key=plain.count, default=None)
-    # The look of the headings: not the look of most lines, and seldom used for anything else.
-    styles = {style for style in known if style != body and known.count(style) >= plain.count(style)}
+    # The looks that most of the letters or most of the lines have, or nearly: that of the text is the smallest, once those that hold many headings are out.
+    most = [look for size in (lambda look: sum(len(r["text"]) for r in runs if r["style"] == look and not r["kind"]), plain.count) for look in dict.fromkeys(plain) if size(look) >= 0.8 * max(map(size, set(plain)))]
+    text = min(most, key=lambda look: (known.count(look) * 4 > plain.count(look), look[0][1], look[1]), default=(None, None))
+    sure = {look for look in known if look not in most and known.count(look) >= plain.count(look)}
+    # A look that other lines share more often, as when jobs are printed like the headings, counts too, unless as many headings stand above it, as large or nearly.
+    looks = sure | {run["style"] for i, run in enumerate(runs) if run["kind"] and not run["item"] and run["style"] not in ([text] if sure else most) and known.count(run["style"]) > max(
+        0 if sure else known.count(text), sum(head["style"] not in (text, run["style"]) and abs(head["x"] - run["x"]) < NEW_COLUMN and head["rank"] >= run["rank"] - 1.5
+                                              for head in runs[:i] if head["kind"]))}
     for run in runs:
-        if run["style"] not in styles if styles else run["text"][0] in "•‣▪◦●·*–—-\U0000f0b7\U0000f0a7":
-            run["kind"] = None  # "Formation" in a list of skills
-    sections = [{"kind": "header", "title": "header", "lines": []}]
+        run["kind"] = run["kind"] if (run["style"] in looks if looks else not run["item"]) else None  # "Formation" in a list of skills
     for page in pages:
         # The main column last: the one that holds the most text. Each starts in the section the page before ended in.
         columns = sorted(_columns(page), key=lambda column: sum(len(run["text"]) for line in column for run in line))
         for section, column in [(sections[-1], column) for column in columns]:
             for line in column:
-                titles = [run for run in line if run["kind"] or (len(line) == 1 and run["style"] in styles and any(map(str.isalpha, run["text"])))]
+                titles = [run for run in line if run["kind"] or (len(line) == 1 and run["style"] in looks and not run["item"] and (run["font"] != text[0] or len(run["text"]) > 5))]
                 if titles:
                     sections.append(section := {"kind": "mixed" if len(titles) > 1 else titles[0]["kind"] or "other",
                                                 "title": "\t".join(run["text"] for run in titles), "lines": []})

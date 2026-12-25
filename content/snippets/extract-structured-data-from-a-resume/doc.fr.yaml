@@ -18,26 +18,34 @@ n0: |
   colonnes qui commencent sous une partie en pleine largeur ne sont pas
   distinguées : c'est le point de rupture de cette fiche.
 
-  Un titre se reconnaît à ses mots, en français ou en anglais. Quand les titres
-  connus ont une allure à eux (une police, un corps et une casse que la plupart des
-  lignes n'ont pas, et que d'autres lignes ne partagent pas plus souvent qu'eux),
-  cette allure tranche dans les deux sens. Une ligne seule qui la porte est un
-  titre aussi, quoi qu'elle dise : « Mes engagements » ferme la rubrique des
-  compétences au lieu d'y être versé, et son genre est `other`. Un mot connu qui ne
-  la porte pas n'est pas un titre : « Formation » dans une liste de compétences y
-  reste, et un vrai titre imprimé comme le texte est manqué, ses lignes restant dans
-  la rubrique du dessus. Quand les titres n'ont pas d'allure à eux, seuls les mots
+  Un titre se reconnaît à ses mots, en français ou en anglais, et à son allure : une
+  police, un corps et une casse. Quand des mots connus ont une allure qui n'est pas
+  celle du texte, elle seule fait un titre : « Formation » dans une liste de
+  compétences y reste, et un vrai titre imprimé comme le texte est manqué, ses
+  lignes restant dans la rubrique du dessus. Une ligne seule qui porte cette allure
+  est un titre aussi, quoi qu'elle dise : « Mes engagements » ferme la rubrique des
+  compétences au lieu d'y être versé, et son genre est `other`. Chaque intitulé de
+  poste imprimé comme les titres, seul sur sa ligne, ouvre donc sa propre rubrique,
+  quel qu'en soit le nombre, et « Projets » en gras sous un poste aussi. Deux mots
+  de ce genre dans une liste d'un corps à part, sous un titre isolé, font de chacune
+  de ses lignes un titre. Une ligne qui commence par une puce n'en ouvre pas, ni
+  « SAP » quand seules les capitales distinguent les titres ; « POWER BI », qui
+  dépasse cinq caractères, en ouvre une. Un titre isolé qui a l'allure des intitulés
+  de poste, sous deux autres d'un corps voisin, est manqué.
+
+  Quand aucune allure ne se détache, comme dans un CV d'une seule police, ou quand
+  les intitulés de poste y tiennent autant de place que le texte, seuls les mots
   comptent : « Formation » seul sur sa ligne ouvre une rubrique même dans une liste
-  de compétences, sauf si une puce ou un tiret le touche. Des intitulés de poste
-  imprimés comme les titres ouvrent chacun leur rubrique. Des titres côte à côte sur
-  une ligne donnent une seule rubrique de genre `mixed`, avec une tabulation entre
-  les colonnes.
+  de compétences, sauf si une puce ou un tiret le touche, et « Mes engagements » est
+  versé dans la rubrique du dessus. Des titres côte à côte sur une ligne donnent une
+  seule rubrique de genre `mixed`, avec une tabulation entre les colonnes.
 
   Ce qui revient est le texte tel qu'il est écrit, ligne par ligne, avec une
-  tabulation là où la page laisse un vide. Des lettres espacées pour l'effet
-  peuvent garder leurs espaces, en JavaScript. Les postes ne sont pas découpés en
-  intitulé, employeur et dates, et le nom n'est pas deviné : il est parmi les
-  lignes de la rubrique `header`, au-dessus du premier titre.
+  tabulation là où la page laisse un vide. Une date posée à plus de trois points
+  au-dessus ou au-dessous de son poste sort sur sa propre ligne. Des lettres
+  espacées pour l'effet peuvent garder leurs espaces, en JavaScript. Les postes ne
+  sont pas découpés en intitulé, employeur et dates, et le nom n'est pas deviné : il
+  est parmi les lignes de la rubrique `header`, au-dessus du premier titre.
 
   Un numéro sans indicatif est lu dans la `region` que vous passez, et
   `assumed_region` le dit : 01 97 est un début valable en France comme au Bénin.
