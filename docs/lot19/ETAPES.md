@@ -108,7 +108,7 @@
 - Fiche 48 : le relecteur neuf note, sans refus, que « Chargement... », état passager de Google Sheets en français, part sans avertissement alors que « Loading... » est retenu. Je n'ai pas retouché une fiche acceptée pour un cas rare : à reprendre à la prochaine révision.
 - Fiche 42 : la reprise demandée le 25 décembre compte comme un cycle normal, comme pour les fiches 4, 17 et 23 : un premier refus, une correction, puis un autre relecteur neuf. Un second refus la laisse en brouillon.
 - Cinquième publication, premier contrôle complet rouge en local sur le seul test de durée ancien de `mask-personal-data-in-chat` (`n0.test.js`, essai 29), déjà noté. Test non modifié, contrôle relancé en entier.
-- La CI est restée sous vingt minutes, mais de peu : 19 min 56 s, 16 min 49 s et 19 min 55 s. La condition posée par Florentin n'est pas remplie, donc `.github/workflows/ci.yml` n'est pas modifié. La marge est presque nulle : la prochaine dizaine de fiches la dépassera sans doute.
+- La CI est d'abord restée sous vingt minutes, de peu : 19 min 56 s, 16 min 49 s et 19 min 55 s. Celle de `main` après la cinquième publication a dépassé la limite et a été annulée pendant l'étape des liens externes, tous les contrôles obligatoires étant réussis. Comme Florentin l'avait autorisé, `timeout-minutes` passe de 20 à 40 dans `.github/workflows/ci.yml`. Aucun contrôle n'est retiré.
 - Fiche 42 : second refus du cycle de reprise, donc brouillon. Le défaut existait avant les corrections de ce jour et n'avait été vu par aucune relecture. Je n'ai pas relancé un troisième tour.
 
 ## État final, 25 décembre 2026

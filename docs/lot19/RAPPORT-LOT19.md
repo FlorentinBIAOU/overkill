@@ -8,7 +8,7 @@
 - **Un brouillon** : la fiche 42, extraire les informations d'un CV.
 - Le lot prévoyait cinquante fiches. Une remplaçante a été écrite pour la fiche 4, qui a finalement été acceptée : le lot en compte donc cinquante et une.
 - Verdicts des fiches en ligne : **42 N0**, **0 N1**, **5 N2**, **3 N3**.
-- Cinq mises en ligne, chacune après un contrôle complet et une CI verts.
+- Cinq mises en ligne, chacune après un contrôle complet et une CI verts sur sa branche.
 
 ## Les fiches
 
@@ -170,14 +170,14 @@ La liste complète est dans `docs/lot19/ETAPES.md`. Les principales :
 - Chaque mise en ligne passe par une branche tirée de `main`, qui ne reçoit que les fiches acceptées, car le site affiche aussi les brouillons.
 - Une fiche reprise après deux refus a droit à un nouveau cycle, avec un relecteur neuf : une correction, puis un avis final.
 - Le statut des fiches ne passe à `published` que dans la branche de publication.
-- La limite de vingt minutes de la CI n'a pas été relevée : les passages de ce jour ont duré de 17 à 20 minutes, sans la dépasser.
+- La limite de la CI passe de vingt à quarante minutes, comme Florentin l'avait autorisé : celle de `main` a dépassé vingt minutes après la cinquième mise en ligne. Aucun contrôle n'est retiré.
 - Les agents n'ont pas pu lancer certains outils, faute d'autorisation : Betterleaks, ExifTool, robots-parser, trustbot, mailchecker, isbot, crawler-user-agents, ZXing-C++, gector-bert-fr, VADER-fr et TextBlob-fr. Rien n'a été contourné, et ces outils ne sont pas présentés comme essayés.
 - Des réponses d'agents jouant le rôle d'un modèle ont été écartées : ce n'est pas une mesure.
 
 ## À trancher, hors du lot
 
 1. **`gpt-4.1-mini`** : choisir le remplaçant avant le 14 janvier 2027.
-2. **CI** : 19 min 56 s pour une limite de vingt. Les liens externes prennent environ cinq minutes et grandissent avec le catalogue.
+2. **CI** : elle dure environ vingt minutes. L'étape des liens externes en prend cinq et grandit avec le catalogue.
 3. **Pastille de coût** : « modéré » et « élevé » restent en français sur les pages anglaises.
 4. **Images de partage périmées** : `extract-fields-from-invoice`, `parse-address-into-fields` et `mask-personal-data-in-chat` en anglais. Un `npm run share` commité suffit.
 5. **`mask-personal-data-in-chat`** : en JavaScript, « le 01/02/2026 14:30 » devient « le [phone]:30 ». Son test de durée échoue aussi parfois sur une machine chargée.
