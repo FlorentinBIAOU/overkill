@@ -257,7 +257,7 @@ export default {
   plainCost: {
     nul: 'Free',
     négligeable: 'Negligible cost',
-    faible: 'Inexpensive',
+    faible: 'Low cost',
     modéré: 'Moderate cost',
     élevé: 'High cost',
   },

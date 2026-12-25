@@ -52,7 +52,7 @@ Deux fiches proches de la limite ne changent pas :
 - `write-product-descriptions` reste « élevé » : environ 30 avec le petit produit du test, 60 à 70 avec une description et un dossier plus fournis.
 - `extract-the-latest-reply-from-an-email-thread` reste « modéré » : de 27 à 56 selon la longueur du fil.
 
-Les autres sont nettement « élevé », sauf `extract-amounts-and-currencies-from-text`, déjà « modéré ». L'exemple de la page d'accueil, qui reprend `mask-personal-data-in-chat`, passe aussi à « modéré ».
+Les autres restent « élevé », parfois de peu, sauf `extract-amounts-and-currencies-from-text`, déjà « modéré ». L'exemple de la page d'accueil, qui reprend `mask-personal-data-in-chat`, passe aussi à « modéré ».
 
 ## Trois défauts
 
