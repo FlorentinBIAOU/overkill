@@ -7,7 +7,7 @@
 | 1 | `check-a-package-suggested-by-an-ai` | O | en ligne | e9bfb53 | N0, lecture du registre : âge, versions, nom proche |
 | 2 | `find-hidden-text-in-a-document` | O | en ligne | 008262e | N0, page dessinée puis comparée à son texte |
 | 3 | `stop-an-ai-agent-running-a-destructive-command` | O | en ligne | 7ba42bf | N0, liste d'autorisés, options comprises, sans shell |
-| 4 | `replace-personal-data-before-a-model-call` | O | acceptée | 84fc1a8 | N2, jetons stables, noms repérés par un petit modèle hébergé ; reprise après deux refus, dernière correction acceptée par un relecteur neuf |
+| 4 | `replace-personal-data-before-a-model-call` | O | en ligne | 84fc1a8 | N2, jetons stables, noms repérés par un petit modèle hébergé ; reprise après deux refus, dernière correction acceptée par un relecteur neuf |
 | 5 | `cap-what-a-user-can-cost-in-ai-calls` | S | en ligne | 6aebffa | N0, réservation conditionnelle dans SQLite |
 | 6 | `detect-secrets-in-source-code` | S | en ligne | df8e9d6 | N0, formats publiés et noms de variables, tout l'historique |
 | 7 | `check-a-release-does-not-expose-source-code` | S | en ligne | 2900038 | N0, lecture de ce qui part vraiment, cartes de source ouvertes |
@@ -51,7 +51,7 @@
 | 45 | `fix-spelling-and-grammar` | O | en ligne | 970764b | N0, LanguageTool hébergé et liste de noms propres ; il signale, une personne choisit |
 | 46 | `write-alt-text-for-images` | O | en ligne | df3efb7 | N3, brouillon relu par une personne ; N0 trie d'abord les images d'après le balisage |
 | 47 | `gauge-the-sentiment-of-a-customer-review` | S | en ligne | de77c75 | N0 si l'avis porte une note en étoiles ; sans note, le code ne conclut jamais « positif » et renvoie à N1 ou N2 |
-| 48 | `personalise-a-mass-mailing` | S | acceptée | dc33046 | N0, gabarit à champs stricts et valeurs de repli ; reprise après deux refus : liste fermée des erreurs de tableur, acceptée par un relecteur neuf |
+| 48 | `personalise-a-mass-mailing` | S | en ligne | dc33046 | N0, gabarit à champs stricts et valeurs de repli ; reprise après deux refus : liste fermée des erreurs de tableur, acceptée par un relecteur neuf |
 | 49 | `anticipate-a-stock-shortage` | S | en ligne | 43e091e | N0, point de commande et stock de sécurité ; jours de rayon vide écartés de la demande |
 | 50 | `suggest-complementary-products` | S | en ligne | 28c663c | N0, achats conjoints avec minimum de commandes et lift ; rien plutôt qu'une suggestion au hasard |
 | 51 | `detect-copied-text-between-documents` | O | en ligne | 27ad6f3 | N0, suites de quatre mots indexées puis prolongées ; montre les passages, ni taux ni accusation ; remplaçante de la fiche 4 |
@@ -107,6 +107,8 @@
 - Relecture de l'accélération (`4450fed`) : six fiches acceptées, aucune sortie changée. Deux écarts anciens entre Python et JavaScript notés, sans refus et non corrigés : un emoji à la limite de quarante caractères (fiche 16), une espace insécable ou certains YAML (fiche 32).
 - Fiche 48 : le relecteur neuf note, sans refus, que « Chargement... », état passager de Google Sheets en français, part sans avertissement alors que « Loading... » est retenu. Je n'ai pas retouché une fiche acceptée pour un cas rare : à reprendre à la prochaine révision.
 - Fiche 42 : la reprise demandée le 25 décembre compte comme un cycle normal, comme pour les fiches 4, 17 et 23 : un premier refus, une correction, puis un autre relecteur neuf. Un second refus la laisse en brouillon.
+- Cinquième publication, premier contrôle complet rouge en local sur le seul test de durée ancien de `mask-personal-data-in-chat` (`n0.test.js`, essai 29), déjà noté. Test non modifié, contrôle relancé en entier.
+- La CI est restée sous vingt minutes, mais de peu : 19 min 56 s, 16 min 49 s et 19 min 55 s. La condition posée par Florentin n'est pas remplie, donc `.github/workflows/ci.yml` n'est pas modifié. La marge est presque nulle : la prochaine dizaine de fiches la dépassera sans doute.
 
 ## Pause du 23 décembre 2026, à la demande de Florentin
 
