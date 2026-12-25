@@ -20,13 +20,13 @@
 | 14 | `spot-a-domain-name-imitating-yours` | S | en ligne | 62afbd0 | N0, comparaison après rabattement des sosies |
 | 15 | `know-which-ai-bots-your-site-lets-in` | S | en ligne | cf80f2f | N0, RFC 9309 et table datée de vingt robots |
 | 16 | `spot-an-instruction-trying-to-hijack-an-ai` | O | en ligne | 033efd3 | N2, petit classifieur hébergé, français et anglais |
-| 17 | `detect-scam-links-in-messages` | S | acceptée | f6f642f | N0, liste de blocage et signaux lus dans le lien ; reprise après deux refus, acceptée par un relecteur neuf |
+| 17 | `detect-scam-links-in-messages` | S | en ligne | f6f642f | N0, liste de blocage et signaux lus dans le lien ; reprise après deux refus, acceptée par un relecteur neuf |
 | 18 | `find-personal-data-in-a-spreadsheet` | S | en ligne | 4e7ed0b | N2, règles par colonne, puis Presidio hébergé pour les noms |
 | 19 | `block-abusive-login-attempts` | S | en ligne | b4a0173 | N0, trois compteurs, vérification sans blocage du compte |
 | 20 | `check-a-bot-is-who-it-claims-to-be` | S | en ligne | 6d65b92 | N0, DNS inverse puis direct, listes d'adresses publiées |
 | 21 | `limit-the-files-an-ai-agent-can-read` | S | en ligne | 031113a | N0, chemin résolu puis comparé au dossier autorisé |
 | 22 | `limit-the-addresses-an-ai-agent-can-call` | O | en ligne | 98def21 | N0, liste d'hôtes, adresses publiques, connexion à l'adresse contrôlée |
-| 23 | `stop-an-ai-agent-going-in-circles` | S | acceptée | 6b1c14b | N0, appels et résultats répétés, cycles courts, plafond ; reprise après deux refus, acceptée par un relecteur neuf |
+| 23 | `stop-an-ai-agent-going-in-circles` | S | en ligne | 6b1c14b | N0, appels et résultats répétés, cycles courts, plafond ; reprise après deux refus, acceptée par un relecteur neuf |
 | 24 | `display-an-ai-answer-without-running-it` | S | en ligne | 2d3eb70 | N0, liste fermée de balises et d'hôtes, assainisseur établi |
 | 25 | `avoid-paying-twice-for-the-same-ai-question` | O | en ligne | 4b02890 | N0, clé exacte sur la demande entière, par utilisateur |
 | 26 | `route-a-request-to-the-smallest-model-that-can-handle-it` | O | en ligne | 7ba7855 | N0, table tâche → modèle mesurée sur des réponses notées |
@@ -40,21 +40,21 @@
 | 34 | `turn-a-question-into-a-database-query` | O | en ligne | 4586941 | N3, questions prévues, puis requête écrite par un modèle et contrôlée |
 | 35 | `screen-uploaded-files-for-malware` | S | en ligne | 8b55ec0 | N0, macros et archives piégées refusées, puis ClamAV |
 | 36 | `block-disposable-email-addresses` | S | en ligne | b5882f4 | N0, liste publique datée, sous-domaines, alias épargnés |
-| 37 | `detect-fraudulent-payment-attempts` | O | acceptée | 625d9c3 | N0, quatre comptes sur la dernière heure, qui demandent une vérification |
+| 37 | `detect-fraudulent-payment-attempts` | O | en ligne | 625d9c3 | N0, quatre comptes sur la dernière heure, qui demandent une vérification |
 | 38 | `blur-faces-in-photos` | O | en ligne | 13d78e0 | N2, YuNet hébergé, puis aplat noir |
-| 39 | `filter-out-bot-traffic-from-logs` | S | acceptée | 615ad23 | N0, noms déclarés puis conduites, pour une statistique juste |
-| 40 | `transcribe-a-meeting-recording` | O | acceptée | 205e643 | N2, whisper.cpp hébergé avec détection de voix ; N0 lit d'abord la transcription de l'outil de réunion |
-| 41 | `answer-questions-from-an-internal-knowledge-base` | O | acceptée | c10f64f | N3, réponse rédigée puis citations et nombres vérifiés par le code ; N0 (BM25, droits avant classement) à construire d'abord |
+| 39 | `filter-out-bot-traffic-from-logs` | S | en ligne | 615ad23 | N0, noms déclarés puis conduites, pour une statistique juste |
+| 40 | `transcribe-a-meeting-recording` | O | en ligne | 205e643 | N2, whisper.cpp hébergé avec détection de voix ; N0 lit d'abord la transcription de l'outil de réunion |
+| 41 | `answer-questions-from-an-internal-knowledge-base` | O | en ligne | c10f64f | N3, réponse rédigée puis citations et nombres vérifiés par le code ; N0 (BM25, droits avant classement) à construire d'abord |
 | 42 | `extract-structured-data-from-a-resume` | O | brouillon | 6c9bf95 | N0, coordonnées par motif et texte rangé sous ses titres ; deux refus : sur un CV en deux colonnes où trois employeurs sont imprimés comme des titres, « EXPÉRIENCE » et « FORMATION » ne sont plus reconnues et les postes se mêlent à la colonne voisine. Piste dans l'avis |
-| 43 | `reconcile-a-bank-statement-with-a-ledger` | S | acceptée | 5f41214 | N0, centimes exacts, fenêtre de dates, référence citée ; groupes proposés, ambiguïtés signalées |
-| 44 | `read-a-barcode-from-a-photo` | S | acceptée | e00c2af | N0, lignes de balayage EAN-13 et clé de contrôle ; ZXing-C++ cité, non exécuté |
-| 45 | `fix-spelling-and-grammar` | O | acceptée | 970764b | N0, LanguageTool hébergé et liste de noms propres ; il signale, une personne choisit |
-| 46 | `write-alt-text-for-images` | O | acceptée | df3efb7 | N3, brouillon relu par une personne ; N0 trie d'abord les images d'après le balisage |
-| 47 | `gauge-the-sentiment-of-a-customer-review` | S | acceptée | de77c75 | N0 si l'avis porte une note en étoiles ; sans note, le code ne conclut jamais « positif » et renvoie à N1 ou N2 |
+| 43 | `reconcile-a-bank-statement-with-a-ledger` | S | en ligne | 5f41214 | N0, centimes exacts, fenêtre de dates, référence citée ; groupes proposés, ambiguïtés signalées |
+| 44 | `read-a-barcode-from-a-photo` | S | en ligne | e00c2af | N0, lignes de balayage EAN-13 et clé de contrôle ; ZXing-C++ cité, non exécuté |
+| 45 | `fix-spelling-and-grammar` | O | en ligne | 970764b | N0, LanguageTool hébergé et liste de noms propres ; il signale, une personne choisit |
+| 46 | `write-alt-text-for-images` | O | en ligne | df3efb7 | N3, brouillon relu par une personne ; N0 trie d'abord les images d'après le balisage |
+| 47 | `gauge-the-sentiment-of-a-customer-review` | S | en ligne | de77c75 | N0 si l'avis porte une note en étoiles ; sans note, le code ne conclut jamais « positif » et renvoie à N1 ou N2 |
 | 48 | `personalise-a-mass-mailing` | S | acceptée | dc33046 | N0, gabarit à champs stricts et valeurs de repli ; reprise après deux refus : liste fermée des erreurs de tableur, acceptée par un relecteur neuf |
-| 49 | `anticipate-a-stock-shortage` | S | acceptée | 43e091e | N0, point de commande et stock de sécurité ; jours de rayon vide écartés de la demande |
-| 50 | `suggest-complementary-products` | S | acceptée | 28c663c | N0, achats conjoints avec minimum de commandes et lift ; rien plutôt qu'une suggestion au hasard |
-| 51 | `detect-copied-text-between-documents` | O | acceptée | 27ad6f3 | N0, suites de quatre mots indexées puis prolongées ; montre les passages, ni taux ni accusation ; remplaçante de la fiche 4 |
+| 49 | `anticipate-a-stock-shortage` | S | en ligne | 43e091e | N0, point de commande et stock de sécurité ; jours de rayon vide écartés de la demande |
+| 50 | `suggest-complementary-products` | S | en ligne | 28c663c | N0, achats conjoints avec minimum de commandes et lift ; rien plutôt qu'une suggestion au hasard |
+| 51 | `detect-copied-text-between-documents` | O | en ligne | 27ad6f3 | N0, suites de quatre mots indexées puis prolongées ; montre les passages, ni taux ni accusation ; remplaçante de la fiche 4 |
 
 ## Décisions prises seul
 
