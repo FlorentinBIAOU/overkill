@@ -1,4 +1,4 @@
-REFUSÉE
+ACCEPTÉE
 
 ## Motifs
 
@@ -75,3 +75,33 @@ Correction possible : une liste fermée des erreurs connues, françaises et angl
 ### Remarques, sans refus
 
 - Dans `href="tel:{{téléphone}}"`, « +33612345678 » devient `tel:%2B33612345678`, alors que la forme normale d'un numéro international garde le « + ». Avant la correction il était intact. L'effet sur un téléphone n'a pas été essayé ; à corriger dans le même passage.
+
+## Relecture par un relecteur neuf, 25 décembre 2026
+
+ACCEPTÉE
+
+Lu à `dc33046`, comparé à son parent. Le motif restant est levé, et les motifs des deux premiers avis le restent.
+
+### Exécuté
+
+- `node scripts/test-snippets.mjs personalise-a-mass-mailing` : vert, Python et JavaScript.
+- 1 029 appels de mon choix, ancienne et nouvelle version, Python 3.13 et Node 22 : aucun écart entre langages. 237 appels changent entre les versions, tous lus : valeurs à dièse, `#FMT`, `Loading...`, formes hors liste, `#BLOQUÃ‰!` et « + » d'un numéro.
+- check-figures, check-longueur-rupture, check-raisons, check-chiffres-tenus, check-marquages, check-egress : verts.
+- Zone d'essai : les trois cas dans les deux langues, sorties conformes aux libellés, plus un tableau avec `#ORD_1042` (prêt), `#NOM?` et `#VALEUR!` (retenus).
+- Latence en Python : environ 0,005 ms pour un message court, 0,14 ms pour 50 000 caractères et 75 liens tel:. Valeurs hostiles de 50 000 caractères : 2 ms au plus.
+
+### Vérifié
+
+- **Valeurs à dièse.** `#CMD_2026_001`, `#ORD_1042`, `#NOEL2026!`, `#REF_12`, `#REF12!`, `#NUM_1`, `#BLACKFRIDAY!`, `#CHAMPION!`, `#Merci !`, `#2026_01` et une quarantaine d'autres partent telles quelles, avec et sans repli.
+- **Erreurs de tableur.** Toutes les entrées de la liste sont retenues, en ville comme en prénom, avec espace ordinaire, insécable ou fine avant « ! », et « É » décomposé.
+- **Sources.** Pages Microsoft (TYPE.ERREUR, ERROR.TYPE, corrections d'erreurs, Python dans Excel, ExternalErrorCellValue), aide et traductions françaises de LibreOffice, ErrorType de Google, RFC 3966, Mustache et Jinja ouvertes : les libellés cités y figurent. `#ERREUR!` n'a pas de source officielle, le relevé le dit.
+- **Lien tel: et sms:.** Le « + » est gardé dans le numéro, avec ou sans guillemets, et reste encodé dans `?body=`, `&body=`, `mailto:`, un paramètre ou un chemin web. Guillemets, chevrons, « & », « ? », « # » et saut de ligne restent encodés dans le numéro : aucune sortie d'attribut, aucun paramètre ajouté.
+- **Anciens motifs.** `LÅ“titia`, `CÅ“ur`, `NicolÃ` retenus ; Lœtitia, Nicolà, JOÃO, Nguyễn prêts ; « Dupont & Fils » encodé dans un lien ; triple accolade refusée.
+- **Langues.** Page, docstrings anglaises et `doc.fr.yaml` disent la même chose.
+
+### Remarques, sans refus
+
+- **« Chargement... » n'est pas dans la liste, alors que « Loading... » y est.** ville = `Chargement...` donne « à Chargement.... », prêt, sans avertissement, comme avant la correction. L'aide française de Google (https://support.google.com/docs/answer/3093340?hl=fr) dit que le message « Chargement » peut s'afficher dans une cellule IMPORTRANGE. Pas un refus : c'est un état passager d'import, rare dans une liste d'envoi, et je n'ai pas pu établir le texte exact qu'un export contiendrait. Mais ni la page ni le relevé ne le disent. Piste : ajouter `chargement` suivi de trois points, et le caractère « … » pour les deux langues (`Loading…` passe aussi), avec « Chargement » seul en témoin.
+- `#Python!` ou `#Champ!` seuls dans une case sont retenus : dit au relevé, rare et visible dans « held ».
+- `#EXTERNE!` passe : aucune source trouvée de mon côté non plus, limite écrite au relevé.
+- Le numéro dans un lien n'a pas été essayé sur un téléphone.

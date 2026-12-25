@@ -12,7 +12,9 @@ documents, et la fiche dit qu'aucun niveau n'a été mesuré sur de vrais CV.
 | 3 | N0 name, docstring | coordonnées, rubriques, tabulation | démontrée | le cas ordinaire ; une barre latérale se lit à part |
 | 4 | N0 docstring | un titre centré n'ouvre pas de colonne | démontrée | un titre centré n'ouvre pas de colonne |
 | 5 | N0 docstring | genre `mixed` ; titre maison reconnu à son allure ; postes imprimés comme les titres | démontrée | trois tests à ces noms |
-| 5b | N0 docstring | un mot connu dans une autre allure n'est pas un titre ; un vrai titre imprimé comme le texte est manqué ; sans allure propre, seuls les mots comptent, sauf puce | démontrée | un mot d'une liste… ; limite : un vrai titre imprimé comme le texte… ; un CV court d'une seule police ; un CV aux titres en capitales |
+| 5b | N0 docstring | un mot connu imprimé comme le texte n'est pas un titre, un vrai titre non plus ; sans allure qui se détache, seuls les mots comptent, sauf puce | démontrée | un mot d'une liste… ; limite : un vrai titre imprimé comme le texte… ; limite : sans allure qui se détache… ; un CV court d'une seule police |
+| 5d | N0 docstring | chaque poste imprimé comme les titres ouvre sa rubrique, quel qu'en soit le nombre ; « Projets » en gras aussi | démontrée | une barre latérale tient quel que soit le nombre d'employeurs ; un titre maison après six employeurs… |
+| 5e | N0 docstring | « SAP », « POWER BI » ; titre isolé manqué ; deux mots connus dans une liste d'un corps à part ; date décalée | démontrée | un sigle en capitales… ; trois tests « limite » à ces noms |
 | 5c | N0 docstring | des lettres espacées gardent leurs espaces en JavaScript | constatée sur un PDF de Chromium, pas de test | — |
 | 6 | N0 docstring | `assumed_region` ; rubrique de chaque contact ; `to_check` | démontrée | un numéro sans indicatif… ; un contact dit sa rubrique ; ce qui ressemble à un contact… ; un numéro non lu est signalé, quoi que porte la ligne |
 | 6b | N0 docstring | une date n'est jamais un numéro ; « ISO 9001 2015 » l'est en Tunisie ; « 12 000 000 » en Autriche, en JavaScript seulement | démontrée | une période n'est jamais un numéro ; un vrai numéro reste lu près d'une année ; limite : un autre nombre… |
@@ -78,6 +80,37 @@ connu a une allure à lui, les autres, imprimés comme le texte, sont manqués e
 Python et JavaScript rendent la même chose, à l'exception des titres aux lettres espacées. Le test
 des postes imprimés comme les titres a reçu une ligne de texte de plus : sur six lignes, aucune allure
 n'était majoritaire.
+
+## Correction après la seconde lecture
+
+Cause confirmée : une allure partagée par plus de postes que de titres faisait perdre leur genre aux
+titres. Les deux cas de l'avis, écrits d'abord en tests dans les deux langages, échouaient.
+
+La piste de l'avis, appliquée seule, règle ces deux cas mais ne suffit pas. Un mot connu dans une liste
+de barre latérale, imprimée d'un corps un peu différent, ouvrait de nouveau une rubrique ; un titre
+maison imprimé comme six postes était versé sans bruit dans la rubrique du dessus. Règle retenue :
+l'allure du texte est cherchée parmi celles qui ont le plus de lettres ou de lignes ; toute autre allure
+portée par un mot connu est une allure de titre, sauf si autant de titres d'un corps voisin sont
+au-dessus d'elle sur la même verticale. Les postes ouvrent chacun leur rubrique, toujours.
+
+CV fabriqués par un générateur à graine fixe, sortie attendue écrite à la construction : une et deux
+colonnes, barre à gauche et à droite, capitales ou non, gras ou non, un à six employeurs, corps
+différents, français et anglais, `\r\n` pour un sur huit, un mot connu glissé dans les compétences.
+
+| Lot | Nombre | Justes avant | Justes après | Colonnes mélangées avant | après |
+|---|---|---|---|---|---|
+| ordinaires | 1200 | 898 | 1200 | 103 | 0 |
+| retors : diplômes en gras, titre maison, titres de corps inégaux, « Projets : » en gras | 2400 | 1528 | 2092 | 199 | 0 |
+| imprimés par Chromium, quatre polices | 24 | 10 | 23 | 6 | 0 |
+
+Aucun CV juste avant n'est faux après. Python et JavaScript : aucun écart sur les CV fabriqués, contre
+114 avant (l'ordre des colonnes à longueur égale). Sur les CV de Chromium, un écart trouvé et corrigé : en
+JavaScript, une date posée un peu plus haut que son poste se rattachait à une ligne de la barre. Le compteur tient pour juste un poste rendu en
+rubrique ou en ligne.
+
+Erreurs restantes, toutes dites dans la docstring : « Projets : » en gras ouvre une rubrique (presque
+toutes) ; un titre isolé à l'allure des postes ; un titre maison quand aucune allure ne se détache ;
+une liste d'un corps à part qui contient deux mots connus ; une date décalée de plus de trois points.
 
 ## Latence mesurée
 
