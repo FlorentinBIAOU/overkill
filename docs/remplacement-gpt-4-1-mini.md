@@ -58,8 +58,12 @@ Les autres restent « élevé », parfois de peu, sauf `extract-amounts-and-curr
 
 1. **`mask-personal-data-in-chat`** : « le 01/02/2026 14:30 » reste intact. Le défaut touchait aussi l'extrait Python ; les deux sont corrigés, avec un test chacun. Sans heure derrière la date, « 01/02/2026 14 » reste masqué : mieux vaut masquer à tort que laisser passer un numéro. Restent masquées à tort, comme avant : « 14.30 », « 14 heures », une date écrite avec des espaces, et une date placée juste après une heure en « :00 ».
 2. **Pastille de coût sur les pages anglaises** : « négligeable », « modéré » et « élevé » deviennent « Negligible cost », « Moderate cost » et « High cost », les mots de la page de méthode. Des libellés existaient, mais leur clé était écrite sans accent. Les pages françaises ne changent pas : elles affichent toujours « modéré » et « élevé », alors que des libellés « Coûteux » et « Cher » avaient été prévus.
-3. **Images de partage** : à refaire en dernier.
+3. **Images de partage** : refaites en dernier. Neuf fichiers étaient périmés, pour trois fiches : `extract-fields-from-invoice`, `parse-address-into-fields` et, en anglais, `mask-personal-data-in-chat`.
+
+## Relecture
+
+Un relecteur neuf a d'abord refusé : le tarif de sortie augmente lui aussi au-delà de 272 000 jetons, et l'extrait n'en disait rien. Il a accepté après correction. Il a retiré `reasoning_effort` des 48 extraits, un par un : le test échoue 48 fois sur 48. Pour le masquage, 60 000 textes tirés au hasard donnent le même résultat en Python et en JavaScript.
 
 ## Prochaine étape
 
-Relecture par un relecteur neuf, contrôle complet, images de partage, puis fusion si tout est vert.
+Contrôle complet et CI de la branche, puis fusion si tout est vert, CI de `main` et ouverture des pages en ligne.
