@@ -10,7 +10,7 @@ Mission du 25 décembre 2026, branche `remplacer-gpt-4-1-mini`. OpenAI arrête `
 |---|---|
 | [Fiche de Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) | Effort de raisonnement : `none`, `low`, `medium` (par défaut), `high`, `xhigh`, `max`. Chat Completions accepté, texte et image en entrée. 922 000 jetons en entrée au plus, 128 000 en sortie. |
 | [Guide de GPT-6](https://developers.openai.com/api/docs/guides/latest-model/gpt-6-astra) | « When reasoning effort is not `none`, remove `temperature`, `top_p`, and `top_logprobs`. » |
-| [Tarifs](https://developers.openai.com/api/docs/pricing) | Luna coûte quatre fois moins que l'ancien modèle en entrée, et un peu plus de trois fois moins en sortie. Au-delà de 272 000 jetons en entrée, la requête entière est facturée deux fois le tarif d'entrée. |
+| [Tarifs](https://developers.openai.com/api/docs/pricing) | Luna coûte quatre fois moins que l'ancien modèle en entrée, et un peu plus de trois fois moins en sortie. Au-delà de 272 000 jetons en entrée, la requête entière passe à un tarif plus élevé : deux fois pour l'entrée, une fois et demie pour la sortie. |
 
 Il faut donc envoyer `reasoning_effort="none"` pour garder `temperature`. OpenAI n'écrit pas mot pour mot que Luna accepte `temperature` avec `none` : la phrase du guide le laisse entendre, seul un appel réel le confirmera.
 
@@ -21,7 +21,8 @@ Il faut donc envoyer `reasoning_effort="none"` pour garder `temperature`. OpenAI
 - **24 fiches de `main`** : nouvel identifiant et `reasoning_effort` dans les extraits Python et JavaScript. Chaque test de l'adaptateur vérifie maintenant ce paramètre.
 - **Fiche 42 (CV)** : même changement sur `lot19-cinquante-fiches`. Elle reste en brouillon.
 - **`summarise-a-long-document`** : le plafond passe de 1 000 000 à 900 000 caractères, car Luna accepte moins de jetons en entrée. L'ancien commentaire affirmait qu'un jeton couvre toujours au moins un caractère ; c'est faux pour les emoji, la phrase est corrigée.
-- **`turn-a-question-into-a-database-query`** : la source disait que le modèle d'exemple ne figurait pas au banc d'essai BIRD Mini-Dev. Luna y figure, avec 54 % de réponses justes. La fiche le dit.
+- **`turn-a-question-into-a-database-query`** : la source disait que le modèle d'exemple ne figurait pas au banc d'essai BIRD Mini-Dev. Luna y figure, avec 54 % de réponses justes. La fiche le dit. La source ne précise pas l'effort de raisonnement utilisé : avec `none`, le résultat peut être différent.
+- **Images** : OpenAI ne publie pas encore les règles de taille propres à Luna. Celles de `gpt-5.6-luna` refuseraient une page A4 numérisée à 600 points par pouce, que l'ancien modèle réduisait. À vérifier lors du premier appel réel.
 - **`answer-questions-from-an-internal-knowledge-base`** : la source sur l'arrêt est retirée.
 - **Les 5 fiches de verdict N3** citent le guide d'OpenAI qui justifie `reasoning_effort`.
 - **Latences** : inchangées. Ce sont des classes (« ~1 s », « >1 s »), et OpenAI ne publie pas de durée pour Luna.
@@ -46,12 +47,17 @@ La charte définit « modéré » comme la dizaine d'euros par million d'appels,
 | `extract-product-data-from-a-shop-page` | modéré | élevé | 90 à 170 : la page envoyée fait jusqu'à 6 000 caractères ; la pastille était déjà trop basse |
 | `extract-structured-data-from-a-resume` (brouillon) | modéré | élevé | environ 150, même raison |
 
-Les autres ne changent pas. L'exemple de la page d'accueil, qui reprend `mask-personal-data-in-chat`, passe aussi à « modéré ».
+Deux fiches proches de la limite ne changent pas :
+
+- `write-product-descriptions` reste « élevé » : environ 30 avec le petit produit du test, 60 à 70 avec une description et un dossier plus fournis.
+- `extract-the-latest-reply-from-an-email-thread` reste « modéré » : de 27 à 56 selon la longueur du fil.
+
+Les autres sont nettement « élevé », sauf `extract-amounts-and-currencies-from-text`, déjà « modéré ». L'exemple de la page d'accueil, qui reprend `mask-personal-data-in-chat`, passe aussi à « modéré ».
 
 ## Trois défauts
 
-1. **`mask-personal-data-in-chat`** : « le 01/02/2026 14:30 » reste intact. Le défaut touchait aussi l'extrait Python ; les deux sont corrigés, avec un test chacun. Sans heure derrière la date, « 01/02/2026 14 » reste masqué : mieux vaut masquer à tort que laisser passer un numéro.
-2. **Pastille de coût sur les pages anglaises** : « négligeable », « modéré » et « élevé » deviennent « Almost free », « Costly » et « Expensive ». Les libellés existaient, mais leur clé était écrite sans accent. Les pages françaises ne changent pas : elles affichent toujours « modéré » et « élevé », alors que des libellés « Coûteux » et « Cher » avaient été prévus.
+1. **`mask-personal-data-in-chat`** : « le 01/02/2026 14:30 » reste intact. Le défaut touchait aussi l'extrait Python ; les deux sont corrigés, avec un test chacun. Sans heure derrière la date, « 01/02/2026 14 » reste masqué : mieux vaut masquer à tort que laisser passer un numéro. Restent masquées à tort, comme avant : « 14.30 », « 14 heures », une date écrite avec des espaces, et une date placée juste après une heure en « :00 ».
+2. **Pastille de coût sur les pages anglaises** : « négligeable », « modéré » et « élevé » deviennent « Negligible cost », « Moderate cost » et « High cost », les mots de la page de méthode. Des libellés existaient, mais leur clé était écrite sans accent. Les pages françaises ne changent pas : elles affichent toujours « modéré » et « élevé », alors que des libellés « Coûteux » et « Cher » avaient été prévus.
 3. **Images de partage** : à refaire en dernier.
 
 ## Prochaine étape

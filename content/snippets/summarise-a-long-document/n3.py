@@ -38,9 +38,10 @@ PROMPT = (
 # several characters. Emoji and rare scripts can take several tokens each: a
 # document full of them can pass here and still be refused by the provider.
 # It is not a cost ceiling: above 272,000 input tokens, that model bills the
-# whole request at twice its input rate. Pass `max_characters` to set what one
-# call may cost you — the report of fifty pages this entry is about is a few
-# hundred thousand characters, and goes in one call either way.
+# whole request at higher rates, twice for input and one and a half times for
+# output. Pass `max_characters` to set what one call may cost you — the report
+# of fifty pages this entry is about is a few hundred thousand characters, and
+# goes in one call either way.
 MAX_CHARACTERS = 900_000
 
 # The provider named here is an example, not a recommendation: the reasoning
