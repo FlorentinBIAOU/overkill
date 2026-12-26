@@ -66,6 +66,14 @@ Un relecteur neuf a d'abord refusé : le tarif de sortie augmente lui aussi au-d
 
 **Test de durée.** Un test ancien de `mask-personal-data-in-chat` (JavaScript) échouait parfois, en local et une fois sur la CI de cette branche. Il chronomètre maintenant le meilleur de cinq essais au lieu d'un seul. Les deux seuils n'ont pas bougé. Sur cent lancements : un échec avant, aucun après.
 
-## Prochaine étape
+## État final
 
-Contrôle complet et CI de la branche, puis fusion si tout est vert, CI de `main` et ouverture des pages en ligne.
+- Contrôle complet en local : réussi. CI de la branche (`ee166fb`) : verte. Fusion dans `main` : `2008c55`, CI verte en 22 min 53 s.
+- En ligne : les 24 fiches ouvertes en français et en anglais, soit 48 pages. Toutes affichent `gpt-6-luna` et `reasoning_effort`, aucune ne garde l'ancien modèle ni un coût en français sur une page anglaise. Les neuf images servies sont les nouvelles.
+- La fiche 42 est corrigée sur `lot19-cinquante-fiches` (`4c34357`) et n'est pas publiée.
+
+## À décider
+
+1. Essayer un appel réel à Luna avec `temperature` et `reasoning_effort="none"`, avant le 14 janvier 2027 si possible.
+2. Garder ou non Luna comme exemple dans `turn-a-question-into-a-database-query` : 54 % de réponses justes sur BIRD, contre 88 % pour GPT-6.1 Sol.
+3. Sur les pages françaises, garder « modéré » et « élevé », ou afficher « Coûteux » et « Cher » comme prévu à l'origine.
