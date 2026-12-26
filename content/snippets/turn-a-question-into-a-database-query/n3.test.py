@@ -197,7 +197,7 @@ def test_la_demande_porte_le_schema_et_aucune_ligne(run):
     client = reponse(JUSTE)
     ask(QUESTION, SCHEMA, run, today="2026-12-22", client=client, dialect="SQLite")
     demande = client.last_request
-    assert demande == {"prompt": build_prompt(QUESTION, SCHEMA, "SQLite", "2026-12-22"), "temperature": 0}
+    assert demande == {"prompt": build_prompt(QUESTION, SCHEMA, "SQLite", "2026-12-22")}
     assert json.dumps(SCHEMA, ensure_ascii=False) in demande["prompt"]
     assert "Today is 2026-12-22." in demande["prompt"]
     assert "Write AS before every alias." in demande["prompt"]
@@ -285,8 +285,9 @@ def test_production_une_requete_au_plafond_se_controle_vite():
 def test_production_l_adaptateur_appelle_la_surface_du_vrai_kit(run):
     sdk = FakeSDK(content=JUSTE)
     assert ask(QUESTION, SCHEMA, run, today="2026-12-22", client=ProviderClient(sdk=sdk))["rows"] == [(230, 8)]
+    assert MODEL == "gpt-6.1-sol"
     assert sdk.last_request == {
-        "endpoint": "chat.completions", "model": MODEL, "temperature": 0, "reasoning_effort": "none",
+        "endpoint": "chat.completions", "model": MODEL, "reasoning_effort": "medium",  # et aucune température : le modèle la refuse
         "messages": [{"role": "user", "content": build_prompt(QUESTION, SCHEMA, "SQLite", "2026-12-22")}]}
 
 

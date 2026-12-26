@@ -40,7 +40,7 @@ model: it can quote a value from your rows.
 import json
 import re
 
-MODEL = "gpt-6-luna"  # an example id: any general-purpose model API works here
+MODEL = "gpt-6.1-sol"  # an example id: any general-purpose model API works here
 MAX_LENGTH = 500  # characters in a question
 MAX_ANSWER = 10_000  # characters in the model's answer
 MAX_ROWS = 200
@@ -71,12 +71,11 @@ class ProviderClient:
             sdk = OpenAI()
         self.sdk, self.model = sdk, model
 
-    def complete(self, *, prompt, temperature):
+    def complete(self, *, prompt):
         response = self.sdk.chat.completions.create(
             model=self.model,
             messages=[{"role": "user", "content": prompt}],
-            temperature=temperature,
-            reasoning_effort="none",  # while it reasons, this model refuses a temperature
+            reasoning_effort="medium",  # this model always reasons, so it takes no temperature
         )
         return response.choices[0].message.content
 
@@ -123,7 +122,7 @@ def ask(question, schema, run, *, today, client=None, dialect="SQLite"):
     if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", str(today)):
         raise ValueError("today is a date such as 2026-12-22")
     prompt = build_prompt(question.strip(), schema, dialect, today)
-    answer = (client or ProviderClient()).complete(prompt=prompt, temperature=0)
+    answer = (client or ProviderClient()).complete(prompt=prompt)
     if not isinstance(answer, str) or len(answer) > MAX_ANSWER:
         raise RefusedAnswer("no text, or too much of it")
     fenced = re.fullmatch(r"```\w*[ \t]*\r?\n(.*)```", answer.strip(), re.DOTALL)  # any language label

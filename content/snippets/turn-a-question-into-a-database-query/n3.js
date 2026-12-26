@@ -37,7 +37,7 @@
  * model: it can quote a value from your rows.
  */
 
-export const MODEL = 'gpt-6-luna'; // an example id: any general-purpose model API works here
+export const MODEL = 'gpt-6.1-sol'; // an example id: any general-purpose model API works here
 export const MAX_LENGTH = 500; // characters in a question
 export const MAX_ANSWER = 10_000; // characters in the model's answer
 export const MAX_ROWS = 200;
@@ -63,12 +63,11 @@ export async function providerClient(sdk, model = MODEL) {
     sdk = new OpenAI();
   }
   return {
-    async complete({ prompt, temperature }) {
+    async complete({ prompt }) {
       const response = await sdk.chat.completions.create({
         model,
         messages: [{ role: 'user', content: prompt }],
-        temperature,
-        reasoning_effort: 'none', // while it reasons, this model refuses a temperature
+        reasoning_effort: 'medium', // this model always reasons, so it takes no temperature
       });
       return response.choices[0].message.content;
     },
@@ -116,7 +115,7 @@ export async function ask(question, schema, run, { today, client, dialect = 'SQL
   }
   if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(today)) throw new RangeError('today is a date such as 2026-12-22');
   const prompt = buildPrompt(question.trim(), schema, dialect, today);
-  const answer = await (client ?? (await providerClient())).complete({ prompt, temperature: 0 });
+  const answer = await (client ?? (await providerClient())).complete({ prompt });
   if (typeof answer !== 'string' || answer.length > MAX_ANSWER) throw new RefusedAnswer('no text, or too much of it');
   const fenced = /^```[\p{L}\p{N}_]*[ \t]*\r?\n([\s\S]*)```$/u.exec(answer.trim());
   const sql = (fenced ? fenced[1] : answer).trim().replace(/;$/, '');

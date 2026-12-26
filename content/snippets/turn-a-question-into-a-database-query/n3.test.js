@@ -180,7 +180,7 @@ test('la demande porte le schéma et aucune ligne', async () => {
   await ask(QUESTION, SCHEMA, run, { today: AUJOURDHUI, client });
   const demande = client.lastRequest;
   assert.equal(demande.prompt, buildPrompt(QUESTION, SCHEMA, 'SQLite', '2026-12-22'));
-  assert.equal(demande.temperature, 0);
+  assert.deepEqual(Object.keys(demande), ['prompt']);
   assert.ok(demande.prompt.includes(JSON.stringify(SCHEMA)));
   assert.ok(demande.prompt.includes('Today is 2026-12-22.'));
   assert.ok(demande.prompt.includes('Write AS before every alias.'));
@@ -265,12 +265,12 @@ test("production : l'adaptateur appelle la surface du vrai kit", async () => {
   const sdk = new FakeSDK({ content: JUSTE });
   const client = await providerClient(sdk);
   assert.deepEqual((await ask(QUESTION, SCHEMA, run, { today: AUJOURDHUI, client })).rows, [[230, 8]]);
+  assert.equal(MODEL, 'gpt-6.1-sol');
   assert.deepEqual(sdk.lastRequest, {
     endpoint: 'chat.completions',
     model: MODEL,
     messages: [{ role: 'user', content: buildPrompt(QUESTION, SCHEMA, 'SQLite', '2026-12-22') }],
-    temperature: 0,
-    reasoning_effort: 'none',
+    reasoning_effort: 'medium', // et aucune température : le modèle la refuse
   });
 });
 
