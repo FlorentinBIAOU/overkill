@@ -80,7 +80,7 @@ Un relecteur neuf a d'abord refusé : le tarif de sortie augmente lui aussi au-d
 
 - **`turn-a-question-into-a-database-query` passe à `gpt-6.1-sol`** : 88 % sur BIRD Mini-Dev (SQLite), contre 54 % pour Luna. La page ne dit pas avec quel effort de raisonnement.
 - **Réglages** : ce modèle refuse `none` et raisonne toujours ; il ne faut donc plus envoyer `temperature`. L'extrait envoie `reasoning_effort="medium"`, la valeur par défaut d'OpenAI, écrite pour qu'on puisse la changer.
-- **Coût** : vingt fois le tarif de Luna, en entrée comme en sortie, plus les jetons de raisonnement, facturés en sortie. Plusieurs milliers d'euros par million de questions : la pastille reste « élevé », la plus haute de la charte.
+- **Coût** : vingt fois le tarif de Luna, en entrée comme en sortie, plus les jetons de raisonnement, facturés en sortie. J'estime la dépense à plusieurs milliers d'euros par million de questions, sans l'avoir mesurée : la pastille reste « élevé », la plus haute de la charte.
 - **Arctic-Text2SQL** : la fiche ne dit plus qu'il fait « plus d'erreurs » que N3, car BIRD-test et BIRD Mini-Dev sont deux jeux différents.
 - **Pages françaises** : « modéré » et « élevé » restent, sur décision. Les libellés « Coûteux » et « Cher » avaient déjà quitté `src/i18n/fr.ts` avec la correction de la pastille ; il n'y avait plus rien à retirer.
 - **Appel réel** : toujours pas essayé, faute de clé.

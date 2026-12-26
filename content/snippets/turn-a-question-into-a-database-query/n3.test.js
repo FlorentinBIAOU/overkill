@@ -270,7 +270,7 @@ test("production : l'adaptateur appelle la surface du vrai kit", async () => {
     endpoint: 'chat.completions',
     model: MODEL,
     messages: [{ role: 'user', content: buildPrompt(QUESTION, SCHEMA, 'SQLite', '2026-12-22') }],
-    reasoning_effort: 'medium', // et aucune température : le modèle la refuse
+    reasoning_effort: 'medium', // et aucune température : OpenAI demande de la retirer
   });
 });
 

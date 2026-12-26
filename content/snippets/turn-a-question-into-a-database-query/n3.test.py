@@ -287,7 +287,7 @@ def test_production_l_adaptateur_appelle_la_surface_du_vrai_kit(run):
     assert ask(QUESTION, SCHEMA, run, today="2026-12-22", client=ProviderClient(sdk=sdk))["rows"] == [(230, 8)]
     assert MODEL == "gpt-6.1-sol"
     assert sdk.last_request == {
-        "endpoint": "chat.completions", "model": MODEL, "reasoning_effort": "medium",  # et aucune température : le modèle la refuse
+        "endpoint": "chat.completions", "model": MODEL, "reasoning_effort": "medium",  # et aucune température : OpenAI demande de la retirer
         "messages": [{"role": "user", "content": build_prompt(QUESTION, SCHEMA, "SQLite", "2026-12-22")}]}
 
 
